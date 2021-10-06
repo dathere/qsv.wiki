@@ -18,7 +18,7 @@ id=low-altitude-aerial-imagery-obtained-with-unmanned-aerial-systems-uas-flights
 | qsv jsonl \
 > resources.csv
 ```
-- get the latest version of a CSV resource for , run stats on it
+- get the latest version of a CSV resource for `wellstar-oil-and-gas-wells1` on https://data.cnra.ca.gov, run stats on it
 ```bash
 $ ckanapi -r https://data.cnra.ca.gov action package_show id="wellstar-oil-and-gas-wells1" > wellstar-oil-and-gas-wells.json
 $ cat wellstar-oil-and-gas-wells.json \
