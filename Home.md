@@ -1,10 +1,7 @@
 Welcome to the qsv wiki!
-
-Please feel free to add qsv recipes to the Cookbook!
-
 ## Cookbook
-
-### CKAN
+Please feel free to add qsv recipes to the Cookbook!
+### [CKAN](https://github.com/ckan/ckan#ckan-the-open-source-data-portal-software)
 using qsv, [ckanapi](https://github.com/ckan/ckanapi), [jq](https://stedolan.github.io/jq/) and [xargs](https://en.wikipedia.org/wiki/Xargs).
 - get a CSV of datasets/users/groups/orgs in a CKAN instance
 ```bash
