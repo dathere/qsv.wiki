@@ -21,6 +21,8 @@ id=low-altitude-aerial-imagery-obtained-with-unmanned-aerial-systems-uas-flights
 - get the latest version of a CSV resource for , run stats on it
 ```bash
 $ ckanapi -r https://data.cnra.ca.gov action package_show id="wellstar-oil-and-gas-wells1" > wellstar-oil-and-gas-wells.json
-$ cat wellstar-oil-and-gas-wells.json | jq -c '.resources[] | select(.name=="CSV") | .url' > xargs -L 1 wget -O wellstar.csv
+$ cat wellstar-oil-and-gas-wells.json \
+| jq -c '.resources[] | select(.name=="CSV") | .url' \
+| xargs -L 1 wget -O wellstar.csv
 $ qsv stats --everything wellstar.csv > wellstar-stats.csv
 ```
