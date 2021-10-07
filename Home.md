@@ -26,3 +26,8 @@ $ cat wellstar-oil-and-gas-wells.json \
 | xargs -L 1 wget -O wellstar.csv
 $ qsv stats --everything wellstar.csv > wellstar-stats.csv
 ```
+### Date Enrichment
+- add a column with Quarter information calculated from "Created Date"
+
+### Geocoding
+- geocode the nearest city given latitude/longitude
