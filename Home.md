@@ -38,6 +38,10 @@ $ qsv lua map Quarter -x -f getquarter.lua nyc311samp.csv > result-qtr.csv
 > Note: 
 Change the column name on line 7 of `getquarter.lua` to adapt it for your use.   
 Also, you need to have the `date.lua` module in the same directory. 
+- Partition 311 files by Quarter. Create the files in the `nyc311byqtr` directory
+```bash
+$ qsv partition Quarter nyc311byqtr result-qtr.csv 
+```
 - convert "Created Date" to ISO-8601 format
 ```bash
 $ qsv apply datefmt "Created Date" nyc311samp.csv > result-iso8601.csv
