@@ -26,8 +26,56 @@ $ cat wellstar-oil-and-gas-wells.json \
 | xargs -L 1 wget -O wellstar.csv
 $ qsv stats --everything wellstar.csv > wellstar-stats.csv
 ```
-### Date Enrichment
-- add a column with Quarter information calculated from "Created Date"
+### Date Normalization/Enrichment
+- add a column with Quarter information calculated from "Created Date"   
+Ingredients:
+  - [nyc311samp.csv](files/nyc311samp.csv)
+  - [getquarter.lua](https://github.com/jqnatividad/qsv/blob/master/docs/cookbook/lua/getquarter.lua)
+  - `date.lua` module - can be downloaded from `src` at https://github.com/Tieske/date.
+```bash
+$ qsv lua map Quarter -x -f getquarter.lua nyc311samp.csv > result-qtr.csv
+```
+> Note: 
+Change the column name on line 7 of `getquarter.lua` to adapt it for your use.   
+Also, you need to have the `date.lua` module in the same directory. 
+- convert "Created Date" to ISO-8601 format
+```bash
+$ qsv apply datefmt "Created Date" nyc311samp.csv > result-iso8601.csv
+```
+- format "Created Date" using the format string ""%a %b %e %T %Y %z"
+```bash
+$ qsv apply datefmt "Created Date" --formatstr ""%a %b %e %T %Y %z" nycs11samp.csv > result-datefmt.csv
+```
+- create a "Created Year" column from "Created Date"
+```bash
+$ qsv apply datefmt "Created Date" --formatstr "%Y" --new-column "Created Year" nyc311samp.csv > result-year.csv
+```
+- compute Turnaround Time with a new column named "TAT"   
+Ingredient:
+  - [turnaroundtime.lua](https://github.com/jqnatividad/qsv/blob/master/docs/cookbook/lua/turnaroundtime.lua)
+```bash
+$ qsv lua map TAT -x -f turnaroundtime.lua nyc311samp.csv > result-tat.csv
+```
+- What is the average turnaround time in Brooklyn for 311 calls?
+```bash
+$ qsv search --select City --ignore-case brooklyn nyc311samp.csv \
+| qsv lua map TAT -x -f turnaroundtime.lua \
+| tee brooklyn-311-details.csv \
+| qsv stats --everything > result-brooklyn311-stats.csv
+```
+> NOTE: The `tee` command reads from stdin and writes to both stdout and one or more files at the same time. We
+do this so we can create the `brooklyn-311-details.csv` file and pipe the same data to the `qsv stats` command.
 
 ### Geocoding
-- geocode the nearest city given latitude/longitude
+- using the "Location" column, geocode the nearest city in a new column named "City"
+
+```bash
+$ qsv apply geocode Location --new-column City nyc311samp.csv > result-geocoded.csv
+```
+> Note:
+The bundled static geocoder uses the [`reverse-geocoder`](https://docs.rs/reverse_geocoder/) crate.
+It uses the [geonames](https://www.geonames.org/) cities database, and **geocodes to the closest city**.
+- geocode the county in a new column
+```bash
+$ qsv apply geocode Location --new-column County --formatstr county nyc311samp.csv > result-county.csv
+```
