@@ -26,7 +26,7 @@ $ cat wellstar-oil-and-gas-wells.json \
 | xargs -L 1 wget -O wellstar.csv
 $ qsv stats --everything wellstar.csv > wellstar-stats.csv
 ```
-### Date Normalization/Enrichment
+### Date Enrichment
 - add a column with Quarter information calculated from "Created Date"   
 Ingredients:
   - [nyc311samp.csv](files/nyc311samp.csv)
