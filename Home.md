@@ -56,7 +56,7 @@ $ qsv apply datefmt "Created Date" --formatstr ""%a %b %e %T %Y %z" nycs11samp.c
 $ qsv apply datefmt "Created Date" --formatstr "%Y" --new-column "Created Year" nyc311samp.csv \
 > result-year.csv
 ```
-- compute Turnaround Time with a new column named "TAT"   
+- compute Turnaround Time. Store it in a new column named "TAT"   
 Ingredient:
   - [turnaroundtime.lua](https://github.com/jqnatividad/qsv/blob/master/docs/cookbook/lua/turnaroundtime.lua)
 ```bash
