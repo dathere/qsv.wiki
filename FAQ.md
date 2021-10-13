@@ -14,11 +14,13 @@ Q stands for Quick(written in [Rust](https://www.rust-lang.org/)), Queries (with
 
 Also, my middle name is Queaño... :grin:
 
-## Why an open-source CLI tool for handling CSVs? There are more robust tools out there.
+## Another CLI tool for handling CSVs? There are more robust tools out there!
 
 CSV is a universally supported format. Just about any system can export and import CSVs.
 
-We will continue to use the right tool for the job, using qsv primarily as **"interoperability duct tape"** - as a "first mile/last mile" connector, massager, cleaner of data. As any "data scientist" will tell you, [data-wrangling continues to take an inordinate amount of time](https://www.nytimes.com/2014/08/18/technology/for-big-data-scientists-hurdle-to-insights-is-janitor-work.html), and real-life data pipelines are brittle in nature, as data sources and business requirements inevitably change.
+We'll continue to use the right tool for the job and not aim to solve all our data integration problems with the qsv hammer. qsv will primarily serve as our **"interoperability duct tape"** - as a "first mile/last mile" connector, massager, cleaner of data.
+
+As any "data scientist/engineer" will tell you, [data-wrangling continues to take an inordinate amount of time](https://www.nytimes.com/2014/08/18/technology/for-big-data-scientists-hurdle-to-insights-is-janitor-work.html), and real-life data pipelines are brittle in nature, as data sources and business requirements inevitably change.
 
 qsv affords you the raw speed and agility to quickly adapt to these ad-hoc changes **on the edges**. The complex transformations, and analytical heavy lifting still happens in your tool of choice.
 
@@ -27,7 +29,7 @@ Loosely-coupled, microservices, call it what you want. It's the composable [Unix
 ## Wait! Aren't you violating the Unix philosophy by overloading qsv with all these features?
 One can argue that but if you look at the source code, qsv is basically composed of subcommands (most of which are less than 100 lines of code) sharing common [CSV](https://crates.io/crates/csv), [Regular Expression](https://crates.io/crates/regex) and [command-line parsing](https://crates.io/crates/docopt) engines (all of which happens to be [written by BurntSushi](https://blog.burntsushi.net/projects/) as well!).
 
-Our ambition for qsv is to be the "[CoreUtils](https://en.wikipedia.org/wiki/GNU_Core_Utilities) of CSVs", with qsv's subcommand analogous to the [coreutils programs](https://en.wikipedia.org/wiki/List_of_GNU_Core_Utilities_commands).
+Our ambition for qsv is to be a "[CoreUtils](https://en.wikipedia.org/wiki/GNU_Core_Utilities) of CSVs", with qsv's subcommand analogous to the [coreutils programs](https://en.wikipedia.org/wiki/List_of_GNU_Core_Utilities_commands).
 
 ## What are your plans for qsv?
 
@@ -35,15 +37,22 @@ In the public sector, we've worked with a lot of jurisdictions with their open d
 
 From screening for PII; to slicing data to manageable, logical partitions; to geocoding; to prepping/normalizing data from various IoT vendors; to automatically creating validation schemas and data dictionaries using descriptive statistics - qsv will allow users to compose robust data pipelines with other best-of-breed tools.
 
-In the private sector, we also see qsv becoming a vital tool in enterprises standing up [Data Management Systems](https://www.datopian.com/datopian-dms/), as csv is the lingua franca of Data Exchange - spanning the oldest legacy mainframe-based systems, to the latest analytics framework.
+In our private sector projects, we also see qsv becoming a useful tool in enterprises standing up [Data Management Systems](https://www.datopian.com/datopian-dms/), as csv is the lingua franca of Data Exchange.
 
 ## Is there a roadmap?
 
-There is no formal roadmap right now, but there is a [Project Backlog](https://github.com/jqnatividad/qsv/projects/1) and a [Discussion section](https://github.com/jqnatividad/qsv/discussions) that folks are welcome to contribute to.
+qsv hews to xsv's original goals, just changing tenses as we feel xsv has largely achieved these goals, as we move the fork forward.
+1. Simple tasks should be easy -> Simple tasks are easy.
+2. Performance trade offs should be exposed in the CLI interface -> Performance trade offs are exposed in the CLI interface.
+3. Composition should not come at the expense of performance -> Composition does not come at the expense of performance.
 
-After all, qsv started with us pulling in various pending pull requests from the xsv community that happened to align with our requirements.  We welcome and look forward to your contributions!
+As a data engineering company, we'll prioritize features that will make qsv a better fit into composable data pipelines - logging, comprehensive test coverage & benchmarks, and integration into the CKAN ecosystem.
 
-Shortlisted for the 0.18.0 release that we're looking forward to is [CSV validation with JSON Schemas](https://github.com/jqnatividad/qsv/issues?q=is%3Aopen+is%3Aissue+milestone%3A0.18.0).
+Beyond that, there is no formal roadmap right now, but there is a [Project Backlog](https://github.com/jqnatividad/qsv/projects/1) and a [Discussion section](https://github.com/jqnatividad/qsv/discussions) that folks are welcome to contribute to.
+
+After all, qsv started with us pulling in various pending pull requests from the xsv community that happened to align with our requirements.
+
+Shortlisted for the 0.18.0 release that we're looking forward to is [CSV validation with JSON Schemas](https://github.com/jqnatividad/qsv/issues?q=is%3Aopen+is%3Aissue+milestone%3A0.18.0).  Most of these shortlisted features are primarily driven by current projects, as we [scratch itches](https://opensource.com/article/17/4/itch-to-scratch-model-user-problems#:~:text=Basically%2C%20the%20idea%20is%20that,to%20describe%20what%20actually%20happens.).
 
 ## Does qsv support other file formats?
 Yes. qsv supports [TSV and TAB](https://en.wikipedia.org/wiki/Tab-separated_values) files as well.
@@ -52,6 +61,8 @@ Also, the [jsonl](https://github.com/jqnatividad/qsv/blob/master/src/cmd/jsonl.r
 If your file uses an unconventional delimiter, you can specify it with the `--delimiter` option.
 
 If you want to convert your CSV to JSON and vice-versa, you can use other composable, open source command line tools like [jq and dasel](https://earthly.dev/blog/convert-to-from-json/).
+
+There are other tools that deal with CSVs like [mlr](https://miller.readthedocs.io/en/latest/#) and [csvkit](https://csvkit.readthedocs.io/en/latest/), that complement and overlap with qsv that we also highly recommend.
 
 ## I have a qsv recipe I'd like to share.
 Feel free to share your recipe in the [Cookbook](https://github.com/jqnatividad/qsv/wiki/Cookbook#cookbook)!
