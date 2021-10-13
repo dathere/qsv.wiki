@@ -4,7 +4,7 @@
 
 Early 2021, there were several pending PRs we were interested in and features we wanted to contribute ourselves.
 
-As it happens, there was a [maintainership discussion on GitHub](https://github.com/BurntSushi/xsv/issues/267) at the time, where [@BurntSushi](https://github.com/burntsushi) - xsv's creator (of [ripgrep](https://github.com/BurntSushi/ripgrep) fame and [prolific Rust contributor](https://crates.io/users/BurntSushi?sort=downloads)), suggested that *"if folks want to carry on in a fork, that might be the best path forward. I might request giving the project a different name though, because I do at least intend to at some point breath life back into xsv."*
+As it happens, there was a [maintainership discussion on GitHub](https://github.com/BurntSushi/xsv/issues/267) at the time, where [@BurntSushi](https://github.com/burntsushi) - xsv's creator (of [ripgrep](https://github.com/BurntSushi/ripgrep) [fame](https://about.sourcegraph.com/podcast/andrew-gallant/) and [prolific Rust contributor](https://crates.io/users/BurntSushi?sort=downloads)), suggested that *"if folks want to carry on in a fork, that might be the best path forward. I might request giving the project a different name though, because I do at least intend to at some point breath life back into xsv."*
 
 And that's how qsv came to be. Itch scratched.
 
@@ -16,23 +16,30 @@ Also, my middle name is Queaño... :grin:
 
 ## Why an open-source CLI tool for handling CSVs? There are more robust tools out there.
 
-CSV is a universally supported format. Just about any system can import and export CSVs.
+CSV is a universally supported format. Just about any system can export and import CSVs.
 
-And we will continue to use the right tool for the job, and use qsv primarily as "interoperability duct tape" - as a "first mile/last mile" connector, massager, cleaner of data. As any "data scientist" will tell you, data-wrangling continues to take an inordinate amount of time, and real-life data pipelines are brittle in nature, as data sources and business requirements inevitably change.
+We will continue to use the right tool for the job, using qsv primarily as "interoperability duct tape" - as a "first mile/last mile" connector, massager, cleaner of data. As any "data scientist" will tell you, [data-wrangling continues to take an inordinate amount of time](https://www.nytimes.com/2014/08/18/technology/for-big-data-scientists-hurdle-to-insights-is-janitor-work.html), and real-life data pipelines are brittle in nature, as data sources and business requirements inevitably change.
 
-qsv affords you the raw speed and agility to quickly adapt to these changes. The analytical heavy lifting still happens downstream in your tool of choice.
+qsv affords you the raw speed and agility to quickly adapt to these changes **on the edges**. The complex transformations, and analytical heavy lifting still happens in your tool of choice.
 
 ## What are your plans for qsv?
 
-We've worked with a lot of jurisdictions with their open data efforts using [CKAN](https://ckan.org), and we've seen how data wrangling is a big problem. We see qsv as an integral part of our data pipelines moving forward that will dramatically lower the barrier to publishing high quality data.
+In the public sector, we've worked with a lot of jurisdictions with their open data efforts using [CKAN](https://ckan.org), and we've seen how data wrangling is a pervasive problem. We see qsv as an integral part of our data pipelines moving forward that will dramatically lower the barrier to publishing high quality data.
 
-From screening for PII; to slicing data to manageable, logical partitions; to geocoding; to prepping/normalizing data from various IoT vendors; to automatically computing their data dictionaries, qsv can be the "data wrangling duct tape" that will allow them to compose robust data pipelines with other best-of-breed tools.
+From screening for PII; to slicing data to manageable, logical partitions; to geocoding; to prepping/normalizing data from various IoT vendors; to automatically creating validation schemas and data dictionaries using descriptive statistics - qsv will allow users to compose robust data pipelines with other best-of-breed tools.
 
 In the private sector, we also see qsv becoming a vital tool in enterprises standing up [Data Management Systems](https://www.datopian.com/datopian-dms/), as csv is the lingua franca of Data Exchange - spanning the oldest legacy mainframe-based systems, to the latest analytics framework.
 
 ## Is there a roadmap?
 
-There is no formal roadmap right now, but there is a Project Backlog that folks are welcome to contribute to.
+There is no formal roadmap right now, but there is a [Project Backlog](https://github.com/jqnatividad/qsv/projects/1) and a [Discussion section](https://github.com/jqnatividad/qsv/discussions) that folks are welcome to contribute to.
 
 After all, qsv started with us pulling in various pending pull requests from the xsv community that happened to align with our requirements.  We welcome and look forward to your contributions!
+
+## I have a qsv recipe I'd like to share.
+Feel free to share your recipe in the [Cookbook](https://github.com/jqnatividad/qsv/wiki/Cookbook#cookbook)!
+
+## I have more questions. Where can I find out more?
+Go to [General](https://github.com/jqnatividad/qsv/discussions/83) area of the Discussion section and post it there.
+
 
