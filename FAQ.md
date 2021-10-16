@@ -1,6 +1,6 @@
 ## Why create a new, renamed xsv fork?
 
-[xsv](https://github.com/BurntSushi/xsv) has proven to be an indispensable part of our data integration work. We've used it in several projects, large and small, and it has made data-wrangling much easier. We've used a bevy of tools before, both open-source and commercial (mainly [OpenRefine](https://openrefine.org), [Trifacta](https://trifacta.com) née [Data Wrangler](http://vis.stanford.edu/wrangler/), a library of python scripts, we even [sponsored an open source project](https://github.com/ckan/ckanext-xloader)), and there was nothing that approached the speed and convenience of xsv.
+[xsv](https://github.com/BurntSushi/xsv) has proven to be an indispensable part of our data integration work. We've used it in several projects, large and small, and it has made data-wrangling much easier. We've used a bevy of tools before, both open-source and commercial (mainly [OpenRefine](https://openrefine.org), [Trifacta](https://trifacta.com) née [Data Wrangler](http://vis.stanford.edu/wrangler/), a library of python scripts using pandas, we even [sponsored an open source project](https://github.com/ckan/ckanext-xloader)), and there was nothing that approached the speed and convenience of xsv.
 
 Early 2021, there were several pending PRs we were interested in and features we wanted to contribute ourselves.
 
@@ -10,7 +10,7 @@ And that's how qsv came to be. Itch scratched.
 
 ## Why the name qsv?
 
-Q stands for Quick(written in [Rust](https://www.rust-lang.org/)), Queries (with [joins](https://github.com/jqnatividad/qsv/blob/master/src/cmd/join.rs#L17) and regular expressions!), Querl (sounds like [curl](https://curl.se/)), and Quartiles (check out [stats](https://github.com/jqnatividad/qsv/blob/master/src/cmd/stats.rs#L23)!). qsv can handle large Quantities of data (most of its commands do not need to load the entire CSV into memory and can deal with very large files) and Quickly improve data Quality, leading to a Quantum leap in your productivity!
+Q stands for Quick(written in [Rust](https://www.rust-lang.org/)), Queries (with [joins](https://github.com/jqnatividad/qsv/blob/master/src/cmd/join.rs#L17) and regular expressions!), Querl (sounds and works like [curl](https://curl.se/)), and Quartiles (check out [stats](https://github.com/jqnatividad/qsv/blob/master/src/cmd/stats.rs#L23)!). qsv can handle large Quantities of data (most of its commands do not need to load the entire CSV into memory and can deal with very large files) and Quickly improve data Quality, leading to a Quantum leap in your productivity!
 
 Also, my middle name is Queaño... :grin:
 
@@ -18,7 +18,7 @@ Also, my middle name is Queaño... :grin:
 
 CSV is a universally supported format. Just about any system can export and import CSVs.
 
-We'll continue to use the right tool for the job and not aim to solve all our data integration problems with the qsv hammer. qsv will primarily serve as our **"interoperability duct tape"** - as a "first mile/last mile" connector, massager, cleaner of data.
+We'll continue to use the right tool for the job and not aim to solve all our data integration problems with the qsv hammer. qsv will primarily serve as **"interoperability duct tape"** - as a "first mile/last mile" connector, massager, cleaner of data.
 
 As any "data scientist/engineer" will tell you, [data-wrangling continues to take an inordinate amount of time](https://www.nytimes.com/2014/08/18/technology/for-big-data-scientists-hurdle-to-insights-is-janitor-work.html), and real-life data pipelines are brittle in nature, as data sources and business requirements inevitably change.
 
@@ -33,9 +33,9 @@ Our ambition for qsv is to be a "[CoreUtils](https://en.wikipedia.org/wiki/GNU_C
 
 ## What are your plans for qsv?
 
-In the public sector, we've worked with a lot of jurisdictions with their open data efforts using [CKAN](https://ckan.org), and we've seen how data wrangling is a pervasive problem. We see qsv as an integral part of our data pipelines moving forward that will dramatically lower the barrier to publishing high quality data.
+In the public sector, we've worked with a [lot](https://data.boston.gov) [of](https://data.beta.nyc) [jurisdictions](https://data.cnra.ca.gov) with their open data efforts using [CKAN](https://ckan.org), and we've seen how data wrangling is a pervasive problem. We see qsv as an integral part of our data pipelines moving forward that will dramatically lower the barrier to publishing high quality data.
 
-From screening for PII; to slicing data to manageable, logical partitions; to geocoding; to prepping/normalizing data from various IoT vendors; to automatically creating validation schemas and data dictionaries using descriptive statistics - qsv will allow users to compose robust data pipelines with other best-of-breed tools.
+From screening for PII; to slicing data to manageable, logical partitions; to geocoding; to prepping/normalizing time-series data from various IoT vendors; to automatically creating validation schemas and data dictionaries using descriptive statistics - qsv will allow users to compose robust data pipelines with other best-of-breed tools.
 
 In our private sector projects, we also see qsv becoming a useful tool in enterprises standing up [Data Management Systems](https://www.datopian.com/datopian-dms/), as csv is the lingua franca of Data Exchange.
 
@@ -46,7 +46,7 @@ qsv hews to xsv's original goals, just changing tenses as we feel xsv has largel
 2. Performance trade offs should be exposed in the CLI interface -> Performance trade offs are exposed in the CLI interface.
 3. Composition should not come at the expense of performance -> Composition does not come at the expense of performance.
 
-As a data engineering company, we'll prioritize features that will make qsv a better fit into composable data pipelines - logging, comprehensive test coverage & benchmarks, and integration into the CKAN ecosystem.
+As a data engineering company, we'll prioritize features that will make qsv a better fit into composable data pipelines - logging, environment variables, comprehensive test coverage & benchmarks, more robust support of time-series data and integration into the CKAN ecosystem.
 
 Beyond that, there is no formal roadmap right now, but there is a [Project Backlog](https://github.com/jqnatividad/qsv/projects/1) and a [Discussion section](https://github.com/jqnatividad/qsv/discussions) that folks are welcome to contribute to.
 
