@@ -84,3 +84,19 @@ It uses the [geonames](https://www.geonames.org/) cities database, and **geocode
 ```bash
 $ qsv apply geocode Location --new-column County --formatstr county nyc311samp.csv > result-county.csv
 ```
+
+### Multi-table join avoiding repeated columns
+
+This example was inspired by having to combine multiple tables exported from another system, which were themselves from multiple database joins. Suppose you have have several tables (``table_*.csv``) which have the same first 10 columns, and then a varying number of additional columns. The column we want to join on is column 2, and for simplicity assume the rows all match perfectly (otherwise you would explore the left and right join options).
+
+```bash
+cp table_A.csv combined.csv
+for NEXT in table_B.csv table_C.csv table_D.csv; do
+    qsv join 2 combined.csv 1 <(qsv select 2,11- $NEXT) > new.csv
+    mv new.csv combined.csv
+done
+```
+
+We use a loop to perform multiple joins. Each time we use ``xsv select`` to pull out the index (join column 2) and the columns unique to that file (11 onwards), which could also be done with ``cut -s "," -f 1,11- $NEXT`` if preferred. The join column becomes column 1 of the intermediate file.
+
+The proposed ``qsv join --merge`` option would stop duplication of the join column.
