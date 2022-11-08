@@ -33,7 +33,7 @@ Ingredients:
   - [getquarter.lua](https://github.com/jqnatividad/qsv/blob/master/docs/cookbook/lua/getquarter.lua)
   - `date.lua` module - can be downloaded from `src` at https://github.com/Tieske/date.
 ```bash
-$ qsv lua map Quarter -x -f getquarter.lua nyc311samp.csv > result-qtr.csv
+$ qsv luajit map Quarter -x -f getquarter.lua nyc311samp.csv > result-qtr.csv
 ```
 > Note: 
 Change the column name on line 7 of `getquarter.lua` to adapt it for your use.   
@@ -59,12 +59,12 @@ $ qsv apply datefmt "Created Date" --formatstr "%Y" --new-column "Created Year" 
 Ingredient:
   - [turnaroundtime.lua](https://github.com/jqnatividad/qsv/blob/master/docs/cookbook/lua/turnaroundtime.lua)
 ```bash
-$ qsv lua map TAT -x -f turnaroundtime.lua nyc311samp.csv > result-tat.csv
+$ qsv luajit map TAT -x -f turnaroundtime.lua nyc311samp.csv > result-tat.csv
 ```
 - What is the average turnaround time in Brooklyn for 311 calls?
 ```bash
 $ qsv search --select City --ignore-case brooklyn nyc311samp.csv \
-| qsv lua map TAT -x -f turnaroundtime.lua \
+| qsv luajit map TAT -x -f turnaroundtime.lua \
 | tee brooklyn-311-details.csv \
 | qsv stats --everything > result-brooklyn311-stats.csv
 ```
