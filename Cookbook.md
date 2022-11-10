@@ -46,7 +46,7 @@ $ qsv partition Quarter nyc311byqtr result-qtr.csv
 ```bash
 $ qsv apply datefmt "Created Date" nyc311samp.csv > result-iso8601.csv
 ```
-- format "Created Date" using the format string ""%a %b %e %T %Y %z"
+- format "Created Date" using the format string "%a %b %e %T %Y %z"
 ```bash
 $ qsv apply datefmt "Created Date" --formatstr "%a %b %e %T %Y %z" nyc311samp.csv > result-datefmt.csv
 ```
