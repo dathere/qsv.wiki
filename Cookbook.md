@@ -48,7 +48,7 @@ $ qsv apply datefmt "Created Date" nyc311samp.csv > result-iso8601.csv
 ```
 - format "Created Date" using the format string ""%a %b %e %T %Y %z"
 ```bash
-$ qsv apply datefmt "Created Date" --formatstr ""%a %b %e %T %Y %z" nycs11samp.csv > result-datefmt.csv
+$ qsv apply datefmt "Created Date" --formatstr "%a %b %e %T %Y %z" nyc311samp.csv > result-datefmt.csv
 ```
 - create a "Created Year" column from "Created Date"
 ```bash
