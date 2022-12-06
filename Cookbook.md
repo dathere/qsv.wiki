@@ -96,7 +96,17 @@ for NEXT in table_B.csv table_C.csv table_D.csv; do
     mv new.csv combined.csv
 done
 ```
-
 We use a loop to perform multiple joins. Each time we use ``xsv select`` to pull out the index (join column 2) and the columns unique to that file (11 onwards), which could also be done with ``cut -s "," -f 1,11- $NEXT`` if preferred. The join column becomes column 1 of the intermediate file.
 
 The proposed ``qsv join --merge`` option would stop duplication of the join column.
+
+### Little versus Big Endian Spreadsheets
+
+As discussed in issue [#609](https://github.com/jqnatividad/qsv/issues/609#issue-1460593912), the CPAN module `Spreadsheet::WriteExcel` does not generate the usual Little Endian XLS file which Excel produces. There may be other tools doing same.
+
+That causes an issue for `qsv search` among others.
+
+The quick workaround is to pipe through `tr -d '\000'`.
+
+For Perl scripts the definitive workaround is to use `Excel::Writer::XLSX` from the same author which is plug in compatible and requires very little modification of the Perl code (search and replace).
+
