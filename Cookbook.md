@@ -1,5 +1,5 @@
 ## Cookbook
-Please feel free to add qsv recipes to the Cookbook!
+Please feel free to [add recipes to the Cookbook](https://github.com/jqnatividad/qsv/blob/master/CONTRIBUTING.md#recipe-contributions)!
 ### [CKAN](https://github.com/ckan/ckan#ckan-the-open-source-data-portal-software)
 using qsv, [ckanapi](https://github.com/ckan/ckanapi), [jq](https://stedolan.github.io/jq/) and [xargs](https://en.wikipedia.org/wiki/Xargs).
 - get a CSV of datasets/users/groups/orgs in a CKAN instance
