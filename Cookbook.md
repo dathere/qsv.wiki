@@ -110,3 +110,69 @@ The quick workaround is to pipe through `tr -d '\000'`.
 
 For Perl scripts the definitive workaround is to use `Excel::Writer::XLSX` from the same author which is plug in compatible and requires very little modification of the Perl code (search and replace).
 
+
+### `qsv cat rows` of many csv files with varying columns
+
+CSVs from a 3rd party are unreliable. Over time, the header formatting may change, a header may get added, or removed. The following script will concatenate hundreds of csv files together that share the same basic set of headers, with marginal differences.
+
+e.g.
+
+Input CSV #1
+```csv
+one,two
+hello,world
+```
+
+Input CSV #2
+```csv
+ONE,THREE
+more,data
+```
+
+Output CSV
+```csv
+one,two,three
+hello,world,
+more,,data
+```
+
+```bash
+#!/bin/bash
+
+# bash scripts/fix.sh ./fixed "*.csv"
+
+DIST=$1
+TARGETS=$2
+
+mkdir -p $DIST
+
+# Step 1: collect the unique header names by parsing all the csv files
+unique_headers_list=$(qsv headers -j --intersect $TARGETS | tr '[:upper:]' '[:lower:]' | sort -u)
+unique_headers_comma=$(echo $unique_headers_list | tr ' ' ',')
+
+# Step 2: For each CSV file, add missing headers with default values
+FILES=($TARGETS)
+for file in "${FILES[@]}"; do
+    FILENAME=${file##*/}
+    OUT="$DIST/$FILENAME"
+
+    # make headers lowercase
+    LOWERCASE=$OUT.lowercase
+    qsv input $file | awk 'NR==1 {print tolower($0)} NR>1 {print}' > $LOWERCASE
+    mv $LOWERCASE $OUT
+
+    # find the missing headers, if any
+    MISSING_HEADERS=$(echo -e "$(qsv headers -j $OUT)\n$unique_headers_list" | sort | uniq -u | tr '\n' ',' | sed 's/,$//' | sed 's/^,//')
+
+    # add missing headers with empty values
+    FULL=$OUT.full
+    echo $MISSING_HEADERS | qsv cat columns -o $FULL -p $OUT -
+    mv $FULL $OUT
+
+    # the order of headers cannot be assumed, they must be selected by name
+    ORDERED=$OUT.ordered
+    qsv select $unique_headers_comma -o $ORDERED $OUT
+    mv $ORDERED $OUT
+done
+```
+
