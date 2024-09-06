@@ -24,10 +24,10 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **min_length**: The length of the shortest value in the column (Note that this is byte length, not char length as some UTF-8 characters take more than one byte).
 - **max_length**: The length of the longest value in the column (in bytes).
 - **mean**: The average value of the column.
-- **sem**: Standard Error of the Mean, a measure of the precision of the sample mean.
+- **sem**: [Standard Error of the Mean](https://en.wikipedia.org/wiki/Standard_error#Standard_error_of_the_mean), a measure of the precision of the sample mean.
 - **stddev**: Standard deviation, a measure of variability in the data.
 - **variance**: The average of the squared differences from the mean.
-- **cv**: Coefficient of Variation, the ratio of the standard deviation to the mean.
+- **cv**: [Coefficient of Variation](https://en.wikipedia.org/wiki/Coefficient_of_variation), the ratio of the standard deviation to the mean.
 - **nullcount**: The number of null or empty values in the column.
 - **max_precision**: The maximum number of decimal places in numeric values.
 - **sparsity**: The proportion of null or empty values in the column.
@@ -49,7 +49,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **mode**: The most frequent value(s) in the column (requires `--mode` or `--everything`).
 - **mode_count**: The number of modes.
 - **mode_occurrences**: The number of times the mode(s) appear.
-- **antimode**: The least frequent non-zero value(s) in the column.
+- **antimode**: The least frequent non-zero/non-null value(s) in the column.
 - **antimode_count**: The number of antimodes.
 - **antimode_occurrences**: The number of times the antimode(s) appear.
 
