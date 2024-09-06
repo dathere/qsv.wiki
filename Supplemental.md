@@ -8,8 +8,8 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **type**: Inferred data type (NULL, Integer, String, Float, Date, DateTime, or Boolean).
   - data type inferences are GUARANTEED as `stats` scans the entire file.
   - Date and DateTime are only inferred when `--infer-dates` is enabled. It can infer [19 date formats](https://docs.rs/qsv-dateparser/latest/qsv_dateparser/#accepted-date-formats).
-  - Boolean is only inferred when `-infer-boolean` is enabled.
-    The heuristic for inferring booleans is as follows.
+  - Booleans are only inferred when `-infer-boolean` is enabled.
+    The heuristic for inferring booleans is as follows:
     When a column's cardinality is 2, and the 2 values' first characters are 0/1, t/f & y/n
     case-insensitive, the data type is inferred as boolean.
 - **is_ascii**: Whether the column contains only ASCII characters (true/false).
