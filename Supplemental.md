@@ -16,15 +16,20 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 
 ## Numeric Statistics
 
-- **sum**: The total sum of all numeric values in the column. Will return OVERFLOW/UNDERFLOW when the sum is greater than/lesser than [i64::MAX](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MAX)/[i64::MIN](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MIN) respectively.
+- **sum**: The total sum of all numeric values in the column. Will return `*OVERFLOW*`/`*UNDERFLOW*` when the sum is greater than/lesser than [i64::MAX](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MAX)/[i64::MIN](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MIN) respectively.
 - **min**: The minimum value in the column.
 - **max**: The maximum value in the column.
 - **range**: The difference between the maximum and minimum values.
-- **sort_order**: The sorting order of the column (ASCENDING, DESCENDING, or UNSORTED).
-- **min_length**: The length of the shortest value in the column (Note that this is byte length, not char length as some UTF-8 characters take more than one byte).
-- **max_length**: The length of the longest value in the column (in bytes).
-- **sum_length**: The total sum of the lengths of the column (in bytes).
-- **avg_length**: The average length of the column (in bytes).
+- **sort_order**: The sorting order of the column (ASCENDING, DESCENDING, or UNSORTED).  
+
+&nbsp;
+> NOTE: lengths are byte not char lengths as some UTF-8 characters take more than one byte. They're only computed for String, Float and Integer types.
+- **min_length**: The length of the shortest value in the column.
+- **max_length**: The length of the longest value in the column.
+- **sum_length**: The total sum of the lengths of the column. Returns `*OVERFLOW*` when the sum is greater than [u64::MAX](https://doc.rust-lang.org/std/primitive.u64.html#associatedconstant.MAX)
+- **avg_length**: The average length of the column. Returns `*OVERFLOW*` when `sum_length` overflows.   
+ 
+&nbsp;
 - **mean**: The average value of the column.
 - **sem**: [Standard Error of the Mean](https://en.wikipedia.org/wiki/Standard_error#Standard_error_of_the_mean), a measure of the precision of the sample mean.
 - **stddev**: Standard deviation, a measure of variability in the data.
