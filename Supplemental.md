@@ -23,6 +23,8 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **sort_order**: The sorting order of the column (ASCENDING, DESCENDING, or UNSORTED).
 - **min_length**: The length of the shortest value in the column (Note that this is byte length, not char length as some UTF-8 characters take more than one byte).
 - **max_length**: The length of the longest value in the column (in bytes).
+- **sum_length**: The total sum of the lengths of the column (in bytes).
+- **avg_length**: The average length of the column (in bytes).
 - **mean**: The average value of the column.
 - **sem**: [Standard Error of the Mean](https://en.wikipedia.org/wiki/Standard_error#Standard_error_of_the_mean), a measure of the precision of the sample mean.
 - **stddev**: Standard deviation, a measure of variability in the data.
@@ -63,7 +65,7 @@ When `--infer-dates` is enabled, additional date-specific statistics are compute
 
 ## Notes
 
-- The default "streaming" statistics (sum, min/max/range, sort order, min/max length, mean, sem, stddev, variance, cv, nullcount, max_precision, sparsity) works with constant memory and can be computed efficiently on arbitrarily large CSV files.
+- The default "streaming" statistics (sum, min/max/range, sort order, min/max/sum/avg length, mean, sem, stddev, variance, cv, nullcount, max_precision, sparsity) works with constant memory and can be computed efficiently on arbitrarily large CSV files.
 - Advanced statistics require loading the entire file into memory and must be explicitly enabled.
 - The command supports various caching options to improve performance on subsequent runs.
 - The stats command is central to qsv and underpins other "smart" commands like `frequency`, `schema`, `validate`, and `tojsonl` that uses the statistical info to work smarter and faster.
