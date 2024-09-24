@@ -43,6 +43,9 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 
 - **median**: The middle value when the data is sorted (requires `--median` or `--everything`) When `--quartiles` is specified, this is not returned as its the same as "q2_median".
 - **mad**: [Median Absolute Deviation](https://en.wikipedia.org/wiki/Median_absolute_deviation), a robust measure of variability (requires `--mad` or `--everything`).
+&nbsp;  
+&nbsp;  
+(requires `--quartiles` or `--everything`). 
 - **lower_outer_fence**: Q1 - 3 * IQR, used to identify extreme outliers.
 - **lower_inner_fence**: Q1 - 1.5 * IQR, used to identify mild outliers.
 - **q1**: First quartile (25th percentile).
@@ -52,6 +55,8 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **upper_inner_fence**: Q3 + 1.5 * IQR, used to identify mild outliers.
 - **upper_outer_fence**: Q3 + 3 * IQR, used to identify extreme outliers.
 - **skewness**: A measure of the asymmetry of the probability distribution.
+  
+&nbsp;  
 - **cardinality**: The number of unique values in the column (requires `--cardinality` or `--everything`).
 - **mode**: The most frequent value(s) in the column (requires `--mode` or `--everything`).
 - **mode_count**: The number of modes.
