@@ -67,7 +67,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 
 ## Date and Time Statistics
 
-When `--infer-dates` is enabled, additional date-specific statistics are computed:
+When `--infer-dates` is enabled, several statistics are computed as follows:
 
 - Date range, standard deviation, variance, MAD, and IQR are returned in days.
 - DateTime results are in RFC3339 datetime format (YYYY-MM-DDTHH:MM:SS±HH:MM) - e.g. 2022-01-01T00:16:00+00:00
