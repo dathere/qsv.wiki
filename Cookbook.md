@@ -176,3 +176,9 @@ for file in "${FILES[@]}"; do
 done
 ```
 
+### Quickstart graphics
+
+> These graphics may be outdated so feel free to update them if so.
+
+![explore-several-qsv-use-cases-horizontal](https://github.com/user-attachments/assets/4cd59a4f-5242-43cc-a288-d575d834bffe)
+<img alt="Explore several qsv use cases (vertical)" src="https://github.com/user-attachments/assets/0cf850a5-73f3-4660-b9ec-6358b6e26c47" width="50%" />
