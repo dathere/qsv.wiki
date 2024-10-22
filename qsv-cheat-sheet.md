@@ -1,5 +1,3 @@
-### qsv example use cases infographic
-
 > The infographic may be outdated so feel free to update them if so.
 
 <details><summary>Typst source code</summary>
