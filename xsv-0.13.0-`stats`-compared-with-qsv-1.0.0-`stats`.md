@@ -15,10 +15,16 @@ Benchmark 1: qsv stats --everything --infer-dates ~/Downloads/NYC_311_SR_2010-20
   Range (min … max):    2.578 s …  3.029 s    10 runs
 ```
 
-[xsvstats-everything.csv](https://github.com/user-attachments/files/17996364/xsvstats-everything.csv)  
+## xsv 0.13.0 `stats --everything`: 12 columns
+3.246 secs  
+https://github.com/dathere/qsv/blob/master/docs/misc/xsvstats-everything.csv 
 
-[qsvstats-everything.csv](https://github.com/user-attachments/files/17996371/qsvstats-everything.csv)  
+## qsv 1.0.0 `stats --everything`: 37 columns and four dataset level "stats" (rowcount, colcount, filesize, fingerprint hash)
+2.158 secs - see https://github.com/dathere/qsv/wiki/Supplemental#stats-command-output-explanation for more info.   
+https://github.com/dathere/qsv/blob/master/docs/misc/qsvstats-everything.csv
 
-[qsvstats-everything-inferdates.csv](https://github.com/user-attachments/files/17996377/qsvstats-everything-inferdates.csv)
+## qsv 1.0.0 `stats --everything --infer-dates`: same as above, but with date-inferencing
+2.801 seconds   
+https://github.com/dathere/qsv/blob/master/docs/misc/qsvstats-everything-inferdates.csv
 
 
