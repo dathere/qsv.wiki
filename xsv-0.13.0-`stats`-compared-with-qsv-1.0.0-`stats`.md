@@ -16,6 +16,8 @@ Benchmark 1: qsv stats --everything --infer-dates ~/Downloads/NYC_311_SR_2010-20
   Time (mean ± σ):      2.801 s ±  0.172 s    [User: 16.112 s, System: 0.753 s]
   Range (min … max):    2.578 s …  3.029 s    10 runs
 ```
+* These benchmarks were compiled on an Apple Mac Mini 2023 model with an M2 Pro chip with 12 CPU cores & 32GB of RAM with a 1TB SSD running macOS Sequoia 15.2 Developer Beta, [using a million row, 41 column, 520 MB sample of NYC's 311 data](https://raw.githubusercontent.com/wiki/dathere/qsv/files/NYC_311_SR_2010-2020-sample-1M.7z).   
+`xsv` was installed by running `cargo install xsv`. 
 
 ## xsv 0.13.0 `stats --everything`: 
 12 columns  
