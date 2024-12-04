@@ -1,3 +1,5 @@
+As referenced in [Reddit qsv 1.0.0 announcement thread](https://www.reddit.com/r/rust/comments/1h4y2dm/comment/m0cnyn7/?utm_source=share&utm_medium=web3x&utm_name=web3xcss&utm_term=1&utm_content=share_button):
+
 ```bash
 % hyperfine 'xsv stats --everything ~/Downloads/NYC_311_SR_2010-2020-sample-1M.csv -o /tmp/xsvstats-everything.csv'
 Benchmark 1: xsv stats --everything ~/Downloads/NYC_311_SR_2010-2020-sample-1M.csv -o /tmp/xsvstats-everything.csv
