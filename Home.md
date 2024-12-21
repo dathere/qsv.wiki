@@ -6,6 +6,6 @@ Welcome to the qsv wiki!
 * 👨‍🏫 [Lessons & Exercises](https://100.dathere.com/) (WIP)
 * 📚 [Supplemental Documentation](https://github.com/dathere/qsv/wiki/Supplemental)
   * [`stats` command output explanation](https://github.com/dathere/qsv/wiki/Supplemental#stats-command-output-explanation)
-  * [Luau command](https://github.com/dathere/qsv/wiki/Luau-Command-Documentation)
+  * [Luau Development](https://github.com/dathere/qsv/wiki/Luau-Development)
   * [xsv 0.13.0 `stats --everything` compared with qsv 1.0.0 `stats --everything`](https://github.com/dathere/qsv/wiki/xsv-0.13.0-%60stats%60-compared-with-qsv-1.0.0-%60stats%60)
 * ❓ [FAQ](https://github.com/dathere/qsv/discussions/categories/faq) 
