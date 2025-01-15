@@ -28,10 +28,15 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **max_length**: The length of the longest value in the column.
 - **sum_length**: The total sum of the lengths of the column. Returns `*OVERFLOW*` when the sum is greater than [u64::MAX](https://doc.rust-lang.org/std/primitive.u64.html#associatedconstant.MAX)
 - **avg_length**: The average length of the column. Returns `*OVERFLOW*` when `sum_length` overflows.   
+- **stddev_length**: Standard deviation of the length (only computed for String type)
+- **variance_length**: Variance of the length (only computed for String type)
+- **cv_length**: Coefficient of Variation, length (only computed for String type)
  
 &nbsp;
 - **mean**: The average value of the column.
 - **sem**: [Standard Error of the Mean](https://en.wikipedia.org/wiki/Standard_error#Standard_error_of_the_mean), a measure of the precision of the sample mean.
+- **[geometric_mean](https://en.wikipedia.org/wiki/Geometric_mean)**: is a type of average that finds the central value by multiplying numbers together and then taking the root, making it useful for comparing things like growth rates or percentages. Only valid for positive numbers.
+- **[harmonic_mean](https://en.wikipedia.org/wiki/Harmonic_mean)**: is a type of average that gives more weight to smaller values, making it ideal for situations like calculating average rates or speeds. Only valid for positive numbers.
 - **stddev**: Standard deviation, a measure of variability in the data.
 - **variance**: The average of the squared differences from the mean.
 - **cv**: [Coefficient of Variation](https://en.wikipedia.org/wiki/Coefficient_of_variation), the ratio of the standard deviation to the mean.
@@ -75,9 +80,9 @@ When `--infer-dates` is enabled, several statistics are computed as follows:
 
 ## Notes
 
-- The default "streaming" statistics (sum, min/max/range, sort order, min/max/sum/avg length, mean, sem, stddev, variance, cv, nullcount, max_precision, sparsity) works with constant memory and can be computed efficiently on arbitrarily large CSV files.
+- The default "streaming" statistics (sum, min/max/range, sort order, min/max/sum/avg/stddev/variance/cv length, mean, sem, geometric_mean, harmonic_mean, stddev, variance, cv, nullcount, max_precision, sparsity) works with constant memory and can be computed efficiently on arbitrarily large CSV files.
 - Advanced statistics require loading the entire file into memory and must be explicitly enabled.
 - The command supports various caching options to improve performance on subsequent runs.
-- The stats command is central to qsv and underpins other "smart" commands like `frequency`, `schema`, `validate`, and `tojsonl` that uses the statistical info to work smarter and faster.
+- The stats command is central to qsv and underpins other "smart" commands like `frequency`, `pivotp`, `schema`, `validate`, and `tojsonl` that uses the statistical info to work smarter and faster.
 
 For more detailed information on specific options and usage, refer to the `qsv stats --help` output.
