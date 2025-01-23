@@ -23,7 +23,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **sort_order**: The sorting order of the column (ASCENDING, DESCENDING, or UNSORTED).  
 
 &nbsp;
-> NOTE: lengths are byte not char lengths as some UTF-8 characters take more than one byte. They're only computed for String, Float and Integer types.
+> NOTE: lengths are byte not char lengths as some UTF-8 characters take more than one byte. They're only computed for String, Float and Integer types.<br/>For Floats, its the string length of the decimal string formatted using the [ryu](https://github.com/dtolnay/ryu?tab=readme-ov-file#ry%C5%AB) crate. For Integers, formatted using the [itoa](https://github.com/dtolnay/itoa?tab=readme-ov-file#itoa) crate.
 - **min_length**: The length of the shortest value in the column.
 - **max_length**: The length of the longest value in the column.
 - **sum_length**: The total sum of the lengths of the column. Returns `*OVERFLOW*` when the sum is greater than [u64::MAX](https://doc.rust-lang.org/std/primitive.u64.html#associatedconstant.MAX)
