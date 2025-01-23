@@ -35,7 +35,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 &nbsp;
 - **mean**: The average value of the column.
 - **sem**: [Standard Error of the Mean](https://en.wikipedia.org/wiki/Standard_error#Standard_error_of_the_mean), a measure of the precision of the sample mean.
-- **[geometric_mean](https://en.wikipedia.org/wiki/Geometric_mean)**: is a type of average that finds the central value by multiplying numbers together and then taking the root, making it useful for comparing things like growth rates or percentages. Only valid for positive numbers.
+- **[geometric_mean](https://en.wikipedia.org/wiki/Geometric_mean)**: is a type of average that finds the central value by multiplying numbers together and then taking the root, making it useful for comparing things like growth rates or percentages. Only valid for positive numbers. Returns zero if there's a zero in the sample.
 - **[harmonic_mean](https://en.wikipedia.org/wiki/Harmonic_mean)**: is a type of average that gives more weight to smaller values, making it ideal for situations like calculating average rates or speeds. Only valid for positive numbers.
 - **stddev**: Standard deviation, a measure of variability in the data.
 - **variance**: The average of the squared differences from the mean.
