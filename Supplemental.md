@@ -81,7 +81,7 @@ When `--infer-dates` is enabled, several statistics are computed as follows:
 ## Notes
 
 - The default "streaming" statistics (sum, min/max/range, sort order, min/max/sum/avg/stddev/variance/cv length, mean, sem, geometric_mean, harmonic_mean, stddev, variance, cv, nullcount, max_precision, sparsity) works with constant memory and can be computed efficiently on arbitrarily large CSV files.
-- Advanced statistics require loading the entire file into memory and must be explicitly enabled.
+- Advanced statistics require require more memory, proportional to the cardinality of each column, and must be explicitly enabled.
 - The command supports various caching options to improve performance on subsequent runs.
 - The stats command is central to qsv and underpins other "smart" commands like `frequency`, `pivotp`, `schema`, `validate`, and `tojsonl` that uses the statistical info to work smarter and faster.
 
