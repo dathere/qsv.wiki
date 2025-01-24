@@ -14,7 +14,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
     case-insensitive, the data type is inferred as boolean.
 - **is_ascii**: Whether the column contains only ASCII characters (true/false).
 
-## Numeric Statistics
+## "Streaming" Statistics (computed using constant memory for arbitrarily large CSV files)
 
 - **sum**: The total sum of all numeric values in the column. For Integers, returns `*OVERFLOW*`/`*UNDERFLOW*` when the sum is greater than/lesser than [i64::MAX](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MAX)/[i64::MIN](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MIN). For Floats, it returns [NaN](https://doc.rust-lang.org/std/primitive.f64.html#associatedconstant.NAN) as the string "NaN", positive infinity as "inf", and negative infinity as "-inf".
 - **min**: The minimum value in the column.
@@ -81,7 +81,7 @@ When `--infer-dates` is enabled, several statistics are computed as follows:
 ## Notes
 
 - The default "streaming" statistics (sum, min/max/range, sort order, min/max/sum/avg/stddev/variance/cv length, mean, sem, geometric_mean, harmonic_mean, stddev, variance, cv, nullcount, max_precision, sparsity) works with constant memory and can be computed efficiently on arbitrarily large CSV files.
-- Advanced statistics require require more memory, proportional to the cardinality of each column, and must be explicitly enabled.
+- Advanced statistics require require more memory - proportional to the cardinality of each column, and must be explicitly enabled.
 - The command supports various caching options to improve performance on subsequent runs.
 - The stats command is central to qsv and underpins other "smart" commands like `frequency`, `pivotp`, `schema`, `validate`, and `tojsonl` that uses the statistical info to work smarter and faster.
 
