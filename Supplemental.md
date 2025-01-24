@@ -23,14 +23,14 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **sort_order**: The sorting order of the column (ASCENDING, DESCENDING, or UNSORTED).  
 
 &nbsp;
-> NOTE: lengths are byte not char lengths as some UTF-8 characters take more than one byte. They're only computed for String, Float and Integer types.<br/>For Floats, its the string length of the decimal string formatted using the [ryu](https://github.com/dtolnay/ryu?tab=readme-ov-file#ry%C5%AB) crate. For Integers, formatted using the [itoa](https://github.com/dtolnay/itoa?tab=readme-ov-file#itoa) crate.
+> NOTE: lengths are byte not char lengths as some UTF-8 characters take more than one byte. They're only computed for columns with a String data type.
 - **min_length**: The length of the shortest value in the column.
 - **max_length**: The length of the longest value in the column.
 - **sum_length**: The total sum of the lengths of the column. Returns `*OVERFLOW*` when the sum is greater than [u64::MAX](https://doc.rust-lang.org/std/primitive.u64.html#associatedconstant.MAX)
 - **avg_length**: The average length of the column. Returns `*OVERFLOW*` when `sum_length` overflows.   
-- **stddev_length**: Standard deviation of the length (only computed for String type)
-- **variance_length**: Variance of the length (only computed for String type)
-- **cv_length**: Coefficient of Variation, length (only computed for String type)
+- **stddev_length**: Standard deviation of the length.
+- **variance_length**: Variance of the length/
+- **cv_length**: Coefficient of Variation, length.
  
 &nbsp;
 - **mean**: The average value of the column.
