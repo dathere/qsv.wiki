@@ -20,8 +20,12 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **min**: The minimum value in the column.
 - **max**: The maximum value in the column.
 - **range**: The difference between the maximum and minimum values.
-- **sort_order**: The sorting order of the column (ASCENDING, DESCENDING, or UNSORTED).  
-
+- **sort_order**: The sorting order of the column (ASCENDING, DESCENDING, or UNSORTED).
+- **sortiness**: Returns a value between -1.0 and 1.0:
+    * 1.0 indicates perfectly ascending order
+    * -1.0 indicates perfectly descending order
+    * Values in between indicate the general tendency towards ascending or descending order
+    * 0.0 indicates either no clear ordering or empty/single-element collections  
 &nbsp;
 > NOTE: lengths are byte not char lengths as some UTF-8 characters take more than one byte. They're only computed for columns with a String data type.
 - **min_length**: The length of the shortest value in the column.
@@ -30,8 +34,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **avg_length**: The average length of the column. Returns `*OVERFLOW*` when `sum_length` overflows.   
 - **stddev_length**: Standard deviation of the length.
 - **variance_length**: Variance of the length/
-- **cv_length**: Coefficient of Variation, length.
- 
+- **cv_length**: Coefficient of Variation, length.  
 &nbsp;
 - **mean**: The average value of the column.
 - **sem**: [Standard Error of the Mean](https://en.wikipedia.org/wiki/Standard_error#Standard_error_of_the_mean), a measure of the precision of the sample mean.
@@ -69,6 +72,12 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **antimode**: The least frequent non-zero/non-null value(s) in the column.
 - **antimode_count**: The number of antimodes.
 - **antimode_occurrences**: The number of times the antimode(s) appear.
+
+## Dataset statistics:
+- **qsv__rowcount**: Number of rows
+- **qsv__columncount**: Number of columns
+- **qsv__filesize_bytes**: Filesize (bytes)
+- **qsv__fingerprint__hash**: the [SHA-256](https://en.wikipedia.org/wiki/SHA-2#Applications) hash of the first 27 "streaming" statistics that are always present. This allows us to detect duplicate files without having to compute the hash for the entire file.
 
 ## Date and Time Statistics
 
