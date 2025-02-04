@@ -21,7 +21,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **max**: The maximum value in the column.
 - **range**: The difference between the maximum and minimum values.
 - **sort_order**: The sorting order of the column (ASCENDING, DESCENDING, or UNSORTED).
-- **sortiness**: Returns a value between -1.0 and 1.0:
+- **sortiness**: Returns a score between -1.0 and 1.0:
     * 1.0 indicates perfectly ascending order
     * -1.0 indicates perfectly descending order
     * Values in between indicate the general tendency towards ascending or descending order
