@@ -52,8 +52,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **median**: The middle value when the data is sorted (requires `--median` or `--everything`) When `--quartiles` is specified, this is not returned as its the same as "q2_median".
 - **mad**: [Median Absolute Deviation](https://en.wikipedia.org/wiki/Median_absolute_deviation), a robust measure of variability (requires `--mad` or `--everything`).
 &nbsp;  
-&nbsp;  
-(requires `--quartiles` or `--everything`). 
+### Quartile Statistics (requires `--quartiles` or `--everything`). 
 - **lower_outer_fence**: Q1 - 3 * IQR, used to identify extreme outliers.
 - **lower_inner_fence**: Q1 - 1.5 * IQR, used to identify mild outliers.
 - **q1**: First quartile (25th percentile).
