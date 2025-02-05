@@ -16,7 +16,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 
 ## "Streaming" Statistics (using constant memory for arbitrarily large CSV files)
 
-- **sum**: The total sum of all numeric values in the column. For Integers, returns `*OVERFLOW*`/`*UNDERFLOW*` when the sum is greater than/lesser than [i64::MAX](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MAX)/[i64::MIN](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MIN). For Floats, it returns [NaN](https://doc.rust-lang.org/std/primitive.f64.html#associatedconstant.NAN) as the string "NaN", positive infinity as "inf", and negative infinity as "-inf".
+- **sum**: The total sum of all numeric values in the column.<br />For Integers, returns `*OVERFLOW*`/`*UNDERFLOW*` when the sum is greater than/lesser than [i64::MAX](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MAX)/[i64::MIN](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MIN).<br />For Floats, it returns [NaN](https://doc.rust-lang.org/std/primitive.f64.html#associatedconstant.NAN) as the string "NaN", positive infinity as "inf", and negative infinity as "-inf".
 - **min**: The minimum value in the column.
 - **max**: The maximum value in the column.
 - **range**: The difference between the maximum and minimum values.
