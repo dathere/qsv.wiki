@@ -77,7 +77,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **qsv__rowcount**: Number of rows
 - **qsv__columncount**: Number of columns
 - **qsv__filesize_bytes**: Filesize (bytes)
-- **qsv__fingerprint__hash**: the [SHA-256](https://en.wikipedia.org/wiki/SHA-2#Applications) hash of the first 27 "streaming" statistics that are always present. This allows us to detect duplicate files without having to compute the hash for the entire file.
+- **qsv__fingerprint__hash**: the [SHA-256](https://en.wikipedia.org/wiki/SHA-2#Applications) hash of the first 27 "streaming" statistics that are always present. This allows us to quickly detect duplicate files without having to load the entire file to compute the hash. This is especially useful for very large files.
 
 ## Date and Time Statistics
 
