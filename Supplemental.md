@@ -47,7 +47,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **max_precision**: The maximum number of decimal places in numeric values.
 - **sparsity**: The proportion of null or empty values in the column.
 
-## Advanced Statistics _(requires `--everything` or specific flags)_
+## Advanced Statistics
 
 - **median**: The middle value when the data is sorted _**(requires `--median` or `--everything`)**_<br />When `--quartiles` is specified, this is not returned as its the same as "q2_median".
 - **mad**: [Median Absolute Deviation](https://en.wikipedia.org/wiki/Median_absolute_deviation), a robust measure of variability _**(requires `--mad` or `--everything`)**_.
