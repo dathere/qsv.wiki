@@ -14,7 +14,8 @@ The `qsv stats` command computes summary statistics and infers data types for ea
     case-insensitive, the data type is inferred as boolean.
 - **is_ascii**: Whether the column contains only ASCII characters (true/false).
 
-## "Streaming" Statistics (using constant memory for arbitrarily large CSV files)
+## "Streaming" Statistics
+Uses constant memory for arbitrarily large CSV files.
 
 - **sum**: The total sum of all numeric values in the column.<br />For Integers, returns `*OVERFLOW*`/`*UNDERFLOW*` when the sum is greater than/lesser than [i64::MAX](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MAX)/[i64::MIN](https://doc.rust-lang.org/std/primitive.i64.html#associatedconstant.MIN).<br />For Floats, it returns [NaN](https://doc.rust-lang.org/std/primitive.f64.html#associatedconstant.NAN) as the string "NaN", positive infinity as "inf", and negative infinity as "-inf".
 - **min**: The minimum value in the column.
@@ -48,7 +49,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **sparsity**: The proportion of null or empty values in the column.
 
 ## Advanced Statistics
-
+Require require more memory - proportional to the cardinality of each column, and must be explicitly enabled.
 - **median**: The middle value when the data is sorted _**(requires `--median` or `--everything`)**_<br />When `--quartiles` is specified, this is not returned as its the same as "q2_median".
 - **mad**: [Median Absolute Deviation](https://en.wikipedia.org/wiki/Median_absolute_deviation), a robust measure of variability _**(requires `--mad` or `--everything`)**_.
 &nbsp;  
@@ -65,7 +66,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 &nbsp;  
 - **cardinality**: The number of unique values in the column _**(requires `--cardinality` or `--everything`)**_.
 &nbsp;  
-### Mode(s)/Antimode(s) Statistics  _(requires `--mode` or `--everything`)_.
+### Mode(s)/Antimode(s) Statistics _(requires `--mode` or `--everything`)_.
 - **mode**: The most frequent value(s) in the column.
 - **mode_count**: The number of modes.
 - **mode_occurrences**: The number of times the mode(s) appear.
@@ -77,7 +78,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **qsv__rowcount**: Number of rows
 - **qsv__columncount**: Number of columns
 - **qsv__filesize_bytes**: Filesize (bytes)
-- **qsv__fingerprint__hash**: the [SHA-256](https://en.wikipedia.org/wiki/SHA-2#Applications) hash of the first 27 "streaming" statistics that are always present. This allows us to quickly detect duplicate files without having to load the entire file to compute the hash. This is especially useful for very large files.
+- **qsv__fingerprint__hash**: the [SHA-256](https://en.wikipedia.org/wiki/SHA-2#Applications) hash of the first 27 ["streaming" statistics](#streaming_statistics) that are always present. This allows us to quickly detect duplicate files without having to load the entire file to compute the hash. This is especially useful for very large files.
 
 ## Date and Time Statistics
 
