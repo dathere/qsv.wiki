@@ -27,13 +27,13 @@ The `qsv stats` command computes summary statistics and infers data types for ea
     * Values in between indicate the general tendency towards ascending or descending order
     * 0.0 indicates either no clear ordering or empty/single-element collections  
 &nbsp;
-> NOTE: lengths are byte not char lengths as some UTF-8 characters take more than one byte. They're only computed for columns with a String data type.
+> NOTE: **Length statistics are only computed for columns with a String data type**.<br />Lengths are byte not char lengths, as some UTF-8 characters take more than one byte. 
 - **min_length**: The length of the shortest value in the column.
 - **max_length**: The length of the longest value in the column.
 - **sum_length**: The total sum of the lengths of the column. Returns `*OVERFLOW*` when the sum is greater than [u64::MAX](https://doc.rust-lang.org/std/primitive.u64.html#associatedconstant.MAX)
 - **avg_length**: The average length of the column. Returns `*OVERFLOW*` when `sum_length` overflows.   
 - **stddev_length**: Standard deviation of the length.
-- **variance_length**: Variance of the length/
+- **variance_length**: Variance of the length.
 - **cv_length**: Coefficient of Variation, length.  
 &nbsp;
 - **mean**: The average value of the column.
@@ -89,7 +89,7 @@ When `--infer-dates` is enabled, several statistics are computed as follows:
 
 ## Notes
 
-- The default "streaming" statistics (sum, min/max/range, sort order, min/max/sum/avg/stddev/variance/cv length, mean, sem, geometric_mean, harmonic_mean, stddev, variance, cv, nullcount, max_precision, sparsity) works with constant memory and can be computed efficiently on arbitrarily large CSV files.
+- The default "streaming" statistics (sum, min/max/range, sort order/sortiness, min/max/sum/avg/stddev/variance/cv length, mean, sem, geometric_mean, harmonic_mean, stddev, variance, cv, nullcount, max_precision, sparsity) works with constant memory and can be computed efficiently on arbitrarily large CSV files.
 - Advanced statistics require require more memory - proportional to the cardinality of each column, and must be explicitly enabled.
 - The command supports various caching options to improve performance on subsequent runs.
 - The stats command is central to qsv and underpins other "smart" commands like `frequency`, `pivotp`, `schema`, `validate`, and `tojsonl` that uses the statistical info to work smarter and faster.
