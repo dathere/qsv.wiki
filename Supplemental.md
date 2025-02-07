@@ -88,6 +88,37 @@ When `--infer-dates` is enabled, several statistics are computed as follows:
 - DateTime results are in RFC3339 datetime format (YYYY-MM-DDTHH:MM:SS±HH:MM) - e.g. 2022-01-01T00:16:00+00:00
 - Date results are in RFC3339 date format (YYYY-MM-DD) in the UTC timezone.
 
+## Whitespace Markers
+The `--vis-whitespace` option visualizes the following whitespace characters.<br />Note that spaces will only be visualized (using "《_》") if the entire value is composed of spaces.
+
+
+```rust
+// Add constant for whitespace visualization
+// the whitespace markers as as defined in
+// https://doc.rust-lang.org/reference/whitespace.html
+const WHITESPACE_MARKERS: &[(char, &str)] = &[
+    // common whitespace markers other than space
+    ('\t', "《→》"), // tab
+    ('\n', "《¶》"), // newline
+    ('\r', "《⏎》"), // carriage return
+    // more obscure whitespace markers
+    ('\u{000B}', "《⋮》"), // vertical tab
+    ('\u{000C}', "《␌》"), // form feed
+    ('\u{0009}', "《↹》"), // horizontal tab
+    ('\u{0085}', "《␤》"), // next line
+    ('\u{200E}', "《␎》"), // left-to-right mark
+    ('\u{200F}', "《␏》"), // right-to-left mark
+    ('\u{2028}', "《␊》"), // line separator
+    ('\u{2029}', "《␍》"), // paragraph separator
+    // additional common whitespace markers beyond
+    // https://doc.rust-lang.org/reference/whitespace.html
+    ('\u{00A0}', "《⍽》"),     // non-breaking space
+    ('\u{2003}', "《emsp》"),  // em space
+    ('\u{2007}', "《figsp》"), // figure space
+    ('\u{200B}', "《zwsp》"),  // zero width space
+];
+```
+
 ## Notes
 
 - The default "streaming" statistics (sum, min/max/range, sort order/sortiness, min/max/sum/avg/stddev/variance/cv length, mean, sem, geometric_mean, harmonic_mean, stddev, variance, cv, nullcount, max_precision, sparsity) works with constant memory and can be computed efficiently on arbitrarily large CSV files.
