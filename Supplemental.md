@@ -54,17 +54,21 @@ Require require more memory - proportional to the cardinality of each column, an
 - **mad**: [Median Absolute Deviation](https://en.wikipedia.org/wiki/Median_absolute_deviation), a robust measure of variability _**(requires `--mad` or `--everything`)**_.
 &nbsp;  
 ### [Quartile](https://en.wikipedia.org/wiki/Quartile) Statistics _(requires `--quartiles` or `--everything`)_. 
-- **lower_outer_fence**: Q1 - 3 * IQR, used to identify extreme outliers.
-- **lower_inner_fence**: Q1 - 1.5 * IQR, used to identify mild outliers.
+- **lower_outer_fence**: `Q1 - 3 * IQR`, used to identify extreme outliers.
+- **lower_inner_fence**: `Q1 - 1.5 * IQR`, used to identify mild outliers.
 - **q1**: First quartile (25th percentile).
 - **q2_median**: Second quartile (50th percentile, same as median).
 - **q3**: Third quartile (75th percentile).
 - **iqr**: [Interquartile Range](https://en.wikipedia.org/wiki/Interquartile_range), the difference between Q3 and Q1.
-- **upper_inner_fence**: Q3 + 1.5 * IQR, used to identify mild outliers.
-- **upper_outer_fence**: Q3 + 3 * IQR, used to identify extreme outliers.
+- **upper_inner_fence**: `Q3 + 1.5 * IQR`, used to identify mild outliers.
+- **upper_outer_fence**: `Q3 + 3 * IQR`, used to identify extreme outliers.
 - **[skewness](https://en.wikipedia.org/wiki/Skewness)**: A measure of the asymmetry of the probability distribution.  
 &nbsp;  
 - **cardinality**: The number of unique values in the column _**(requires `--cardinality` or `--everything`)**_.
+- **uniqueness_ratio**: `cardinality/row_count`
+    - 1 -> All unique values
+    - Close to 1.0 -> The column has mostly unique values (e.g., primary keys, user IDs).
+    - Close to 0.0 -> The column has many repeated values (e.g., categorical labels like “Male/Female” or “Yes/No”).
 &nbsp;  
 ### Mode(s)/Antimode(s) Statistics _(requires `--mode` or `--everything`)_.
 - **mode**: The most frequent value(s) in the column.
