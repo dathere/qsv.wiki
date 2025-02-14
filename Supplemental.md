@@ -71,10 +71,12 @@ Require require more memory - proportional to the cardinality of each column, an
     - Close to 0.0 -> The column has many repeated values (e.g., categorical labels like “Male/Female” or “Yes/No”).
 &nbsp;  
 ### Mode(s)/Antimode(s) Statistics _(requires `--mode` or `--everything`)_.
-- **mode**: The most frequent value(s) in the column.
+- **mode**: The most frequent value(s) in the column.<br />
+  If there are multiple modes, they are separated by `|` (configurable with the env var `QSV_MODES_SEPARATOR`).
 - **mode_count**: The number of modes.
 - **mode_occurrences**: The number of times the mode(s) appear.
-- **antimode**: The least frequent non-zero/non-null value(s) in the column.
+- **antimode**: The least frequent non-zero/non-null value(s) in the column.<br />
+  If there are multiple "antimodes", they are also separated by `|`. If all the values are unique, it will display `*ALL`; if there are more than 100 characters (configurable via `QSV_ANTIMODES_LEN`), it will have a `*PREVIEW:` prefix.
 - **antimode_count**: The number of antimodes.
 - **antimode_occurrences**: The number of times the antimode(s) appear.
 
