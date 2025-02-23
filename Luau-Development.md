@@ -1,4 +1,4 @@
-The `luau` command provides powerful data transformation capabilities using Luau scripting (version 0.653). It serves as qsv's Domain-Specific Language (DSL) for data wrangling, allowing you to create new columns, filter rows, and perform complex calculations.
+The `luau` command provides powerful data transformation capabilities using the [Luau](https://luau.org) scripting language. It serves as qsv's Domain-Specific Language (DSL) for data wrangling, allowing you to create new columns, filter rows, and perform complex calculations.
 
 ## Basic Usage
 ```
