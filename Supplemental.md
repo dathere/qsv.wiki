@@ -8,7 +8,7 @@ The `qsv stats` command computes summary statistics and infers data types for ea
 - **type**: Inferred data type (NULL, Integer, String, Float, Date, DateTime, or Boolean).
   - data type inferences are GUARANTEED as `stats` scans the entire file.
   - Date and DateTime are only inferred when `--infer-dates` is enabled. It can infer [19 date formats](https://docs.rs/qsv-dateparser/latest/qsv_dateparser/#accepted-date-formats).   
-    As date parsing is relatively expensive, it will only attempt date inferencing for columns that are in the `--dates-whitelist` -
+    As date parsing is relatively expensive, it will only attempt date inferencing for columns that are in the<br />`--dates-whitelist` -
     a list of comma-separated, case-insensitive patterns to look for when shortlisting fields for date inferencing.<br />
     [default: `date,time,due,open,close,created`]<br />
     Given the default list above, columns named "start_date", "Observation Time", "timestamp" "Date Closed" will trigger date inferencing.<br />
