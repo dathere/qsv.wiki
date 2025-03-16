@@ -14,8 +14,13 @@ The `qsv stats` command computes summary statistics and infers data types for ea
     Columns named "start_dt", "create_dt", "tmstmp", and "close_dt" will not.
   - Booleans are only inferred when `--infer-boolean` is enabled.
     The heuristic for inferring booleans is as follows:<br/>
-    When a column's cardinality is 2, and the 2 values' first characters are `0`/`1`, `t`/`f` or `y`/`n`
-    case-insensitive, the data type is inferred as boolean.
+
+    When a column's cardinality is 2, and the 2 values' are in the `--boolean-patterns` list
+    case-insensitive, the data type is inferred as boolean.<br/>
+
+    Boolean patterns is a comma-separated list of boolean pattern pairs in the format `"true_pattern:false_pattern"`. Each pattern can be a string of any length. The patterns are case-insensitive. If a pattern ends with a "\*", it is treated as a prefix. For example, `"t*:f*,y*:n*"` will match "true", "truthy", "Truth" as boolean true values so long as the corresponding false pattern (e.g. False, f, etc.)cis also matched and cardinality is 2. Ignored if --infer-boolean is false.<br/>
+[default: 1:0,t*:f*,y*:n*]
+
 - **is_ascii**: Whether the column contains only ASCII characters (true/false).
 
 ## "Streaming" Statistics
