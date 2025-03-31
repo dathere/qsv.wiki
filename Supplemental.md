@@ -63,6 +63,7 @@ Require require more memory - proportional to the cardinality of each column, an
 - **mad**: [Median Absolute Deviation](https://en.wikipedia.org/wiki/Median_absolute_deviation), a robust measure of variability _**(requires `--mad` or `--everything`)**_.
 &nbsp;  
 ### [Quartile](https://en.wikipedia.org/wiki/Quartile) Statistics _(requires `--quartiles` or `--everything`)_. 
+Computed using https://en.wikipedia.org/wiki/Quartile#Method_3
 - **lower_outer_fence**: `Q1 - 3 * IQR`, used to identify extreme outliers.
 - **lower_inner_fence**: `Q1 - 1.5 * IQR`, used to identify mild outliers.
 - **q1**: First quartile (25th percentile).
@@ -72,6 +73,10 @@ Require require more memory - proportional to the cardinality of each column, an
 - **upper_inner_fence**: `Q3 + 1.5 * IQR`, used to identify mild outliers.
 - **upper_outer_fence**: `Q3 + 3 * IQR`, used to identify extreme outliers.
 - **[skewness](https://en.wikipedia.org/wiki/Skewness)**: A measure of the asymmetry of the probability distribution.  
+&nbsp;  
+- **percentiles**: requested percentiles _**(requires `--percentiles` or `--everything`)**_.<br/>
+Computed using https://en.wikipedia.org/wiki/Percentile#The_nearest-rank_method
+- **percentile-list**: comma-separated list of percentiles to compute when `--percentiles` is specified.<br />(default: `5,10,40,60,90,95`)   
 &nbsp;  
 - **cardinality**: The number of unique values in the column _**(requires `--cardinality` or `--everything`)**_.
 - **uniqueness_ratio**: `cardinality/row_count`
