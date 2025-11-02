@@ -98,7 +98,7 @@ Computed using https://en.wikipedia.org/wiki/Percentile#The_nearest-rank_method
 - **qsv__rowcount**: Number of rows
 - **qsv__columncount**: Number of columns
 - **qsv__filesize_bytes**: Filesize (bytes)
-- **qsv__fingerprint_hash**: the [SHA-256](https://en.wikipedia.org/wiki/SHA-2#Applications) hash of the first 26 ["streaming" statistics](#streaming-statistics) that are always present, along with `qsv__rowcount`, `qsv__columncount` and `qsv__filesize_bytes`. This allows the user to quickly detect duplicate files without having to load the entire file to compute the hash.<br />Especially useful for detecting duplicates of very large files.
+- **qsv__fingerprint_hash**: the [BLAKE3](https://github.com/BLAKE3-team/BLAKE3/?tab=readme-ov-file#blake3) hash (formerly [SHA-256](https://en.wikipedia.org/wiki/SHA-2#Applications)) of the first 26 ["streaming" statistics](#streaming-statistics) that are always present, along with `qsv__rowcount`, `qsv__columncount` and `qsv__filesize_bytes`. This allows the user to quickly detect duplicate files without having to load the entire file to compute the hash.<br />Especially useful for detecting duplicates of very large files.
 
 ## Date and Time Statistics
 
