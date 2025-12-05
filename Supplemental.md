@@ -54,11 +54,14 @@ Uses constant memory for arbitrarily large CSV files.
 - **variance**: The average of the squared differences from the mean.
 - **cv**: [Coefficient of Variation](https://en.wikipedia.org/wiki/Coefficient_of_variation), the ratio of the standard deviation to the mean.
 - **nullcount**: The number of null or empty values in the column.
-- **max_precision**: The maximum number of decimal places in numeric values.
+- **n_negative**: The number of negative values.
+- **n_zero**: The number of zeroes.
+- **n_positive**: The number of positive values.
+- **max_precision**: The maximum number of decimal places in floating point values.
 - **sparsity**: The proportion of null or empty values in the column.
 
 ## Advanced Statistics
-Require require more memory - proportional to the cardinality of each column, and must be explicitly enabled.
+Requires more memory - proportional to the cardinality of each column, and must be explicitly enabled.
 - **median**: The middle value when the data is sorted _**(requires `--median` or `--everything`)**_<br />When `--quartiles` is specified, this is not returned as its the same as "q2_median".
 - **mad**: [Median Absolute Deviation](https://en.wikipedia.org/wiki/Median_absolute_deviation), a robust measure of variability _**(requires `--mad` or `--everything`)**_.
 &nbsp;  
@@ -74,14 +77,14 @@ Computed using https://en.wikipedia.org/wiki/Quartile#Method_3
 - **upper_outer_fence**: `Q3 + 3 * IQR`, used to identify extreme outliers.
 - **[skewness](https://en.wikipedia.org/wiki/Skewness)**: A measure of the asymmetry of the probability distribution.  
 &nbsp;  
-- **percentiles**: requested percentiles _**(requires `--percentiles` or `--everything`)**_.<br/>
+- **percentiles**: requested percentiles of sorted values _**(requires `--percentiles` or `--everything`)**_.<br/>
 Computed using https://en.wikipedia.org/wiki/Percentile#The_nearest-rank_method
 - **percentile-list**: comma-separated list of percentiles to compute when `--percentiles` is specified.<br />(default: `5,10,40,60,90,95`)   
 &nbsp;  
 - **cardinality**: The number of unique values in the column _**(requires `--cardinality` or `--everything`)**_.
 - **uniqueness_ratio**: `cardinality/row_count`
-    - 1 -> All unique values
-    - Close to 1.0 -> The column has mostly unique values (e.g., primary keys, user IDs).
+    - 1 -> All unique values ( e.g. primary keys)
+    - Close to 1.0 -> The column has mostly unique values (e.g., user IDs, timestamps).
     - Close to 0.0 -> The column has many repeated values (e.g., categorical labels like “Male/Female” or “Yes/No”).
 &nbsp;  
 ### Mode(s)/Antimode(s) Statistics _(requires `--mode` or `--everything`)_.
@@ -98,7 +101,7 @@ Computed using https://en.wikipedia.org/wiki/Percentile#The_nearest-rank_method
 - **qsv__rowcount**: Number of rows
 - **qsv__columncount**: Number of columns
 - **qsv__filesize_bytes**: Filesize (bytes)
-- **qsv__fingerprint_hash**: the [BLAKE3](https://github.com/BLAKE3-team/BLAKE3/?tab=readme-ov-file#blake3) hash (formerly [SHA-256](https://en.wikipedia.org/wiki/SHA-2#Applications)) of the first 26 ["streaming" statistics](#streaming-statistics) that are always present, along with `qsv__rowcount`, `qsv__columncount` and `qsv__filesize_bytes`. This allows the user to quickly detect duplicate files without having to load the entire file to compute the hash.<br />Especially useful for detecting duplicates of very large files.
+- **qsv__fingerprint_hash**: the [BLAKE3](https://github.com/BLAKE3-team/BLAKE3/?tab=readme-ov-file#blake3) hash (formerly [SHA-256](https://en.wikipedia.org/wiki/SHA-2#Applications)) of the first 26 ["streaming" statistics](#streaming-statistics) that are always present, along with `qsv__rowcount`, `qsv__columncount` and `qsv__filesize_bytes`. This allows the user to quickly detect duplicate files without having to load the entire file to compute the hash.<br />Especially useful for detecting duplicates of very large files with pre-existing stats cache metadata.
 
 ## Date and Time Statistics
 
