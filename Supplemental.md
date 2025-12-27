@@ -1,3 +1,10 @@
+# IMPORTANT:
+
+> This information has been supplanted by https://github.com/dathere/qsv/blob/master/docs/STATS_DEFINITIONS.md.<br>
+We will delete this information once qsv 13.0.0 is released.
+
+---
+
 # `stats` Command Output Explanation
 
 The `qsv stats` command computes summary statistics and infers data types for each column in a CSV file. Here's a detailed explanation of the output:
