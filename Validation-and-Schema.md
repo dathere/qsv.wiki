@@ -1,19 +1,195 @@
 # Validation & Schema
 
 **Tier:** [Intermediate](Tier-Legend)
-**Status:** Coming in **Phase B** of the wiki expansion — see the [plan](Home#contributing-to-this-wiki).
+**Commands covered:** `validate`, `schema`, `sniff`
 
-JSON Schema 2020-12 inference + validation; custom keywords (currency, dynamicEnum, uniqueCombinedWith): `validate`, `schema`, `sniff`.
+> Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
-This page is a stub. While we build it out, please:
+This is qsv's data quality story. Use `schema` to infer a JSON Schema 2020-12 spec from representative data, edit the schema by hand to tighten the rules, then `validate` to enforce it against new data at up to **780,000 rows/sec**. Use `sniff` for fast metadata (delimiter, types, MIME) when you don't need a full schema scan.
 
-- Check the [README's command catalog](https://github.com/dathere/qsv/blob/master/README.md#available-commands)
-- Browse [per-command help in /docs/help/](https://github.com/dathere/qsv/tree/master/docs/help)
-- Open a [Discussion](https://github.com/dathere/qsv/discussions) if you want this page prioritized
+For the deep-dive, see [`docs/Validate.md`](https://github.com/dathere/qsv/blob/master/docs/Validate.md).
+
+## Quick decision table
+
+| If you want to… | Use | Notes |
+|---|---|---|
+| Check a CSV is valid RFC 4180 + UTF-8 | `validate` (no schema) | Run before commands that assume well-formed input (especially `stats`) |
+| Validate against a JSON Schema 2020-12 spec | `validate <data.csv> <schema.json>` | Outputs `.valid.csv`, `.invalid.csv`, `.validation-errors.tsv` |
+| Generate a JSON Schema from representative data | `schema` | `.schema.json` sidecar; edit to tighten rules |
+| Generate a Polars schema for `sqlp` / `joinp` / `pivotp` | `schema --polars` | `.pschema.json` sidecar; speeds up Polars commands |
+| Quickly probe an unknown CSV / URL | `sniff` | Faster than schema; samples the first N rows |
+
+## `validate`
+
+JSON Schema Validation Draft 2020-12 with the fastest validator in Rust ([jsonschema-rs](https://github.com/Stranger6667/jsonschema-rs)). Up to **780k rows/sec** on NYC 311 with the bundled schema.
+
+Without a schema argument, `validate` just verifies RFC 4180 conformance and UTF-8 — a cheap sanity check before running `stats` (which assumes well-formed input).
+
+With a schema, three output files are produced:
+- `<input>.valid.csv` — rows that passed
+- `<input>.invalid.csv` — rows that failed
+- `<input>.validation-errors.tsv` — `row_number, field, error` for every failure
+
+Three custom keywords beyond stock JSON Schema 2020-12:
+
+- **`currency`** — ISO 4217 currency validation (`USD`, `€`, `¥`, `$1,000.00`, `(€100,00)`, `-USD100.00`, …)
+- **`dynamicEnum`** — `enum` whose values come from a CSV (local, HTTP/HTTPS, `dathere://`, or `ckan://`). Use this when the valid-value set is too large to hardcode or it changes over time.
+- **`uniqueCombinedWith`** — composite-key uniqueness check across columns.
+
+**Example: cheap RFC 4180 + UTF-8 sanity check**
+
+```bash
+qsv validate NYC_311_SR_2010-2020-sample-1M.csv
+# Exit code 0 = valid; non-zero = problem; details to stderr.
+```
+
+**Example: validate NYC 311 against the bundled schema**
+
+```bash
+qsv validate \
+  NYC_311_SR_2010-2020-sample-1M.csv \
+  resources/test/311_Service_Requests_from_2010_to_Present-2022-03-04.csv.schema.json
+ls NYC_311_SR_2010-2020-sample-1M.*
+# .valid.csv  .invalid.csv  .validation-errors.tsv
+```
+
+**Example: `dynamicEnum` against a CSV of valid NYC agencies**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "Agency": {
+      "type": "string",
+      "dynamicEnum": "NYC_agencies.csv"
+    }
+  }
+}
+```
+
+`dynamicEnum` accepts a local path or a URL — including `ckan://` to fetch a resource by CKAN ID.
+
+**Example: `uniqueCombinedWith` for a composite primary key**
+
+```json
+{
+  "properties": {
+    "Created Date":       { "uniqueCombinedWith": ["Complaint Type", "Incident Address"] }
+  }
+}
+```
+
+This enforces that the **combination** of those three columns is unique across the file.
+
+**Example: `currency` format validation**
+
+```json
+{
+  "properties": {
+    "Sale Price": { "type": "string", "format": "currency" }
+  }
+}
+```
+
+**Example: validate a directory of CSVs against one schema**
+
+```bash
+qsv validate exports/2024/ schema.json
+```
+
+**Example: fancy regex (look-around, backreferences) when needed**
+
+```bash
+qsv validate --fancy-regex data.csv strict-schema.json
+```
+
+By default `validate` uses the same fast regex crate as `search`. `--fancy-regex` opts into the slower but more expressive `fancy-regex` crate for schemas that need it.
+
+See also: [`/docs/help/validate.md`](https://github.com/dathere/qsv/blob/master/docs/help/validate.md), [`docs/Validate.md`](https://github.com/dathere/qsv/blob/master/docs/Validate.md) — deep dive, [`schema`](#schema), [Lookup Tables](Lookup-Tables) — for `dynamicEnum` patterns, [Recipe: JSON Schema Validation](Recipe-JSON-Schema-Validate).
+
+## `schema`
+
+Two modes:
+
+- **JSON Schema mode (default)** — produces a `<input>.schema.json` with inferred types, formats, ranges, and enum / pattern constraints. Edit the file by hand to tighten rules (mark required fields, add `dynamicEnum` lookups, set custom `currency` formats, …) before using it with `validate`.
+- **Polars Schema mode (`--polars`)** — produces a `<input>.pschema.json` consumed by `sqlp` / `joinp` / `pivotp` to skip type inference. Edit to change inferred Polars data types where needed.
+
+Both reuse the stats cache when available (run `qsv stats --cardinality --infer-dates --stats-jsonl <input>` first for max speed).
+
+**Example: infer a JSON Schema from NYC 311**
+
+```bash
+qsv stats --cardinality --infer-dates --infer-boolean --stats-jsonl \
+  NYC_311_SR_2010-2020-sample-1M.csv
+qsv schema NYC_311_SR_2010-2020-sample-1M.csv
+# Produces NYC_311_SR_2010-2020-sample-1M.csv.schema.json
+```
+
+The generated schema has inferred types, min/max ranges (for numerics), date formats, enum values (for low-cardinality columns), regex patterns (when `--pattern-columns` is used), and the qsv-specific `currency`, `dynamicEnum`, `uniqueCombinedWith` custom keywords where appropriate.
+
+**Example: re-validate the source data — schema should always pass for the data it was inferred from**
+
+```bash
+qsv validate \
+  NYC_311_SR_2010-2020-sample-1M.csv \
+  NYC_311_SR_2010-2020-sample-1M.csv.schema.json
+# Exit code 0; no .invalid.csv or .validation-errors.tsv produced
+```
+
+**Example: Polars schema for speeding up `sqlp`**
+
+```bash
+qsv schema --polars NYC_311_SR_2010-2020-sample-1M.csv
+# Produces NYC_311_SR_2010-2020-sample-1M.pschema.json
+
+# Now sqlp / joinp / pivotp pick it up automatically
+qsv sqlp NYC_311_SR_2010-2020-sample-1M.csv \
+  "SELECT Borough, COUNT(*) FROM nyc311 GROUP BY Borough"
+```
+
+**Example: validate a manually-fine-tuned schema is itself valid JSON Schema**
+
+```bash
+qsv validate schema fine-tuned-schema.json
+```
+
+See also: [`/docs/help/schema.md`](https://github.com/dathere/qsv/blob/master/docs/help/schema.md), [`validate`](#validate), [JSON Schema 2020-12 spec](https://json-schema.org/draft/2020-12/json-schema-validation), [`stats`](Aggregation-and-Statistics#stats), [Stats Cache & Caching](Stats-Cache-and-Caching).
+
+## `sniff`
+
+(Also covered in [Selection & Inspection → sniff](Selection-and-Inspection#sniff). Mentioned here because it's the lightweight cousin of `schema` for validation workflows.)
+
+`sniff` samples the first N rows (default 1,000) to infer delimiter, header row, preamble rows, quote character, encoding, average record length, total row count, and per-field types & names. Works on local files **and** remote URLs (without downloading the whole file).
+
+With the `magika` feature compiled in, it also identifies 200+ file types via Google's AI-based content detector — useful for CKAN harvesting.
+
+**Example: probe a remote dataset before downloading**
+
+```bash
+qsv sniff https://opendata.cityofnewyork.us/data.csv
+# Reports delimiter, headers, content length, estimated row count, field types
+```
+
+**Example: MIME-type-only probe for fast URL health checks (CKAN-style)**
+
+```bash
+qsv sniff --no-infer https://example.com/data.xlsx
+```
+
+**Example: stricter sampling for an oddly-shaped CSV**
+
+```bash
+qsv sniff --sample 0.20 --delimiter '|' weird.csv
+```
+
+For guaranteed (non-sampled) type inference, use [`stats`](Aggregation-and-Statistics#stats) or [`schema`](#schema) — they scan the entire file.
 
 ## See also
 
-- [Home](Home)
-- [Getting Started](Getting-Started)
 - [Command Reference (index)](Command-Reference)
-- [Cookbook](Cookbook)
+- [Aggregation & Statistics → stats](Aggregation-and-Statistics#stats) — guaranteed type inference (vs. `sniff`'s sample)
+- [SQL & Polars](SQL-and-Polars) — `schema --polars` produces the `.pschema.json` consumed here
+- [Lookup Tables](Lookup-Tables) — `dynamicEnum` against local files, HTTP URLs, dathere, CKAN
+- [`docs/Validate.md`](https://github.com/dathere/qsv/blob/master/docs/Validate.md) — canonical reference for custom keywords
+- [Cookbook → JSON Schema Validation](Recipe-JSON-Schema-Validate)
+- [Cookbook → Clean & Normalize](Recipe-Clean-and-Normalize)
