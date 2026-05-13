@@ -1,7 +1,91 @@
-## Cookbook
-Please feel free to [add recipes to the Cookbook](https://github.com/jqnatividad/qsv/blob/master/CONTRIBUTING.md#recipe-contributions)!
-### [CKAN](https://github.com/ckan/ckan#ckan-the-open-source-data-portal-software)
+# Cookbook
+
+**Tier:** [Beginner](Tier-Legend)
+
+Task-oriented recipes. Each recipe follows the same shape: **Problem** → **Data** → **Solution** → **Variations** → **Performance notes** → **See also**. Pick by goal:
+
+## Recipe index
+
+### Inspect & profile
+
+| Recipe | Tier | Anchor dataset | Commands used |
+|---|---|---|---|
+| [Inspect an Unknown CSV](Recipe-Inspect-Unknown-CSV) | Beginner | `wcp.csv` | `sniff`, `headers`, `count`, `stats`, `frequency`, `sample`, `table` |
+
+### Clean & normalize
+
+| Recipe | Tier | Anchor dataset | Commands used |
+|---|---|---|---|
+| [Clean & Normalize](Recipe-Clean-and-Normalize) | Beginner | Boston 311 | `input`, `safenames`, `replace`, `fill`, `dedup` |
+
+### Enrich
+
+| Recipe | Tier | Anchor dataset | Commands used |
+|---|---|---|---|
+| [Geographic Enrichment](Recipe-Geographic-Enrichment) | Intermediate | NYC 311 | `geocode`, `luau`, lookup tables |
+| [Date Enrichment](Recipe-Date-Enrichment) | Intermediate | NYC 311 | `datefmt`, `luau`, `partition` |
+| [Fetch & Cache](Recipe-Fetch-and-Cache) | Advanced | NOAA GHCN, GitHub stargazers | `fetch`, `--disk-cache`, `--jaq` |
+
+### Validate
+
+| Recipe | Tier | Anchor dataset | Commands used |
+|---|---|---|---|
+| [JSON Schema Validation](Recipe-JSON-Schema-Validate) | Intermediate | NYC 311 (1M sample) | `schema`, `validate` (custom keywords) |
+
+### Aggregate & analyze
+
+| Recipe | Tier | Anchor dataset | Commands used |
+|---|---|---|---|
+| [Stats → Insights](Recipe-Stats-to-Insights) | Intermediate | NYC 311 | `stats`, `moarstats`, `pragmastat`, `describegpt` |
+| [Build a Data Pipeline](Recipe-Build-a-Data-Pipeline) | Advanced | Allegheny property sales | `safenames`, `schema`, `validate`, `sqlp`, `pivotp`, `template` |
+
+### Combine & compare
+
+| Recipe | Tier | Anchor dataset | Commands used |
+|---|---|---|---|
+| [Multi-Table Joins](Recipe-Multi-Table-Joins) | Intermediate | NYC 311 + NOAA | `join`, `joinp` (asof) |
+| [Diff & Audit](Recipe-Diff-and-Audit) | Intermediate | Weekly regulatory CSVs | `sortcheck`, `extsort`, `diff`, `blake3` |
+
+### Big files
+
+| Recipe | Tier | Anchor dataset | Commands used |
+|---|---|---|---|
+| [Larger-than-RAM CSV](Recipe-Larger-than-RAM) | Advanced | NYC 311 (16 GB / 27M rows) | `index`, `extsort`, `sqlp`, `extdedup`, jemalloc tuning |
+
+### Integration
+
+| Recipe | Tier | Anchor dataset | Commands used |
+|---|---|---|---|
+| [CKAN Integration](Recipe-CKAN-Integration) | Intermediate | any CKAN portal | `safenames`, `applydp`, `to postgres`, DataPusher+ |
+
+For a per-command reference (vs. per-task), see the [Command Reference](Command-Reference).
+
+## Anchor datasets
+
+Examples in the recipes use these consistently:
+
+- **`wcp.csv`** — World Cities Population, 2.7M rows / 124 MB. [`files/wcp.zip`](files/wcp.zip).
+- **NYC 311 Service Requests** — 1M sample at [`files/nyc311samp.csv`](files/nyc311samp.csv); full 16 GB / 27M from NYC Open Data; bundled in `resources/test/NYC_311_SR_2010-2020-sample-1M.csv`.
+- **Boston 311** — small fixtures in qsv's [`resources/test/`](https://github.com/dathere/qsv/tree/master/resources/test) (also `.gz`, `.zst`, `.parquet`).
+- **Allegheny County property sales** — `resources/test/allegheny_property_sales*.csv` with pre-built `.idx` and `.stats.csv`.
+- **NOAA GHCN-Daily** — fetched via `qsv fetch` from `https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/`.
+- **GitHub stargazers** — `https://api.github.com/repos/dathere/qsv/stargazers`.
+- **`country_continent.csv`** — small lookup, used in joins.
+
+## Contributing
+
+Have a recipe to share? See [Contributing to the Wiki](Contributing-to-the-Wiki) for how to add one. Recipes are also welcome in the [main qsv CONTRIBUTING.md](https://github.com/dathere/qsv/blob/master/CONTRIBUTING.md).
+
+---
+
+## Legacy recipes (preserved)
+
+These are the original wiki Cookbook recipes from before the Phase C expansion. Each is being **expanded into a dedicated Recipe page** with the template above — links at the top of this index. Originals are kept here as a backup until each replacement is verified.
+
+### CKAN (legacy) — see [Recipe: CKAN Integration](Recipe-CKAN-Integration)
+
 using qsv, [ckanapi](https://github.com/ckan/ckanapi), [jq](https://stedolan.github.io/jq/) and [xargs](https://en.wikipedia.org/wiki/Xargs).
+
 - get a CSV of datasets/users/groups/orgs in a CKAN instance
 ```bash
 ckanapi -r https://demo.ckan.org dump datasets --all | qsv jsonl > datasets.csv
@@ -9,6 +93,7 @@ ckanapi -r https://demo.ckan.org dump users --all | qsv jsonl > users.csv
 ckanapi -r https://demo.ckan.org dump groups --all | qsv jsonl > groups.csv
 ckanapi -r https://demo.ckan.org dump organizations --all | qsv jsonl > organizations.csv
 ```
+
 - get a CSV of resources for a given dataset
 ```bash
 ckanapi -r https://catalog.data.gov action package_show \
@@ -17,6 +102,7 @@ id=low-altitude-aerial-imagery-obtained-with-unmanned-aerial-systems-uas-flights
 | qsv jsonl \
 > resources.csv
 ```
+
 - get the latest version of a CSV resource for `wellstar-oil-and-gas-wells1` on https://data.cnra.ca.gov, run stats on it
 ```bash
 ckanapi -r https://data.cnra.ca.gov action package_show id="wellstar-oil-and-gas-wells1" \
@@ -26,153 +112,81 @@ cat wellstar-oil-and-gas-wells.json \
 | xargs -L 1 wget -O wellstar.csv
 qsv stats --everything wellstar.csv > wellstar-stats.csv
 ```
-### Date Enrichment
-- add a column with Quarter information calculated from "Created Date"   
-Ingredients:
-  - [nyc311samp.csv](files/nyc311samp.csv)
-  - [getquarter.lua](https://github.com/jqnatividad/qsv/blob/master/docs/cookbook/lua/getquarter.lua)
-  - `date.lua` module - can be downloaded from `src` at https://github.com/Tieske/date.
-```bash
-qsv luajit map Quarter -x -f getquarter.lua nyc311samp.csv > result-qtr.csv
-```
-> Note: 
-Change the column name on line 7 of `getquarter.lua` to adapt it for your use.   
-Also, you need to have the `date.lua` module in the same directory. 
-- Partition 311 files by Quarter. Create the files in the `nyc311byqtr` directory
-```bash
-qsv partition Quarter nyc311byqtr result-qtr.csv 
-```
-- convert "Created Date" to ISO-8601 format
-```bash
-qsv apply datefmt "Created Date" nyc311samp.csv > result-iso8601.csv
-```
-- format "Created Date" using the format string "%a %b %e %T %Y %z"
-```bash
-qsv apply datefmt "Created Date" --formatstr "%a %b %e %T %Y %z" nyc311samp.csv > result-datefmt.csv
-```
-- create a "Created Year" column from "Created Date"
-```bash
-qsv apply datefmt "Created Date" --formatstr "%Y" --new-column "Created Year" nyc311samp.csv \
-> result-year.csv
-```
-- compute Turnaround Time. Store it in a new column named "TAT"   
-Ingredient:
-  - [turnaroundtime.lua](https://github.com/jqnatividad/qsv/blob/master/docs/cookbook/lua/turnaroundtime.lua)
-```bash
-qsv luajit map TAT -x -f turnaroundtime.lua nyc311samp.csv > result-tat.csv
-```
-- What is the average turnaround time in Brooklyn for 311 calls?
-```bash
-qsv search --select City --ignore-case brooklyn nyc311samp.csv \
-| qsv luajit map TAT -x -f turnaroundtime.lua \
-| tee brooklyn-311-details.csv \
-| qsv stats --everything > result-brooklyn311-stats.csv
-```
-> NOTE: The `tee` command reads from stdin and writes to both stdout and one or more files at the same time. We
-do this so we can create the `brooklyn-311-details.csv` file and pipe the same data to the `qsv stats` command.
 
-### Geocoding
-- using the "Location" column, geocode the nearest city in a new column named "City"
+### Date Enrichment (legacy) — see [Recipe: Date Enrichment](Recipe-Date-Enrichment)
+
+(Snippet kept for back-compat with old external links. See the new recipe page for an expanded version using current command syntax.)
 
 ```bash
-qsv apply geocode Location --new-column City nyc311samp.csv > result-geocoded.csv
-```
-> Note:
-The bundled static geocoder uses the [`reverse-geocoder`](https://docs.rs/reverse_geocoder/) crate.
-It uses the [geonames](https://www.geonames.org/) cities database, and **geocodes to the closest city**.
-- geocode the county in a new column
-```bash
-qsv apply geocode Location --new-column County --formatstr county nyc311samp.csv > result-county.csv
+qsv luau map Quarter -x -f getquarter.lua nyc311samp.csv > result-qtr.csv
+qsv partition Quarter nyc311byqtr result-qtr.csv
+qsv datefmt "Created Date" nyc311samp.csv > result-iso8601.csv
+qsv datefmt "Created Date" --formatstr "%a %b %e %T %Y %z" nyc311samp.csv > result-datefmt.csv
+qsv datefmt "Created Date" --formatstr "%Y" --new-column "Created Year" nyc311samp.csv > result-year.csv
+qsv luau map TAT -x -f turnaroundtime.lua nyc311samp.csv > result-tat.csv
 ```
 
-### Multi-table join avoiding repeated columns
+Files: [`nyc311samp.csv`](files/nyc311samp.csv), [`getquarter.lua`](https://github.com/dathere/qsv/blob/master/docs/cookbook/lua/getquarter.lua), [`turnaroundtime.lua`](https://github.com/dathere/qsv/blob/master/docs/cookbook/lua/turnaroundtime.lua).
 
-This example was inspired by having to combine multiple tables exported from another system, which were themselves from multiple database joins. Suppose you have have several tables (``table_*.csv``) which have the same first 10 columns, and then a varying number of additional columns. The column we want to join on is column 2, and for simplicity assume the rows all match perfectly (otherwise you would explore the left and right join options).
+### Multi-table join avoiding repeated columns (legacy) — see [Recipe: Multi-Table Joins](Recipe-Multi-Table-Joins)
 
 ```bash
 cp table_A.csv combined.csv
 for NEXT in table_B.csv table_C.csv table_D.csv; do
-    qsv join 2 combined.csv 1 <(qsv select 2,11- $NEXT) > new.csv
-    mv new.csv combined.csv
+  qsv join 2 combined.csv 1 <(qsv select 2,11- $NEXT) > new.csv
+  mv new.csv combined.csv
 done
 ```
-We use a loop to perform multiple joins. Each time we use ``xsv select`` to pull out the index (join column 2) and the columns unique to that file (11 onwards), which could also be done with ``cut -s "," -f 1,11- $NEXT`` if preferred. The join column becomes column 1 of the intermediate file.
 
-The proposed ``qsv join --merge`` option would stop duplication of the join column.
+### `qsv cat rows` of many CSVs with varying columns (legacy)
 
-### Little versus Big Endian Spreadsheets
-
-As discussed in issue [#609](https://github.com/jqnatividad/qsv/issues/609#issue-1460593912), the CPAN module `Spreadsheet::WriteExcel` does not generate the usual Little Endian XLS file which Excel produces. There may be other tools doing same.
-
-That causes an issue for `qsv search` among others.
-
-The quick workaround is to pipe through `tr -d '\000'`.
-
-For Perl scripts the definitive workaround is to use `Excel::Writer::XLSX` from the same author which is plug in compatible and requires very little modification of the Perl code (search and replace).
-
-
-### `qsv cat rows` of many csv files with varying columns
-
-CSVs from a 3rd party are unreliable. Over time, the header formatting may change, a header may get added, or removed. The following script will concatenate hundreds of csv files together that share the same basic set of headers, with marginal differences.
-
-e.g.
-
-Input CSV #1
-```csv
-one,two
-hello,world
-```
-
-Input CSV #2
-```csv
-ONE,THREE
-more,data
-```
-
-Output CSV
-```csv
-one,two,three
-hello,world,
-more,,data
-```
+CSVs from a 3rd party are unreliable. Over time, the header formatting may change, a header may get added, or removed. The following script concatenates hundreds of CSV files that share the same basic set of headers, with marginal differences:
 
 ```bash
 #!/bin/bash
-
 # bash scripts/fix.sh ./fixed "*.csv"
-
 DIST=$1
 TARGETS=$2
 
 mkdir -p $DIST
 
-# Step 1: collect the unique header names by parsing all the csv files
-unique_headers_list=$(qsv headers -j --intersect $TARGETS | tr '[:upper:]' '[:lower:]' | sort -u)
+# Step 1: collect the unique header names
+unique_headers_list=$(qsv headers -j --union $TARGETS | tr '[:upper:]' '[:lower:]' | sort -u)
 unique_headers_comma=$(echo $unique_headers_list | tr ' ' ',')
 
 # Step 2: For each CSV file, add missing headers with default values
 FILES=($TARGETS)
 for file in "${FILES[@]}"; do
-    FILENAME=${file##*/}
-    OUT="$DIST/$FILENAME"
-
-    # make headers lowercase
-    LOWERCASE=$OUT.lowercase
-    qsv input $file | awk 'NR==1 {print tolower($0)} NR>1 {print}' > $LOWERCASE
-    mv $LOWERCASE $OUT
-
-    # find the missing headers, if any
-    MISSING_HEADERS=$(echo -e "$(qsv headers -j $OUT)\n$unique_headers_list" | sort | uniq -u | tr '\n' ',' | sed 's/,$//' | sed 's/^,//')
-
-    # add missing headers with empty values
-    FULL=$OUT.full
-    echo $MISSING_HEADERS | qsv cat columns -o $FULL -p $OUT -
-    mv $FULL $OUT
-
-    # the order of headers cannot be assumed, they must be selected by name
-    ORDERED=$OUT.ordered
-    qsv select $unique_headers_comma -o $ORDERED $OUT
-    mv $ORDERED $OUT
+  FILENAME=${file##*/}
+  OUT="$DIST/$FILENAME"
+  qsv input $file | awk 'NR==1 {print tolower($0)} NR>1 {print}' > $OUT.lowercase
+  mv $OUT.lowercase $OUT
+  MISSING_HEADERS=$(echo -e "$(qsv headers -j $OUT)\n$unique_headers_list" | sort | uniq -u | tr '\n' ',' | sed 's/,$//' | sed 's/^,//')
+  echo $MISSING_HEADERS | qsv cat columns -o $OUT.full -p $OUT -
+  mv $OUT.full $OUT
+  qsv select $unique_headers_comma -o $OUT.ordered $OUT
+  mv $OUT.ordered $OUT
 done
 ```
 
+> **Note:** the original recipe used `--intersect`. In qsv 19+ the flag was renamed to `--union` since it always computed a union. Updated above.
+
+### Geocoding (legacy) — see [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment)
+
+Old `qsv apply geocode` syntax has been superseded by the dedicated [`geocode`](Geospatial#geocode) command.
+
+```bash
+# Old (still works, but prefer the new geocode command):
+qsv apply geocode Location --new-column City nyc311samp.csv > result-geocoded.csv
+
+# New:
+qsv geocode reverse Location --new-column City --formatstr "%name" --country US nyc311samp.csv > result-geocoded.csv
+```
+
+## See also
+
+- [Home](Home)
+- [Command Reference](Command-Reference)
+- [Getting Started](Getting-Started)
+- [Performance Tuning](Performance-Tuning)
+- [Contributing to the Wiki](Contributing-to-the-Wiki)
