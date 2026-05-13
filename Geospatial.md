@@ -1,19 +1,166 @@
 # Geospatial
 
 **Tier:** [Intermediate](Tier-Legend)
-**Status:** Coming in **Phase B** of the wiki expansion — see the [plan](Home#contributing-to-this-wiki).
+**Commands covered:** `geocode`, `geoconvert`
 
-Geonames forward/reverse geocoding, GeoJSON/SHP conversion: `geocode`, `geoconvert`.
+> Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
-This page is a stub. While we build it out, please:
+Two commands, big footprint. `geocode` handles forward geocoding, reverse geocoding, city suggestions, IP geolocation, and country info — all against a **local** Geonames index plus an optional MaxMind GeoLite2 database. No network round-trip per row. **360,000 records / sec** with caching and multithreading.
 
-- Check the [README's command catalog](https://github.com/dathere/qsv/blob/master/README.md#available-commands)
-- Browse [per-command help in /docs/help/](https://github.com/dathere/qsv/tree/master/docs/help)
-- Open a [Discussion](https://github.com/dathere/qsv/discussions) if you want this page prioritized
+`geoconvert` flips between CSV and spatial formats (GeoJSON, SHP, KML, GPX, …).
+
+## Quick decision table
+
+| If you want to… | Use | Notes |
+|---|---|---|
+| Find lat/lon from a city name | `geocode suggest` | Jaro-Winkler fuzzy matching |
+| Find the nearest city to a lat/lon | `geocode reverse` | Local index; no API rate limits |
+| Find country code from an IP | `geocode iplookup` | Needs MaxMind GeoLite2-City.mmdb |
+| Enrich with US state/county FIPS codes | `geocode suggest` / `reverse` with FIPS dyncols | Census data prep |
+| CSV → GeoJSON for QGIS / web maps | `geoconvert` | Specify `--geometry` for WKT or lat/lon |
+| GeoJSON / SHP → CSV | `geoconvert` | Drops to a flat tabular form |
+
+## `geocode`
+
+Seven subcommands; the big four are `suggest`, `suggestnow`, `reverse`, `reversenow`. Plus `iplookup`, `countryinfo`, `countryinfonow`, and the `geocode index-*` subcommands for managing the local Geonames cities index.
+
+### Setting up the index
+
+```bash
+# Downloads the prebuilt Geonames cities15000 index (~26k cities, pop > 15k)
+qsv geocode suggest --help    # first run triggers the download
+
+# Manage the local index
+qsv geocode index-load <geonames-zip>      # use a different city set
+qsv geocode index-update                   # refresh from Geonames
+qsv geocode index-info                     # show metadata
+```
+
+For IP-based lookups, manually download `GeoLite2-City.mmdb` from your [MaxMind account](https://www.maxmind.com/en/accounts/current/geoip/downloads) (free) and copy it to `~/.qsv-cache/` (or set `QSV_GEOIP2_FILENAME`).
+
+### Forward geocoding (`suggest`)
+
+**Example: enrich a list of city names with coordinates**
+
+```bash
+# input has a "city" column with values like "Brooklyn", "san jose", "PARIS"
+qsv geocode suggest city \
+  --new-column 'lat,lon' \
+  --formatstr "%latitude,%longitude" \
+  cities.csv > cities_with_coords.csv
+```
+
+**Example: US-only suggestion that also pulls FIPS codes (for Census joins)**
+
+```bash
+qsv geocode suggest city_col --country US -f \
+  "%dyncols: {geocoded_city:name},{state:admin1},{county:admin2},\
+{state_fips:us_state_fips_code},{county_fips:us_county_fips_code}" \
+  voters.csv -o voters_with_fips.csv
+```
+
+The `%dyncols:` directive expands to multiple new columns named on the left of each `:` pair.
+
+### Reverse geocoding (`reverse`)
+
+**Example: reverse-geocode NYC 311 lat/lon to Borough / NTA**
+
+```bash
+qsv geocode reverse 'Location' \
+  --new-column 'nearest_city,admin1,admin2' \
+  --formatstr "%name,%admin1,%admin2" \
+  --country US \
+  NYC_311_SR_2010-2020-sample-1M.csv > nyc311_reversed.csv
+```
+
+`Location` is the source column in `"lat, lon"` or `"(lat, lon)"` format.
+
+**Example: reverse-geocode FIPS codes for downstream Census tract joins**
+
+```bash
+qsv geocode reverse coordinate_col --country US -f \
+  "%dyncols: {city:name},{state:admin1},{county:admin2},\
+{state_fips:us_state_fips_code},{county_fips:us_county_fips_code}" \
+  events.csv -o events_with_fips.csv
+```
+
+### One-shot variants (`suggestnow`, `reversenow`, `countryinfonow`)
+
+For ad-hoc one-off lookups from the command line (not a CSV):
+
+```bash
+qsv geocode suggestnow "Brooklyn"
+qsv geocode reversenow "40.6782, -73.9442"
+qsv geocode countryinfonow US
+```
+
+### IP lookup (`iplookup`)
+
+Needs the MaxMind `GeoLite2-City.mmdb`.
+
+```bash
+qsv geocode iplookup --new-column country ip_col logs.csv > logs_with_country.csv
+```
+
+### Country info (`countryinfo`)
+
+```bash
+qsv geocode countryinfo country_code visitors.csv > with_country_info.csv
+# Adds columns: name, capital, area, population, languages, currency, ...
+```
+
+See also: [`/docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md), [Geonames](https://www.geonames.org/), [MaxMind GeoLite2](https://www.maxmind.com/en/geolite-free-ip-geolocation-data), [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment), [Lookup Tables](Lookup-Tables) — for fallback when `geocode` misses.
+
+## `geoconvert`
+
+Convert between CSV/SVG and spatial formats. Available formats include `geojson`, `shp` (Shapefile), `kml`, `gpx`, `geojsonl`, and more — check `qsv geoconvert --help` for the full list in your build.
+
+**Example: GeoJSON → CSV (for SQL analysis)**
+
+```bash
+qsv geoconvert nta_boundaries.geojson geojson csv > nta.csv
+qsv sqlp nta.csv "SELECT borough, COUNT(*) FROM nta GROUP BY borough"
+```
+
+**Example: CSV with WKT geometry → GeoJSON for a web map**
+
+```bash
+qsv geoconvert parcels.csv csv geojson --geometry geometry > parcels.geojson
+```
+
+**Example: SHP → CSV (drops to tabular form)**
+
+```bash
+qsv geoconvert nyc_boroughs.shp shp csv > nyc_boroughs.csv
+```
+
+**Example: pick a file via dialog, then convert**
+
+```bash
+qsv prompt -m 'Choose a GeoJSON file' -F geojson \
+  | qsv geoconvert - geojson csv > result.csv
+```
+
+**Example: combine `geocode` + `geoconvert` to enrich and map**
+
+```bash
+# 1. Reverse-geocode NYC 311 to get the borough column
+qsv geocode reverse 'Location' --new-column 'borough' \
+  --formatstr "%admin2" --country US nyc311.csv > step1.csv
+
+# 2. Bulk-convert lat/lon pairs into WKT, then to GeoJSON
+qsv apply operations wkt_point Latitude Longitude \
+  --new-column geometry step1.csv > step2.csv
+qsv geoconvert step2.csv csv geojson --geometry geometry > nyc311.geojson
+```
+
+See also: [`/docs/help/geoconvert.md`](https://github.com/dathere/qsv/blob/master/docs/help/geoconvert.md), [`geocode`](#geocode), [Conversion & I/O](Conversion-and-IO).
 
 ## See also
 
-- [Home](Home)
-- [Getting Started](Getting-Started)
 - [Command Reference (index)](Command-Reference)
-- [Cookbook](Cookbook)
+- [Conversion & I/O](Conversion-and-IO) — broader I/O context
+- [HTTP & Web](HTTP-and-Web) — when you need API-based geocoding (e.g., Google, Mapbox) instead of local
+- [Cookbook → Geographic Enrichment](Recipe-Geographic-Enrichment)
+- [Lookup Tables](Lookup-Tables) — fallback patterns for unmatched rows
+- [Performance Tuning](Performance-Tuning) — multithreading & caching
