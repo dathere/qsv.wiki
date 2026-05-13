@@ -172,13 +172,13 @@ qsv lens wcp.csv
 
 ## What just happened?
 
-You used **count, headers, stats, sample, search, slice, flatten, select, sort, table, lens, clipboard, index** — 12 of qsv's 81 commands. Every one composes via stdin/stdout, every one is multithreaded where it makes sense, and every result is cached on disk if useful.
+You used **count, headers, stats, sample, search, slice, flatten, select, sort, table, lens, clipboard, index** — 12 of qsv's 70+ commands. Every one composes via stdin/stdout, every one is multithreaded where it makes sense, and every result is cached on disk if useful.
 
 ## Next steps
 
 | If you want to… | Go to |
 |---|---|
-| Build a mental model of all 81 commands | [Command Reference (index)](Command-Reference) |
+| Build a mental model of every command | [Command Reference (index)](Command-Reference) |
 | Solve a specific problem (clean, validate, enrich, …) | [Cookbook](Cookbook) |
 | Understand the speed numbers | [Why qsv?](Why-qsv) and [Performance Tuning](Performance-Tuning) |
 | Walk through `wcp.csv` in more depth | [docs/whirlwind_tour.md](https://github.com/dathere/qsv/blob/master/docs/whirlwind_tour.md) |

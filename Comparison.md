@@ -12,7 +12,7 @@ A short, honest comparison of qsv against neighboring tools. The deep numbers li
 
 | | xsv 0.13 | qsv 20+ |
 |---|---|---|
-| Commands | ~13 | 81 |
+| Commands | ~13 | 70+ |
 | Multithreaded | No | Many commands (🚀 / 🏎️) |
 | Polars-powered SQL | No | `sqlp`, `joinp`, `pivotp`, `scoresql` |
 | JSON Schema validation | No | `validate` (with custom keywords) |

@@ -20,7 +20,7 @@ For full benchmarks and reproduction instructions, see [`docs/BENCHMARKS.md`](ht
 
 ## Composable Unix-style pipelines
 
-qsv follows the Unix philosophy: 81 single-purpose commands that compose via stdin/stdout. The example from [Getting Started](Getting-Started) chains five commands to find the top 10 US cities by population:
+qsv follows the Unix philosophy: 70+ single-purpose commands that compose via stdin/stdout. The example from [Getting Started](Getting-Started) chains five commands to find the top 10 US cities by population:
 
 ```bash
 qsv search --select Country '^us$' wcp.csv \
@@ -109,7 +109,7 @@ Or [install it locally](Installation) and follow [Getting Started](Getting-Start
 ## See also
 
 - [Getting Started](Getting-Started) — first commands hands-on
-- [Command Reference](Command-Reference) — all 81 commands
+- [Command Reference](Command-Reference) — every command
 - [`docs/PERFORMANCE.md`](https://github.com/dathere/qsv/blob/master/docs/PERFORMANCE.md) — performance tuning canonical reference
 - [`docs/BENCHMARKS.md`](https://github.com/dathere/qsv/blob/master/docs/BENCHMARKS.md) — benchmark methodology
 - [qsv.dathere.com/benchmarks](https://qsv.dathere.com/benchmarks) — live benchmark dashboard

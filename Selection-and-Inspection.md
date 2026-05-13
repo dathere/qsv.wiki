@@ -352,7 +352,7 @@ See also: [`/docs/help/sniff.md`](https://github.com/dathere/qsv/blob/master/doc
 
 ## See also
 
-- [Command Reference (index)](Command-Reference) — all 81 commands grouped
+- [Command Reference (index)](Command-Reference) — every command grouped by category
 - [Transform & Reshape](Transform-and-Reshape) — clean and reshape after you've found what you want
 - [Aggregation & Statistics](Aggregation-and-Statistics) — `stats`, `frequency`, `pragmastat`
 - [Cookbook → Inspect an Unknown CSV](Recipe-Inspect-Unknown-CSV)

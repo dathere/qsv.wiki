@@ -2,7 +2,9 @@
 
 **Tier:** [Beginner](Tier-Legend)
 
-Every one of qsv's 81 commands, grouped by category. This page is the **index** — each row links to the category page (workflow-level discussion + non-trivial real-world example) and to the canonical per-command help in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help) (flags, arguments, full examples).
+Every qsv command, grouped by category. This page is the **index** — each row links to the category page (workflow-level discussion + non-trivial real-world example) and to the canonical per-command help in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help) (flags, arguments, full examples).
+
+The exact set of commands in your binary depends on the [variant](Binary-Variants) and its enabled feature flags — run `qsv --list` to see what's available.
 
 > **How to read this table.** The category page tells you *when* to reach for a command and *how* it composes. The `/docs/help/<cmd>.md` page tells you *exactly which flags exist*. Use both.
 
@@ -176,13 +178,10 @@ Performance primitives.
 | [color](AI-and-Documentation#color) | ✨🤯🐻‍❄️🖥️ | Pretty colorized table that fits the terminal | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/color.md) |
 | [pro](AI-and-Documentation#pro) | | Bridge to the [qsv pro](https://qsvpro.dathere.com) API | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pro.md) |
 
-## Generators & Utility
-
-Small purpose-built commands.
+## Utility
 
 | Command | One-liner | Help |
 |---|---|---|
-| `generate` | Generate fake/synthetic CSV data | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/generate.md) |
 | `help` | Show qsv's top-level help | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/help.md) |
 
 ## See also
