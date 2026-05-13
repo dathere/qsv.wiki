@@ -166,6 +166,46 @@ When you need a dataset for an example, prefer (in order):
 
 The same dataset appearing in multiple pages helps users build mental models. See the anchor table on [Home](Home) and [Cookbook](Cookbook).
 
+## Linting
+
+The wiki ships a small bash lint at [`scripts/lint.sh`](https://github.com/dathere/qsv.wiki/blob/master/scripts/lint.sh). It does two checks:
+
+1. **Command-reference check.** Scans every page for `qsv <command>` patterns inside code contexts (fenced blocks + inline backticks) and verifies each `<command>` is in `qsv --list`.
+2. **Help-link check (optional).** When `QSV_REPO_PATH` is set, scans every page for `/docs/help/<X>.md` references and verifies each `X.md` exists in the named qsv checkout.
+
+### Run it locally
+
+```bash
+# Just the command-reference check
+./scripts/lint.sh
+
+# Both checks — point at a local qsv source checkout
+QSV_REPO_PATH=~/code/qsv ./scripts/lint.sh
+```
+
+Exit codes:
+- `0` — clean
+- `1` — stale or missing references
+- `2` — environment problem (qsv missing, `qsv --list` unparseable, `QSV_REPO_PATH` invalid)
+
+### Run it in CI
+
+GitHub Actions doesn't run on `*.wiki` repos directly, so the workflow file lives in the **main qsv repo**. Copy [`scripts/wiki-lint-workflow.yml`](https://github.com/dathere/qsv.wiki/blob/master/scripts/wiki-lint-workflow.yml) from the wiki to the main repo at `.github/workflows/wiki-lint.yml` and push.
+
+The workflow runs:
+
+- **Nightly** at 04:17 UTC
+- **On every PR** that touches `src/cmd/`, `src/main.rs`, or `docs/help/`
+- **On manual dispatch** (`workflow_dispatch`)
+
+It builds qsv with `-F all_features` from the PR's source, clones the wiki, and runs the lint. Scheduled failures open a sticky `wiki-lint` issue (or comment on the existing one) so stale references can't quietly persist.
+
+### Suppressing false positives
+
+If a literal `qsv <token>` appears in a doc that isn't a real command invocation (template placeholder, prose-as-comment in a bash block, etc.), add the token to `scripts/lint.allowlist` (one per line; `#` for comments). Don't push false positives through; future contributors will assume they're real.
+
+For `/docs/help/<X>.md` placeholders (e.g. `cmd1.md` in template snippets), the script's `HELP_ALLOWLIST` already includes the common ones (`cmd1`, `cmd2`, `cmdA-C`, `X`).
+
 ## Slug rules
 
 GitHub Wiki renders `Use-Hyphens-In-Title-Case.md` as the page title **Use Hyphens In Title Case**. So:

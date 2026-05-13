@@ -178,11 +178,11 @@ Performance primitives.
 | [color](AI-and-Documentation#color) | ✨🤯🐻‍❄️🖥️ | Pretty colorized table that fits the terminal | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/color.md) |
 | [pro](AI-and-Documentation#pro) | | Bridge to the [qsv pro](https://qsvpro.dathere.com) API | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pro.md) |
 
-## Utility
+## Built-in
 
-| Command | One-liner | Help |
-|---|---|---|
-| `help` | Show qsv's top-level help | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/help.md) |
+| Command | One-liner |
+|---|---|
+| `help` | Show qsv's top-level usage (run `qsv help` or `qsv --help`) |
 
 ## See also
 
