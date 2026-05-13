@@ -1,19 +1,360 @@
 # Selection & Inspection
 
 **Tier:** [Beginner](Tier-Legend)
-**Status:** Coming in **Phase B** of the wiki expansion — see the [plan](Home#contributing-to-this-wiki).
+**Commands covered:** `headers`, `count`, `sample`, `slice`, `select`, `search`, `searchset`, `flatten`, `table`, `lens`, `clipboard`, `sniff`
 
-View, sample, search, and lay out CSV data: `headers`, `count`, `sample`, `slice`, `select`, `search`, `searchset`, `flatten`, `table`, `lens`, `clipboard`, `sniff`.
+> Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
-This page is a stub. While we build it out, please:
+These are the **daily drivers**. Once you've finished [Getting Started](Getting-Started), this is the page to bookmark.
 
-- Check the [README's command catalog](https://github.com/dathere/qsv/blob/master/README.md#available-commands)
-- Browse [per-command help in /docs/help/](https://github.com/dathere/qsv/tree/master/docs/help)
-- Open a [Discussion](https://github.com/dathere/qsv/discussions) if you want this page prioritized
+## Quick decision table
+
+| If you want to… | Use | Notes |
+|---|---|---|
+| See what columns a file has | `headers` | Use `--union` across many files to spot schema drift |
+| Know how many rows are in a file | `count` | Instantaneous with an index; fast with the Polars feature otherwise |
+| Pick out specific columns | `select` | Powerful syntax: ranges, regex, exclusion, randomization |
+| Filter rows by a pattern | `search` | Regex by default; `--literal` and `--exact` for plain matching |
+| Find PII / multi-pattern matches in one pass | `searchset` | Reads N regexes from a file, runs them all at once |
+| Grab a random sample | `sample` | Eight methods including stratified, weighted, cluster, timeseries |
+| Look at a specific row range | `slice` | Use `--index N` for a single row; `--invert` for "everything but" |
+| Render a single record vertically | `flatten` | Pair with `slice -i N` |
+| Make a CSV human-readable in the terminal | `table` | Elastic tabstops; can also output aligned-TSV or Fixed-Width |
+| Browse a CSV/Parquet/JSONL interactively | `lens` | TUI viewer with search and filter |
+| Move data through the OS clipboard | `clipboard` | `qsv clipboard` reads; `qsv clipboard --save` writes |
+| Probe an unknown file (or URL) | `sniff` | Delimiter, schema, MIME type — even without downloading |
+
+## `headers`
+
+Show the field names of a CSV. With multiple inputs and `--union`, you get the deduplicated union of headers — useful for spotting schema drift across monthly exports.
+
+**Example: schema drift check across 12 monthly NYC 311 exports**
+
+```bash
+# Each file is supposed to have the same schema. Are they actually identical?
+qsv headers --union nyc311-2024-*.csv
+```
+
+If new columns appear in later months, `--union` surfaces them; if you expected only the intersection, your downstream tooling needs adjustment.
+
+**Example: column count without column names**
+
+```bash
+qsv headers --just-count wcp.csv
+# 7
+```
+
+See also: [`/docs/help/headers.md`](https://github.com/dathere/qsv/blob/master/docs/help/headers.md), [`select`](#select), [`safenames`](Transform-and-Reshape#safenames).
+
+## `count`
+
+The fastest way to know "how big is this thing." With an `index` it returns instantaneously regardless of file size. Without an index, the Polars-backed multithreaded reader is used (when the `polars` feature is enabled).
+
+**Example: instant counts on a 15 GB NYC 311 export**
+
+```bash
+qsv index nyc311-full.csv        # 14 seconds, one time
+qsv count nyc311-full.csv        # instantaneous, every time after
+# 27851234
+```
+
+**Example: row count and width statistics for capacity planning**
+
+```bash
+qsv count --width --json wcp.csv
+# {"count":2699354,"width":{"max":113,"avg":34,"median":34,...}}
+```
+
+The width breakdown (max/avg/median/min/variance/stddev/MAD) helps you predict memory needs before running an in-memory command like `sort` or `dedup`.
+
+See also: [`/docs/help/count.md`](https://github.com/dathere/qsv/blob/master/docs/help/count.md), [`index`](Indexing-Compression-Diff#index), [Performance Tuning](Performance-Tuning).
+
+## `sample`
+
+Eight sampling methods, each with different memory and probabilistic guarantees. The default (reservoir / indexed) is what you want 90 % of the time. The other six are for specific statistical needs.
+
+**Example: stratified sample for representative coverage**
+
+You're auditing 1 M NYC 311 service requests but want **20 examples per Borough** — not 20 from the population at large:
+
+```bash
+qsv sample --stratified Borough 20 NYC_311_SR_2010-2020-sample-1M.csv
+```
+
+**Example: weighted sample skewed toward big cities**
+
+Build a 5,000-row sample of `wcp.csv` where larger cities are more likely to be picked (proportional to `Population`):
+
+```bash
+qsv sample --weighted Population 5000 wcp.csv > weighted_sample.csv
+```
+
+**Example: Bernoulli sample from a remote CSV without downloading the whole file**
+
+```bash
+qsv sample --bernoulli 0.001 https://example.com/huge.csv > sample.csv
+```
+
+`--bernoulli` streams the file and selects each row independently with the given probability, so you don't pay the full download cost.
+
+See also: [`/docs/help/sample.md`](https://github.com/dathere/qsv/blob/master/docs/help/sample.md), [`stats`](Aggregation-and-Statistics#stats), [`frequency`](Aggregation-and-Statistics#frequency).
+
+## `slice`
+
+Slice by row range. With an index, only the requested rows are parsed — invaluable for spot-checking offsets deep in a huge file.
+
+**Example: instantly inspect row 9,000,000 of a 28M-row file**
+
+```bash
+qsv index nyc311-full.csv     # one-time, ~14s
+qsv slice --index 9000000 nyc311-full.csv | qsv flatten
+```
+
+**Example: get the last 100 rows**
+
+```bash
+qsv slice --start -100 wcp.csv
+```
+
+**Example: every row except the last 100 (for sanity-trimming export artifacts)**
+
+```bash
+qsv slice --start -100 --invert wcp.csv > trimmed.csv
+```
+
+**Example: slice as JSON**
+
+```bash
+qsv slice --start 0 --len 5 --json wcp.csv
+```
+
+See also: [`/docs/help/slice.md`](https://github.com/dathere/qsv/blob/master/docs/help/slice.md), [`flatten`](#flatten), [`sample`](#sample).
+
+## `select`
+
+qsv's column-selector mini-language. It's used by `select` itself and by the `--select` flag on `sort`, `search`, `searchset`, `apply`, `replace`, `frequency`, `stats`, `schema`, `validate`, `sqlp`, and many more (any command marked 👆 in the [Command Reference](Command-Reference)).
+
+**Example: drop PII columns from a public release**
+
+```bash
+qsv select '!/SSN|account_no|password|phone|email/' raw.csv > public.csv
+```
+
+The `!` prefix inverts the selection; the slashes mark a regex.
+
+**Example: reorder + dedupe columns for a downstream consumer**
+
+```bash
+qsv select 'AccentCity,Country,Region,Population,Latitude,Longitude' wcp.csv > reordered.csv
+```
+
+**Example: keep the first column and append a reversed copy of all columns**
+
+```bash
+qsv select '1,_-1' data.csv
+# 1 = first column; _ = special "last column" marker; _-1 = last-down-to-first range
+```
+
+**Example: shuffle column order deterministically with a seed**
+
+```bash
+qsv select 1- --random --seed 42 wcp.csv
+```
+
+See also: [`/docs/help/select.md`](https://github.com/dathere/qsv/blob/master/docs/help/select.md) — the column-selector syntax reference for every 👆 command.
+
+## `search`
+
+Regex filter on rows. Multithreaded when an index exists. `--literal` and `--exact` modes for plain-string matching.
+
+**Example: case-insensitive search for "noise" complaints**
+
+```bash
+qsv search -i --select 'Complaint Type' 'noise' NYC_311_SR_2010-2020-sample-1M.csv > noise.csv
+```
+
+**Example: PII scan that flags rows (doesn't filter) and writes a marker column**
+
+```bash
+qsv search --flag pii_flag '\b\d{3}-\d{2}-\d{4}\b' raw.csv > flagged.csv
+```
+
+The `--flag` option keeps every row but adds a `pii_flag` column set to the row number for matches and `0` otherwise.
+
+**Example: preview the first 10 matches without scanning the whole file**
+
+```bash
+qsv search --preview-match 10 'urgent' tickets.csv 2>&1 >/dev/null | head
+```
+
+**Example: count rows matching a literal string without writing the matched rows**
+
+```bash
+qsv search --literal --count --quiet 'N/A' raw.csv
+```
+
+See also: [`/docs/help/search.md`](https://github.com/dathere/qsv/blob/master/docs/help/search.md), [`searchset`](#searchset), [`replace`](Transform-and-Reshape#replace).
+
+## `searchset`
+
+Run **many regexes** in a single streaming pass. The killer feature is PII / compliance scanning: drop 30 regexes in a file, get one report.
+
+**Example: PII scan with qsv's bundled regex set**
+
+```bash
+# qsv ships a starter PII regex file
+curl -LO https://raw.githubusercontent.com/dathere/qsv/master/resources/examples/searchset/pii_regexes.txt
+qsv searchset pii_regexes.txt customer_export.csv > rows_with_pii.csv
+```
+
+The regex file uses one pattern per line; `#` starts a comment. SSNs, credit cards, emails, bank account numbers, and phone numbers are all in the bundled file.
+
+**Example: which complaint types contain profanity?**
+
+```bash
+echo -e "(?i)\\b(damn|hell|crap)\\b\n(?i)\\bwtf\\b" > swear_regex.txt
+qsv searchset --select 'Complaint Type,Descriptor' swear_regex.txt 311.csv | qsv frequency
+```
+
+See also: [`/docs/help/searchset.md`](https://github.com/dathere/qsv/blob/master/docs/help/searchset.md), [`apply --operations censor`](Transform-and-Reshape#apply) for one-shot profanity censoring.
+
+## `flatten`
+
+One column per line. Best paired with `slice -i N` for "show me row N as something I can actually read."
+
+**Example: read a single NYC 311 service request**
+
+```bash
+qsv slice -i 42 NYC_311_SR_2010-2020-sample-1M.csv | qsv flatten
+```
+
+```
+Unique Key       30281872
+Created Date     12/31/2014 11:59:45 PM
+Closed Date      01/05/2015 12:01:00 AM
+Agency           NYPD
+Agency Name      New York City Police Department
+Complaint Type   Noise - Residential
+Descriptor       Loud Music/Party
+…
+```
+
+**Example: condense long fields to 40 characters for a tldr view**
+
+```bash
+qsv slice -i 0 nyc311.csv | qsv flatten -c 40
+```
+
+See also: [`/docs/help/flatten.md`](https://github.com/dathere/qsv/blob/master/docs/help/flatten.md), [`slice`](#slice), [`table`](#table).
+
+## `table`
+
+Elastic-tabstop aligned columns for the terminal. Also emits aligned-TSV (a valid TSV that's *also* visually aligned) and Fixed-Width Format (FWF) with a column-position comment line.
+
+**Example: pretty top-5 rows of a stats result**
+
+```bash
+qsv stats --everything wcp.csv | qsv slice --len 5 | qsv table
+```
+
+**Example: produce an aligned TSV for a downstream tool that wants TSV**
+
+```bash
+qsv table --align leftendtab wcp.csv > wcp-aligned.tsv
+```
+
+**Example: Fixed-Width Format export with position-comment header**
+
+```bash
+qsv table --align leftfwf wcp.csv > wcp-fwf.txt
+# First line is "#1,9,42,..." enumerating column start positions
+```
+
+`table` loads the entire CSV into memory — pair with `slice` or `sample` to trim huge files first.
+
+See also: [`/docs/help/table.md`](https://github.com/dathere/qsv/blob/master/docs/help/table.md), [`lens`](#lens) (interactive), [`flatten`](#flatten).
+
+## `lens`
+
+Interactive TUI viewer. Powered by [csvlens](https://github.com/YS-L/csvlens). With the `polars` feature it also opens Parquet, Arrow, JSONL, and Avro — and decompresses `.gz`, `.zlib`, `.zst` transparently.
+
+**Example: browse a 1M-row NYC 311 sample with search**
+
+```bash
+qsv lens NYC_311_SR_2010-2020-sample-1M.csv
+# Inside lens: / starts a regex search; q quits; ? shows full key bindings
+```
+
+**Example: browse a Parquet file produced by `qsv to parquet`**
+
+```bash
+qsv to parquet wcp.parquet wcp.csv
+qsv lens wcp.parquet
+```
+
+**Example: browse a snappy-compressed CSV without an explicit decompression step**
+
+```bash
+qsv lens nyc311.csv.sz
+```
+
+See also: [`/docs/help/lens.md`](https://github.com/dathere/qsv/blob/master/docs/help/lens.md), [`table`](#table), [Conversion & I/O](Conversion-and-IO).
+
+## `clipboard`
+
+Read from the OS clipboard (`qsv clipboard`) or write to it (`qsv clipboard --save` / `-s`). Closes the gap between qsv and apps like Excel, Sheets, and Numbers.
+
+**Example: paste a CSV from your clipboard into a pipeline**
+
+```bash
+# Copy a CSV table from a spreadsheet, then:
+qsv clipboard | qsv stats | qsv table
+```
+
+**Example: send a stats table to your clipboard for pasting into Slack/email**
+
+```bash
+qsv stats wcp.csv | qsv table | qsv clipboard --save
+```
+
+See also: [`/docs/help/clipboard.md`](https://github.com/dathere/qsv/blob/master/docs/help/clipboard.md), [`prompt`](Conversion-and-IO#prompt) — OS file dialog.
+
+## `sniff`
+
+Sniff the delimiter, header row, preamble lines, quote character, encoding, average record length, row count, and per-column data types — by reading just the first 1,000 rows by default. Works on **local files and remote URLs**.
+
+With the `magika` feature, it identifies 200+ file types via Google's AI-based content detection.
+
+**Example: probe a remote CSV without downloading it**
+
+```bash
+qsv sniff https://opendata.cityofnewyork.us/data.csv
+```
+
+Output reports delimiter, quote, header presence, content length, estimated row count, and a per-field type/name list.
+
+**Example: detect MIME type only (no schema inference) — useful for CKAN harvesting**
+
+```bash
+qsv sniff --no-infer https://example.com/data.xlsx
+```
+
+**Example: stale-URL audit for a list of CKAN resources**
+
+```bash
+# resource_urls.csv has a column "url"
+qsv select url resource_urls.csv \
+  | qsv behead \
+  | xargs -I {} qsv sniff --no-infer --json {}
+```
+
+See also: [`/docs/help/sniff.md`](https://github.com/dathere/qsv/blob/master/docs/help/sniff.md), [Validation & Schema](Validation-and-Schema), [`schema`](Validation-and-Schema#schema) for a complete (non-sampled) schema inference, [`stats`](Aggregation-and-Statistics#stats) for guaranteed type inference.
 
 ## See also
 
-- [Home](Home)
-- [Getting Started](Getting-Started)
-- [Command Reference (index)](Command-Reference)
-- [Cookbook](Cookbook)
+- [Command Reference (index)](Command-Reference) — all 81 commands grouped
+- [Transform & Reshape](Transform-and-Reshape) — clean and reshape after you've found what you want
+- [Aggregation & Statistics](Aggregation-and-Statistics) — `stats`, `frequency`, `pragmastat`
+- [Cookbook → Inspect an Unknown CSV](Recipe-Inspect-Unknown-CSV)
+- [Performance Tuning](Performance-Tuning) — when to `index` and why
+- [`docs/whirlwind_tour.md`](https://github.com/dathere/qsv/blob/master/docs/whirlwind_tour.md)

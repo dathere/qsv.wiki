@@ -1,19 +1,195 @@
 # Command Reference
 
 **Tier:** [Beginner](Tier-Legend)
-**Status:** Coming in **Phase B** of the wiki expansion — see the [plan](Home#contributing-to-this-wiki).
 
-Index of all 81 qsv commands, grouped by category. Each row will link to a category page and to the per-command help in /docs/help/.
+Every one of qsv's 81 commands, grouped by category. This page is the **index** — each row links to the category page (workflow-level discussion + non-trivial real-world example) and to the canonical per-command help in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help) (flags, arguments, full examples).
 
-This page is a stub. While we build it out, please:
+> **How to read this table.** The category page tells you *when* to reach for a command and *how* it composes. The `/docs/help/<cmd>.md` page tells you *exactly which flags exist*. Use both.
 
-- Check the [README's command catalog](https://github.com/dathere/qsv/blob/master/README.md#available-commands)
-- Browse [per-command help in /docs/help/](https://github.com/dathere/qsv/tree/master/docs/help)
-- Open a [Discussion](https://github.com/dathere/qsv/discussions) if you want this page prioritized
+## Legend
+
+Commands inherit symbols from the [README legend](https://github.com/dathere/qsv/blob/master/README.md#legend_deeplink). The most useful ones to know:
+
+- 📇 Faster with an index. Create one with `qsv index <file>`.
+- 🚀 Multithreaded by default (even without an index).
+- 🏎️ Multithreaded when an index exists.
+- 🐻‍❄️ Powered/accelerated by Polars.
+- 🤯 Loads entire file into memory (consider streaming alternatives for huge files).
+- 🪄 "Automagical" — uses the stats / frequency cache to work smarter.
+- 📚 Supports runtime lookup tables.
+- 🌐 Has remote / URL options.
+- 🔣 Requires UTF-8 input.
+- 👆 Has the powerful column selector syntax — see [`select`](Selection-and-Inspection#select).
+- ✨ Behind a feature flag — see [Binary Variants](Binary-Variants) and [`docs/FEATURES.md`](https://github.com/dathere/qsv/blob/master/docs/FEATURES.md).
+
+## Selection & Inspection — [category page](Selection-and-Inspection)
+
+Daily-driver commands for looking at and slicing a CSV.
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [headers](Selection-and-Inspection#headers) | 🗄️ | Show column names (and union across many files) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/headers.md) |
+| [count](Selection-and-Inspection#count) | 📇🐻‍❄️🏎️ | Row count (instant with an index) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/count.md) |
+| [sample](Selection-and-Inspection#sample) | 📇🏎️🌐 | Random sample with 8 methods (reservoir, indexed, bernoulli, systematic, stratified, weighted, cluster, timeseries) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/sample.md) |
+| [slice](Selection-and-Inspection#slice) | 📇🗃️🏎️ | Slice by row range | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/slice.md) |
+| [select](Selection-and-Inspection#select) | 👆 | Pick / re-order / drop columns | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/select.md) |
+| [search](Selection-and-Inspection#search) | 📇🏎️👆 | Filter rows by regex | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/search.md) |
+| [searchset](Selection-and-Inspection#searchset) | 📇🏎️👆 | Run many regexes in a single pass (PII scanning) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/searchset.md) |
+| [flatten](Selection-and-Inspection#flatten) | | Show one record per line (vertical view) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/flatten.md) |
+| [table](Selection-and-Inspection#table) | 🤯 | Elastic-tab table view + leftendtab / Fixed-Width output | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/table.md) |
+| [lens](Selection-and-Inspection#lens) | ✨🗃️🐻‍❄️🖥️ | Interactive viewer (csvlens) — CSV, Parquet, Arrow, JSONL | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/lens.md) |
+| [clipboard](Selection-and-Inspection#clipboard) | ✨🖥️ | Read from / write to OS clipboard | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/clipboard.md) |
+| [sniff](Selection-and-Inspection#sniff) | 📇🤖🌐 | Infer delimiter, headers, schema, MIME type — even for remote files | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/sniff.md) |
+
+## Transform & Reshape — [category page](Transform-and-Reshape)
+
+Clean, rename, sort, reshape — the pre-analysis layer.
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [apply](Transform-and-Reshape#apply) | ✨📇🧠🤖🚀🔣👆 | String/date/math/currency/NLP transformations | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/apply.md) |
+| [applydp](Transform-and-Reshape#applydp) | 📇🚀🔣👆 | Slim `apply` for DataPusher+ (`qsvdp` only) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/applydp.md) |
+| [behead](Transform-and-Reshape#behead) | | Drop the header row | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/behead.md) |
+| [cat](Transform-and-Reshape#cat) | 🗄️ | Concatenate CSVs by row or column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/cat.md) |
+| [datefmt](Transform-and-Reshape#datefmt) | 📇🚀👆 | Reformat dates (19 input formats recognized) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/datefmt.md) |
+| [edit](Transform-and-Reshape#edit) | | Update a single cell at row × column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/edit.md) |
+| [enum](Transform-and-Reshape#enum) | 👆 | Add a row-number / UUID / constant column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/enum.md) |
+| [explode](Transform-and-Reshape#explode) | 🔣👆 | Split a multi-valued column into multiple rows | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/explode.md) |
+| [fill](Transform-and-Reshape#fill) | 👆 | Fill missing values (forward, backward, constant) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fill.md) |
+| [fixlengths](Transform-and-Reshape#fixlengths) | | Pad or truncate ragged rows | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fixlengths.md) |
+| [fmt](Transform-and-Reshape#fmt) | | Reformat delimiters / terminators / quoting | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fmt.md) |
+| [implode](Transform-and-Reshape#implode) | 😣👆 | Inverse of explode — collapse rows by key | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/implode.md) |
+| [input](Transform-and-Reshape#input) | | Normalize: encoding, comments, trim, skip preamble | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/input.md) |
+| [pseudo](Transform-and-Reshape#pseudo) | 🔣👆 | Pseudonymize a column with incremental IDs | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pseudo.md) |
+| [rename](Transform-and-Reshape#rename) | | Rename columns | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/rename.md) |
+| [replace](Transform-and-Reshape#replace) | 📇🏎️👆 | Regex replace across fields | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/replace.md) |
+| [reverse](Transform-and-Reshape#reverse) | 📇🤯 | Reverse row order (constant memory with index) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/reverse.md) |
+| [safenames](Transform-and-Reshape#safenames) | | Make column names DB-/CKAN-safe | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/safenames.md) |
+| [sort](Transform-and-Reshape#sort) | 🤯🚀👆 | Lex / natural / numeric / unique / random sort | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/sort.md) |
+| [sortcheck](Transform-and-Reshape#sortcheck) | 👆 | Verify sort order; report duplicates and breaks | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/sortcheck.md) |
+| [transpose](Transform-and-Reshape#transpose) | 🤯👆 | Swap rows ↔ columns | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/transpose.md) |
+
+## Aggregation & Statistics — [category page](Aggregation-and-Statistics)
+
+Numbers, distributions, dedup, ext-* commands.
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [stats](Aggregation-and-Statistics#stats) | 📇🤯🏎️👆🪄 | 47 summary stats + guaranteed type inference | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/stats.md) |
+| [moarstats](Aggregation-and-Statistics#moarstats) | 📇🏎️ | +55 more stats (outliers, robust, bivariate) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/moarstats.md) |
+| [frequency](Aggregation-and-Statistics#frequency) | 📇😣🏎️👆🪄 | Frequency distribution per column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/frequency.md) |
+| [pragmastat](Aggregation-and-Statistics#pragmastat) | 📇🤯🪄 | Pragmatic stats (date/datetime aware) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pragmastat.md) |
+| [dedup](Aggregation-and-Statistics#dedup) | 🤯🚀👆 | Drop duplicate rows (streaming & full) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/dedup.md) |
+| [extdedup](Aggregation-and-Statistics#extdedup) | 👆 | On-disk dedup for files > RAM | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/extdedup.md) |
+| [extsort](Aggregation-and-Statistics#extsort) | 📇🚀👆 | Multithreaded external merge sort | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/extsort.md) |
+
+## Joins & Set Ops — [category page](Joins-and-Set-Ops)
+
+Combine, exclude, partition, split.
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [join](Joins-and-Set-Ops#join) | 📇😣👆 | In-memory inner/outer/cross/anti/semi joins | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/join.md) |
+| [joinp](Joins-and-Set-Ops#joinp) | ✨🐻‍❄️🚀🪄 | Polars-powered: non-equi, asof, larger-than-RAM | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/joinp.md) |
+| [exclude](Joins-and-Set-Ops#exclude) | 📇👆 | Remove rows of one CSV from another | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/exclude.md) |
+| [partition](Joins-and-Set-Ops#partition) | 👆 | Split into one file per value of a column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/partition.md) |
+| [split](Joins-and-Set-Ops#split) | 📇🏎️ | Split by rows / chunks / size (multithreaded with index) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/split.md) |
+
+## SQL & Polars — [category page](SQL-and-Polars)
+
+Polars LazyFrame, SQL, pivots, score-before-run.
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [sqlp](SQL-and-Polars#sqlp) | ✨📇🗄️🐻‍❄️🚀🪄 | Polars SQL across CSVs/Parquet/JSONL/Arrow | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/sqlp.md) |
+| [joinp](SQL-and-Polars#joinp) | ✨🐻‍❄️🚀🪄 | Polars joins (see Joins category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/joinp.md) |
+| [pivotp](SQL-and-Polars#pivotp) | ✨🐻‍❄️🚀🪄 | Pivot with smart aggregation auto-selection | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pivotp.md) |
+| [scoresql](SQL-and-Polars#scoresql) | ✨🐻‍❄️🪄 | Score a SQL query BEFORE running it (Polars / DuckDB modes) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/scoresql.md) |
+
+## Validation & Schema — [category page](Validation-and-Schema)
+
+Infer, validate, sniff.
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [validate](Validation-and-Schema#validate) | 📇🗄️🚀🌐📚 | JSON Schema 2020-12 validation (up to 780k rows/sec) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/validate.md) |
+| [schema](Validation-and-Schema#schema) | 📇😣🐻‍❄️🏎️👆🪄 | Infer JSON Schema 2020-12 or Polars schema | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/schema.md) |
+| [sniff](Validation-and-Schema#sniff) | 📇🤖🌐 | Quick metadata inference (see Selection category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/sniff.md) |
+
+## Conversion & I/O — [category page](Conversion-and-IO)
+
+Move between formats: Parquet, Excel, ODS, JSON, JSONL, SQLite, Postgres, GeoJSON, Snappy.
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [excel](Conversion-and-IO#excel) | 🚀 | Export Excel/ODS sheets to CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/excel.md) |
+| [to](Conversion-and-IO#to) | ✨🗄️🐻‍❄️🚀 | CSV → Parquet, SQLite, Postgres, Excel, ODS, Data Package | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/to.md) |
+| [json](Conversion-and-IO#json) | 👆 | JSON array → CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/json.md) |
+| [jsonl](Conversion-and-IO#jsonl) | 🚀🔣 | JSONL → CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/jsonl.md) |
+| [tojsonl](Conversion-and-IO#tojsonl) | 📇😣🗃️🚀🔣🪄 | CSV → JSONL with smart type inference | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/tojsonl.md) |
+| [snappy](Conversion-and-IO#snappy) | 🚀🌐 | Streaming Snappy compress/decompress | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/snappy.md) |
+| [geoconvert](Conversion-and-IO#geoconvert) | ✨🌎 | Spatial formats ↔ CSV (GeoJSON, SHP, SVG…) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/geoconvert.md) |
+| [prompt](Conversion-and-IO#prompt) | ✨🐻‍❄️🖥️ | OS file-picker dialog | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/prompt.md) |
+| [clipboard](Conversion-and-IO#clipboard) | ✨🖥️ | OS clipboard I/O (see Selection category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/clipboard.md) |
+
+## Geospatial — [category page](Geospatial)
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [geocode](Geospatial#geocode) | ✨📇🧠🚀🌐🔣👆🌎 | Forward / reverse geocode (Geonames + Maxmind), 360k/sec | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md) |
+| [geoconvert](Geospatial#geoconvert) | ✨🌎 | Spatial format conversions | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/geoconvert.md) |
+
+## HTTP & Web — [category page](HTTP-and-Web)
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [fetch](HTTP-and-Web#fetch) | ✨📇🧠🌐 | HTTP GET per row, HTTP/2 flow control, jaq, Redis/disk cache | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fetch.md) |
+| [fetchpost](HTTP-and-Web#fetchpost) | ✨📇🧠🌐⛩️ | HTTP POST per row, MiniJinja body templating | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fetchpost.md) |
+
+## Scripting (Luau / Python) — [category page](Scripting-Luau-Python)
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [luau](Scripting-Luau-Python#luau) | ✨📇🌐🔣📚 | Luau 0.720 DSL: BEGIN/MAIN/END, lookup tables, random access | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/luau.md) |
+| [py](Scripting-Luau-Python#py) | ✨📇🔣 | Python expression per row (requires Python 3.10+) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/py.md) |
+| [foreach](Scripting-Luau-Python#foreach) | ✨ | Run a shell command per row | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/foreach.md) |
+| [template](Scripting-Luau-Python#template) | 📇🚀🔣📚⛩️ | MiniJinja-render CSV rows into any text format | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/template.md) |
+
+## Indexing, Compression & Diff — [category page](Indexing-Compression-Diff)
+
+Performance primitives.
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [index](Indexing-Compression-Diff#index) | | Build an index for instant random access | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/index.md) |
+| [diff](Indexing-Compression-Diff#diff) | 🚀 | Diff two CSVs (1M × 9 in <600 ms) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/diff.md) |
+| [blake3](Indexing-Compression-Diff#blake3) | 🚀 | BLAKE3 hash for cache keys / pipeline gating | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/blake3.md) |
+| [extsort](Indexing-Compression-Diff#extsort) | 📇🚀👆 | External merge sort (see Aggregation category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/extsort.md) |
+| [extdedup](Indexing-Compression-Diff#extdedup) | 👆 | On-disk dedup (see Aggregation category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/extdedup.md) |
+| [snappy](Indexing-Compression-Diff#snappy) | 🚀🌐 | Streaming Snappy compression (see Conversion category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/snappy.md) |
+
+## AI & Documentation — [category page](AI-and-Documentation)
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [describegpt](AI-and-Documentation#describegpt) | 📇🗃️🤖🌐🪄📚⛩️ | Neuro-symbolic data dictionary + SQL RAG via any OpenAI-compatible LLM | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md) |
+| [color](AI-and-Documentation#color) | ✨🤯🐻‍❄️🖥️ | Pretty colorized table that fits the terminal | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/color.md) |
+| [pro](AI-and-Documentation#pro) | | Bridge to the [qsv pro](https://qsvpro.dathere.com) API | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pro.md) |
+
+## Generators & Utility
+
+Small purpose-built commands.
+
+| Command | One-liner | Help |
+|---|---|---|
+| `generate` | Generate fake/synthetic CSV data | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/generate.md) |
+| `help` | Show qsv's top-level help | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/help.md) |
 
 ## See also
 
-- [Home](Home)
-- [Getting Started](Getting-Started)
-- [Command Reference (index)](Command-Reference)
-- [Cookbook](Cookbook)
+- [README — full command catalog with legend](https://github.com/dathere/qsv/blob/master/README.md#available-commands)
+- [`/docs/help/TableOfContents.md`](https://github.com/dathere/qsv/blob/master/docs/help/TableOfContents.md) — alphabetical command index
+- [Cookbook](Cookbook) — task-oriented recipes
+- [Binary Variants](Binary-Variants) — which commands exist in which build
+- [Performance Tuning](Performance-Tuning)
+- [Environment Variables](Environment-Variables)
