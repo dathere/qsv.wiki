@@ -52,6 +52,12 @@ Task-oriented recipes. Each recipe follows the same shape: **Problem** → **Dat
 |---|---|---|---|
 | [Larger-than-RAM CSV](Recipe-Larger-than-RAM) | Advanced | NYC 311 (16 GB / 27M rows) | `index`, `extsort`, `sqlp`, `extdedup`, jemalloc tuning |
 
+### Generate
+
+| Recipe | Tier | Anchor dataset | Commands used |
+|---|---|---|---|
+| [Synthesize Fake Data](Recipe-Synthesize-Fake-Data) | Intermediate | small customer CSV | `stats`, `describegpt --two-pass --infer-content-type`, `synthesize` (20.1.0+) |
+
 ### Integration
 
 | Recipe | Tier | Anchor dataset | Commands used |

@@ -1,6 +1,8 @@
 # qsv Wiki
 
-> **qsv** is a blazing-fast, composable data-wrangling toolkit for CSV, TSV, SSV, Excel, JSON/JSONL, Parquet and more. 70+ commands, four binary variants, and a single binary that fits in your toolbox.
+> **qsv** is a blazing-fast, composable data-wrangling toolkit for CSV, TSV, SSV, Excel, JSON/JSONL, Parquet and more. 73 commands across four binary variants, and a single binary that fits in your toolbox.
+
+**Latest release: [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0) — the "Synthetic Data" release** — adds the new [`synthesize`](AI-and-Documentation#synthesize) command, smarter [`describegpt`](AI-and-Documentation#describegpt) with [Content Types](AI-and-Documentation#content-types--semantic-column-labels-new-in-2010) and [`--two-pass`](AI-and-Documentation#--two-pass-cross-field-refinement-new-in-2010) cross-field refinement, automatic approximate-stats fallback when `stats` / `frequency` would otherwise [OOM](Aggregation-and-Statistics#stats), and `pivotp --agg q@<p>` for quantile pivots. No breaking changes from 20.0.0.
 
 Welcome! This wiki is the **workflow + discoverability layer** for qsv. Use it to learn how the commands fit together and find recipes for real-world tasks. For per-command flag references, follow the deep-links into [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help) — that's the canonical reference.
 

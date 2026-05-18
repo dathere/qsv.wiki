@@ -36,6 +36,7 @@
 - [Larger-than-RAM CSV](Recipe-Larger-than-RAM)
 - [Diff & Audit](Recipe-Diff-and-Audit)
 - [Multi-table Joins](Recipe-Multi-Table-Joins)
+- [Synthesize Fake Data](Recipe-Synthesize-Fake-Data)
 
 ### Tuning & Internals
 - [Performance Tuning](Performance-Tuning)

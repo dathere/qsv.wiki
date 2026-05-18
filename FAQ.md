@@ -50,7 +50,7 @@ See [Installation → Windows notes](Installation).
 
 ### What's the Rust MSRV?
 
-Rust 1.95 (as of qsv 20.0.0). The MSRV bumps occasionally — check the [README badge](https://github.com/dathere/qsv).
+Rust 1.95 (as of qsv 20.1.0). The MSRV bumps occasionally — check the [README badge](https://github.com/dathere/qsv).
 
 ### Does it run on ARM (Apple Silicon, Raspberry Pi, AWS Graviton)?
 

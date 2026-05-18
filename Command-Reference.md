@@ -175,6 +175,7 @@ Performance primitives.
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
 | [describegpt](AI-and-Documentation#describegpt) | 📇🗃️🤖🌐🪄📚⛩️ | Neuro-symbolic data dictionary + SQL RAG via any OpenAI-compatible LLM | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md) |
+| [synthesize](AI-and-Documentation#synthesize) | ✨📇🤖🪄 | Generate a statistically-faithful synthetic CSV from a source CSV (20.1.0+) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/synthesize.md) |
 | [color](AI-and-Documentation#color) | ✨🤯🐻‍❄️🖥️ | Pretty colorized table that fits the terminal | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/color.md) |
 | [pro](AI-and-Documentation#pro) | | Bridge to the [qsv pro](https://qsvpro.dathere.com) API | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pro.md) |
 

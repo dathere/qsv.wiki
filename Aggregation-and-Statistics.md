@@ -70,6 +70,8 @@ qsv stats --everything \
 
 `approx` uses Apache DataSketches (t-digest for quantiles, HyperLogLog for cardinality) — constant memory per column, ~1 % rank error. Use this when exact memory blows up.
 
+> **New in [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0) — automatic on OOM.** When `util::mem_file_check` reports that the file is likely bigger than available RAM, `stats` now **auto-enables** `--quantile-method approx` and `--cardinality-method approx` and emits a `wwarn!` listing what got switched on. Pass `--quantile-method exact` / `--cardinality-method exact` to force the precise calculation regardless. The `stats` cache key includes the chosen mode, so switching between exact and approximate runs won't return stale results. Requires a little-endian target (Intel, AMD, Apple Silicon, ARM — everything except IBM s390x, which gets a clear error).
+
 See also: [`/docs/help/stats.md`](https://github.com/dathere/qsv/blob/master/docs/help/stats.md), [`docs/STATS_DEFINITIONS.md`](https://github.com/dathere/qsv/blob/master/docs/STATS_DEFINITIONS.md) — definitions of every metric, [`moarstats`](#moarstats), [Stats Cache & Caching](Stats-Cache-and-Caching).
 
 ## `moarstats`
@@ -139,6 +141,8 @@ qsv frequency --select 'Session ID' \
   --sketch-map-size 16384 \
   --limit 50 events.csv > hot_sessions.csv
 ```
+
+> **New in [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0) — automatic on OOM.** `frequency` now auto-enables `--sketch-method frequent_items` (Misra-Gries) when the file is likely bigger than RAM and emits a `wwarn!`. Pass `--sketch-method exact` to force exact frequencies regardless. Note that `frequent_items` tracks heavy hitters only — `--asc`, `--ignore-case`, `--no-trim`, `--frequency-jsonl`, `--json`, and weighted frequencies are incompatible and require `exact`. Requires a little-endian target.
 
 **Example: filter columns dynamically with a Luau expression on stats**
 

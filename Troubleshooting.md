@@ -210,7 +210,7 @@ Add `--rate-limit N` to throttle, or `--disk-cache` to dedupe repeated calls. Se
 
 ### `qsv excel`: "case sensitivity" / "negative sheet index" failures
 
-Recent qsv versions fix several Excel edge cases. Run `qsv --version` and update if you're on an older release. The 20.0.0 changelog has the full list of `excel` fixes.
+Recent qsv versions fix several Excel edge cases. Run `qsv --version` and update if you're on an older release. The [20.0.0](https://github.com/dathere/qsv/releases/tag/20.0.0) and [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0) changelogs have the full list of `excel` fixes.
 
 ### `qsv luau` not available
 
