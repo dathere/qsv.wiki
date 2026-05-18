@@ -39,6 +39,7 @@ Daily-driver commands for looking at and slicing a CSV.
 | [searchset](Selection-and-Inspection#searchset) | 📇🏎️👆 | Run many regexes in a single pass (PII scanning) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/searchset.md) |
 | [flatten](Selection-and-Inspection#flatten) | | Show one record per line (vertical view) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/flatten.md) |
 | [table](Selection-and-Inspection#table) | 🤯 | Elastic-tab table view + leftendtab / Fixed-Width output | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/table.md) |
+| [color](Selection-and-Inspection#color) | ✨🤯🐻‍❄️🖥️ | Colorized `table` — type-coded, terminal-fit, light/dark theme auto | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/color.md) |
 | [lens](Selection-and-Inspection#lens) | ✨🗃️🐻‍❄️🖥️ | Interactive viewer (csvlens) — CSV, Parquet, Arrow, JSONL | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/lens.md) |
 | [clipboard](Selection-and-Inspection#clipboard) | ✨🖥️ | Read from / write to OS clipboard | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/clipboard.md) |
 | [sniff](Selection-and-Inspection#sniff) | 📇🤖🌐 | Infer delimiter, headers, schema, MIME type — even for remote files | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/sniff.md) |
@@ -176,8 +177,12 @@ Performance primitives.
 |---|---|---|---|
 | [describegpt](AI-and-Documentation#describegpt) | 📇🗃️🤖🌐🪄📚⛩️ | Neuro-symbolic data dictionary + SQL RAG via any OpenAI-compatible LLM | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md) |
 | [synthesize](AI-and-Documentation#synthesize) | ✨📇🤖🪄 | Generate a statistically-faithful synthetic CSV from a source CSV (20.1.0+) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/synthesize.md) |
-| [color](AI-and-Documentation#color) | ✨🤯🐻‍❄️🖥️ | Pretty colorized table that fits the terminal | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/color.md) |
-| [pro](AI-and-Documentation#pro) | | Bridge to the [qsv pro](https://qsvpro.dathere.com) API | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pro.md) |
+
+## Integrations & Bridges — [category page](Integrations)
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [pro](Integrations#qsv-pro-bridge) | | Bridge to the [qsv pro](https://qsvpro.dathere.com) desktop API | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pro.md) |
 
 ## Built-in
 

@@ -1,7 +1,7 @@
 # Selection & Inspection
 
 **Tier:** [Beginner](Tier-Legend)
-**Commands covered:** `headers`, `count`, `sample`, `slice`, `select`, `search`, `searchset`, `flatten`, `table`, `lens`, `clipboard`, `sniff`
+**Commands covered:** `headers`, `count`, `sample`, `slice`, `select`, `search`, `searchset`, `flatten`, `table`, `color`, `lens`, `clipboard`, `sniff`
 
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
@@ -20,6 +20,7 @@ These are the **daily drivers**. Once you've finished [Getting Started](Getting-
 | Look at a specific row range | `slice` | Use `--index N` for a single row; `--invert` for "everything but" |
 | Render a single record vertically | `flatten` | Pair with `slice -i N` |
 | Make a CSV human-readable in the terminal | `table` | Elastic tabstops; can also output aligned-TSV or Fixed-Width |
+| The same, but colorized | `color` | Color-codes types (string/number/date); fits terminal width; light/dark theme auto |
 | Browse a CSV/Parquet/JSONL interactively | `lens` | TUI viewer with search and filter |
 | Move data through the OS clipboard | `clipboard` | `qsv clipboard` reads; `qsv clipboard --save` writes |
 | Probe an unknown file (or URL) | `sniff` | Delimiter, schema, MIME type — even without downloading |
@@ -272,7 +273,43 @@ qsv table --align leftfwf wcp.csv > wcp-fwf.txt
 
 `table` loads the entire CSV into memory — pair with `slice` or `sample` to trim huge files first.
 
-See also: [`/docs/help/table.md`](https://github.com/dathere/qsv/blob/master/docs/help/table.md), [`lens`](#lens) (interactive), [`flatten`](#flatten).
+See also: [`/docs/help/table.md`](https://github.com/dathere/qsv/blob/master/docs/help/table.md), [`color`](#color) (colorized cousin), [`lens`](#lens) (interactive), [`flatten`](#flatten).
+
+## `color`
+
+`table` with colors. Same elastic-tab alignment, but with color-coded data types (string vs number vs date), terminal-fit truncation, and theme auto-detection (light vs dark). Loads the entire CSV into memory — pair with `slice` or `sample` for large files.
+
+The `polars` feature lets `color` also display Arrow, Avro, Parquet, JSON arrays, and JSONL.
+
+**Example: colorized top-10 cities by population**
+
+```bash
+qsv search --select Country '^us$' wcp.csv \
+  | qsv sort --select Population --numeric --reverse \
+  | qsv slice --len 10 \
+  | qsv color
+```
+
+**Example: force colors when piping (or running in CI)**
+
+```bash
+QSV_FORCE_COLOR=1 qsv stats wcp.csv | qsv color | less -R
+```
+
+**Example: override terminal theme detection**
+
+```bash
+QSV_THEME=DARK qsv color wcp.csv
+```
+
+**Example: browse a Parquet file (polars feature)**
+
+```bash
+qsv to parquet outdir/ wcp.csv
+qsv color outdir/wcp.parquet
+```
+
+See also: [`/docs/help/color.md`](https://github.com/dathere/qsv/blob/master/docs/help/color.md), [`table`](#table) — uncolored alternative, [`lens`](#lens) — interactive viewer, [Environment Variables](Environment-Variables) — `QSV_FORCE_COLOR`, `QSV_THEME`, `QSV_TERMWIDTH`.
 
 ## `lens`
 

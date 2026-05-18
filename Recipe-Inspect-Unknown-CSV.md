@@ -165,7 +165,7 @@ This produces a Markdown data dictionary, description, and tags — using **stat
 qsv stats wcp.csv | qsv color
 ```
 
-Same as `qsv table` but with theme-detecting colors. See [`color`](AI-and-Documentation#color).
+Same as `qsv table` but with theme-detecting colors. See [`color`](Selection-and-Inspection#color).
 
 ## Performance notes
 

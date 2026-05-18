@@ -45,7 +45,7 @@ qsv pro workflow ~/Downloads/data.csv
 
 Accepts CSV, TSV, SSV, TAB, XLSX, XLS, XLSB, XLSM, ODS — qsv pro auto-converts.
 
-See [AI & Documentation → pro](AI-and-Documentation#pro) for the command details.
+See [Integrations → qsv pro bridge](Integrations#qsv-pro-bridge) for the command details.
 
 ## When to pick qsv pro
 
@@ -71,7 +71,7 @@ Some features (workflow saving, large file processing, ...) may require a paid p
 ## See also
 
 - [qsv pro homepage](https://qsvpro.dathere.com)
-- [AI & Documentation → pro](AI-and-Documentation#pro) — the bridge command
+- [Integrations → qsv pro bridge](Integrations#qsv-pro-bridge) — the bridge command
 - [Selection & Inspection → lens](Selection-and-Inspection#lens) — the CLI's interactive viewer (TUI)
 - [Claude Cowork Plugin](Claude-Cowork-Plugin) — alternative interactive layer (via Claude Desktop)
 - [MCP Server](MCP-Server) — alternative for AI-driven workflows

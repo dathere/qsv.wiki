@@ -1,7 +1,7 @@
 # AI & Documentation
 
 **Tier:** [Intermediate](Tier-Legend)
-**Commands covered:** `describegpt`, `color`, `pro`, `synthesize`
+**Commands covered:** `describegpt`, `synthesize`
 
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
@@ -11,7 +11,7 @@ Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0), `describegpt
 
 For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/Describegpt.md) and the [output gallery](https://github.com/dathere/qsv/tree/master/docs/describegpt) (Markdown, JSON, TOON, Spanish, Mandarin, and SQL-RAG examples).
 
-`color` is the colorized-table cousin of [`table`](Selection-and-Inspection#table). `pro` bridges to the [qsv pro](https://qsvpro.dathere.com) desktop app.
+> **Looking for `color` or `pro`?** `color` moved to [Selection & Inspection → color](Selection-and-Inspection#color) (it's the colorized cousin of `table`). `pro` moved to [Integrations → qsv pro bridge](Integrations#qsv-pro-bridge). Neither has an LLM/AI surface — they're listed here historically.
 
 ## Quick decision table
 
@@ -26,9 +26,6 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | Get multilingual descriptions (Spanish, Mandarin, …) | `describegpt --lang ...` | LLM-driven; quality varies by model |
 | Use a local LLM (Ollama / Jan / LM Studio) | `describegpt -u http://localhost:11434/v1 --model ...` | Recommended for sensitive data |
 | Generate a statistically-faithful fake CSV | `synthesize` | Preserves distributions + null rates; substitutes realistic fakes (20.1.0+) |
-| Pretty colorized table for the terminal | `color` | Auto-detects light/dark theme, fits to terminal width |
-| Open a file in csvlens via qsv pro | `qsv pro lens` | Requires qsv pro running |
-| Import a file into qsv pro's Workflow | `qsv pro workflow` | Requires qsv pro running |
 
 ## `describegpt`
 
@@ -144,67 +141,6 @@ qsv describegpt customers.csv --all --markdown-template team-style.toml > custom
 The default description and tags prompts now inline `{{ dictionary }}` directly into the system prompt instead of re-sending the dictionary as a separate chat message. Measurably cuts token usage on multi-phase (`--all`) runs.
 
 See also: [`/docs/help/describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md), [`docs/Describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/Describegpt.md), [Output gallery](https://github.com/dathere/qsv/tree/master/docs/describegpt), [Stats Cache & Caching](Stats-Cache-and-Caching), [SQL & Polars](SQL-and-Polars), [Claude Cowork Plugin](Claude-Cowork-Plugin), [MCP Server](MCP-Server), [Cookbook → Stats → Insights](Recipe-Stats-to-Insights), [Cookbook → Synthesize Fake Data](Recipe-Synthesize-Fake-Data).
-
-## `color`
-
-`table` with colors. Same elastic-tab alignment, but with color-coded data types (string vs number vs date), terminal-fit truncation, and theme auto-detection (light vs dark). Loads the entire CSV into memory — pair with `slice` or `sample` for large files.
-
-The `polars` feature lets `color` also display Arrow, Avro, Parquet, JSON arrays, and JSONL.
-
-**Example: colorized top-10 cities by population**
-
-```bash
-qsv search --select Country '^us$' wcp.csv \
-  | qsv sort --select Population --numeric --reverse \
-  | qsv slice --len 10 \
-  | qsv color
-```
-
-**Example: force colors when piping (or running in CI)**
-
-```bash
-QSV_FORCE_COLOR=1 qsv stats wcp.csv | qsv color | less -R
-```
-
-**Example: override terminal theme detection**
-
-```bash
-QSV_THEME=DARK qsv color wcp.csv
-```
-
-**Example: browse a Parquet file (polars feature)**
-
-```bash
-qsv to parquet outdir/ wcp.csv
-qsv color outdir/wcp.parquet
-```
-
-See also: [`/docs/help/color.md`](https://github.com/dathere/qsv/blob/master/docs/help/color.md), [`table`](Selection-and-Inspection#table) — uncolored alternative, [`lens`](Selection-and-Inspection#lens) — interactive viewer, [Environment Variables](Environment-Variables) — `QSV_FORCE_COLOR`, `QSV_THEME`, `QSV_TERMWIDTH`.
-
-## `pro`
-
-Bridges to the [qsv pro](https://qsvpro.dathere.com) API. qsv pro must be running on the same machine. Two subcommands:
-
-- **`lens`** — opens a CSV in csvlens inside an Alacritty window (Windows only).
-- **`workflow`** — imports a file into qsv pro's Workflow panel.
-
-**Example: send a CSV to qsv pro's Workflow**
-
-```bash
-qsv pro workflow data.csv
-```
-
-**Example: open a CSV in csvlens via qsv pro (Windows)**
-
-```bash
-qsv pro lens data.csv
-```
-
-The Workflow subcommand accepts CSV, TSV, SSV, TAB, XLSX, XLS, XLSB, XLSM, ODS — auto-conversion happens inside qsv pro.
-
-For everything qsv pro offers beyond this command, see [qsv pro Spotlight](qsv-pro-Spotlight) and [qsvpro.dathere.com](https://qsvpro.dathere.com).
-
-See also: [`/docs/help/pro.md`](https://github.com/dathere/qsv/blob/master/docs/help/pro.md), [qsv pro Spotlight](qsv-pro-Spotlight), [`lens`](Selection-and-Inspection#lens) — qsv's built-in interactive viewer, [Integrations](Integrations).
 
 ## `synthesize`
 

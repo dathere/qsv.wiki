@@ -135,6 +135,31 @@ Three integration shapes:
 2. **Claude Cowork Plugin** — 15 skills + 3 agents on top of the MCP server, for Claude Desktop. See [Claude Cowork Plugin](Claude-Cowork-Plugin).
 3. **`qsv describegpt`** — qsv calls any OpenAI-compatible LLM directly (including Ollama / LM Studio / Jan local LLMs). See [AI & Documentation](AI-and-Documentation).
 
+## qsv pro Bridge
+
+The **`qsv pro`** command bridges to the [qsv pro](https://qsvpro.dathere.com) desktop API. qsv pro must be running on the same machine. Two subcommands:
+
+- **`lens`** — opens a CSV in csvlens inside an Alacritty window (Windows only).
+- **`workflow`** — imports a file into qsv pro's Workflow panel.
+
+**Example: send a CSV to qsv pro's Workflow**
+
+```bash
+qsv pro workflow data.csv
+```
+
+**Example: open a CSV in csvlens via qsv pro (Windows)**
+
+```bash
+qsv pro lens data.csv
+```
+
+The Workflow subcommand accepts CSV, TSV, SSV, TAB, XLSX, XLS, XLSB, XLSM, ODS — auto-conversion happens inside qsv pro.
+
+For everything qsv pro offers beyond this command, see [qsv pro Spotlight](qsv-pro-Spotlight) and [qsvpro.dathere.com](https://qsvpro.dathere.com).
+
+See also: [`/docs/help/pro.md`](https://github.com/dathere/qsv/blob/master/docs/help/pro.md), [qsv pro Spotlight](qsv-pro-Spotlight), [`lens`](Selection-and-Inspection#lens) — qsv's built-in interactive viewer.
+
 ## Spreadsheets (Excel / LibreOffice)
 
 - **`qsv excel`** — Excel/ODS sheet → CSV.

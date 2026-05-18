@@ -107,7 +107,7 @@ See [Geospatial](Geospatial).
 - **`QSV_THEME`** — `DARK` or `LIGHT` (overrides terminal-bg detection)
 - **`QSV_TERMWIDTH`** — override detected terminal width
 
-See [AI & Documentation → color](AI-and-Documentation#color).
+See [Selection & Inspection → color](Selection-and-Inspection#color).
 
 ## Logging
 
