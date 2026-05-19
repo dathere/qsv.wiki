@@ -96,6 +96,15 @@ Hand off a task with `@data-wrangler please build a pipeline to clean and valida
 > **You:** "@policy-analyst write a one-page brief on which complaint types spike in the summer."
 > The `policy-analyst` subagent runs the analysis, generates a Markdown brief with citations, and explains its sources.
 
+## Real-world demos
+
+Live demonstrations of the Cowork plugin on civic-scale datasets — published in the [People's API Demos](https://dathere.github.io/peoples-api-demos/) showcase:
+
+- **[NYC Snow Analysis 2010–2026](https://dathere.github.io/NYC-Snow-Analysis-2010-2026-Claude-Cowork/)** — 16 years of NYC 311 service requests (24.1 GB) profiled, cleaned, and joined against Census demographics and Open-Meteo historical weather in a single Cowork session. Illustrates multi-MCP composition (qsv + Census + Open-Meteo) through the Cowork plugin in ~34 minutes.
+- **[NYC Housing Policy Analysis](https://dathere.github.io/peoples-api-demos/NYC-Housing-Policy-SOD2026/)** — End-to-end policy brief produced by the `policy-analyst` subagent (273 `qsvmcp` invocations) on NYC housing supply, affordability, subsidized-housing, and infrastructure datasets. A reference example for the agent hand-off pattern described above.
+
+Browse the full showcase at <https://dathere.github.io/peoples-api-demos/>.
+
 ## Skill source
 
 All skills live in [`.claude/skills/skills/`](https://github.com/dathere/qsv/tree/master/.claude/skills/skills) in the qsv repo. Each skill is a folder with a `SKILL.md` describing its trigger, prompt, and underlying qsv commands.

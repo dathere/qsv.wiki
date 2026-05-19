@@ -129,6 +129,16 @@ Claude: [calls qsv_stats with cardinality + infer-dates]
 
 All file access stayed on your machine; only stats + frequency summaries went to Claude as LLM context.
 
+## Real-world demos
+
+Concrete demonstrations of MCP-driven civic analysis — published in the [People's API Demos](https://dathere.github.io/peoples-api-demos/) showcase:
+
+- **[Pittsburgh Parking Reform Analysis](https://dathere.com/2026/01/the-peoples-api-is-finally-here/)** — Claude, driven by the qsv MCP Server and the US Census MCP Server, FAIRifies municipal parking data and synthesizes a policy analysis. The "pure MCP" demo: no Cowork plugin involved — just MCP tool calls.
+
+For demos that build the Cowork plugin on top of the MCP server (NYC Snow, NYC Housing), see [Claude Cowork Plugin → Real-world demos](Claude-Cowork-Plugin#real-world-demos).
+
+Browse the full showcase at <https://dathere.github.io/peoples-api-demos/>.
+
 ## Troubleshooting
 
 | Symptom | Fix |
