@@ -84,6 +84,7 @@ See [AI & Documentation](AI-and-Documentation).
 
 - **`QSV_GEOIP2_FILENAME`** — MaxMind GeoLite2 binary database filename (default `GeoLite2-City.mmdb`)
 - **`QSV_GEOCODE_INDEX_FILENAME`** — custom Geonames index file
+- **`QSV_OPENCAGE_API_KEY`** — API key for the `geocode opencage` / `opencagenow` online geocoding subcommands (the `--api-key` flag, if given, takes precedence)
 
 See [Geospatial](Geospatial).
 

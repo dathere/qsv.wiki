@@ -16,7 +16,7 @@ These are the **daily drivers**. Once you've finished [Getting Started](Getting-
 | Pick out specific columns | `select` | Powerful syntax: ranges, regex, exclusion, randomization |
 | Filter rows by a pattern | `search` | Regex by default; `--literal` and `--exact` for plain matching |
 | Find PII / multi-pattern matches in one pass | `searchset` | Reads N regexes from a file, runs them all at once |
-| Grab a random sample | `sample` | Eight methods including stratified, weighted, cluster, timeseries |
+| Grab a random sample | `sample` | Ten methods — incl. stratified, weighted, varopt, mergeable-reservoir, cluster, timeseries |
 | Look at a specific row range | `slice` | Use `--index N` for a single row; `--invert` for "everything but" |
 | Render a single record vertically | `flatten` | Pair with `slice -i N` |
 | Make a CSV human-readable in the terminal | `table` | Elastic tabstops; can also output aligned-TSV or Fixed-Width |
@@ -72,7 +72,7 @@ See also: [`/docs/help/count.md`](https://github.com/dathere/qsv/blob/master/doc
 
 ## `sample`
 
-Eight sampling methods, each with different memory and probabilistic guarantees. The default (reservoir / indexed) is what you want 90 % of the time. The other six are for specific statistical needs.
+Ten sampling methods, each with different memory and probabilistic guarantees. The default (reservoir / indexed) is what you want 90 % of the time. The other eight are for specific statistical needs.
 
 **Example: stratified sample for representative coverage**
 
@@ -97,6 +97,29 @@ qsv sample --bernoulli 0.001 https://example.com/huge.csv > sample.csv
 ```
 
 `--bernoulli` streams the file and selects each row independently with the given probability, so you don't pay the full download cost.
+
+**Example: variance-bounded weighted sampling without a stats cache (`--varopt`)**
+
+`--weighted` needs the stats cache to learn the maximum weight up front. `--varopt` doesn't — it's a true single-pass weighted reservoir sampler (A-ExpJ keying, Efraimidis & Spirakis 2006) with bounded variance, well suited to heavy-tailed weight distributions:
+
+```bash
+qsv sample --varopt Population 5000 wcp.csv > varopt_sample.csv
+```
+
+**Example: sample sharded inputs and merge them without re-reading the data (sketch I/O)**
+
+`--varopt` and `--mergeable-reservoir` (a mergeable uniform reservoir, Vitter's Algorithm R) can serialize their sampler *state* to a binary **sketch**. Sketches from separate runs are then merged into one sample — ideal for sharded or incremental pipelines:
+
+```bash
+# sample each shard, writing a mergeable sketch of the sampler state
+qsv sample --mergeable-reservoir --sketch-out shard1.sk 10000 shard1.csv
+qsv sample --mergeable-reservoir --sketch-out shard2.sk 10000 shard2.csv
+
+# merge the sketches into one uniform 10k-row sample of the combined stream
+qsv sample --sketch-in shard1.sk,shard2.sk 10000 -o combined_sample.csv
+```
+
+The merge step reads only the sketches — not the shard CSVs. Sketches embed the source header, so `--sketch-in` still emits a schema-bearing CSV. The on-disk sketch format is qsv-specific (not interoperable with other tools' sketches).
 
 See also: [`/docs/help/sample.md`](https://github.com/dathere/qsv/blob/master/docs/help/sample.md), [`stats`](Aggregation-and-Statistics#stats), [`frequency`](Aggregation-and-Statistics#frequency).
 

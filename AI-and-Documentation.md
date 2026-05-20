@@ -21,6 +21,7 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | Tag each column with a semantic Content Type | `describegpt --dictionary --infer-content-type` | 47-token vocabulary; `unique_id` deterministic for ALL-UNIQUE cols (20.1.0+) |
 | Sharpen labels with cross-field awareness | `describegpt --all --two-pass` | Second LLM pass relates fields (e.g. `street_no + street_name + city + zip` → mailing address) (20.1.0+) |
 | Generate description + tags + dictionary | `describegpt --all` | The full "FAIRify" mode |
+| Emit the data dictionary as a JSON Schema | `describegpt --dictionary --format jsonschema` | Draft 2020-12; qsv/LLM extras under `x-qsv` |
 | Ask a natural-language question about a CSV | `describegpt --prompt "..."` | SQL-RAG sub-mode kicks in when needed |
 | Customize the Markdown layout | `describegpt --markdown-template my.toml` | MiniJinja TOML templates per inference kind (20.1.0+) |
 | Get multilingual descriptions (Spanish, Mandarin, …) | `describegpt --lang ...` | LLM-driven; quality varies by model |
@@ -99,7 +100,28 @@ qsv describegpt NYC_311.csv \
 
 ### Output formats
 
-`describegpt` emits **Markdown** (default), **JSON**, and **TOON** ([Toon Format](https://toonformat.dev/) — a compact JSON encoding designed for LLM prompts). See [`docs/describegpt/`](https://github.com/dathere/qsv/tree/master/docs/describegpt) for examples of each.
+`describegpt` emits **Markdown** (default), **JSON**, **TOON** ([Toon Format](https://toonformat.dev/) — a compact JSON encoding designed for LLM prompts), and **JSONSchema** (see below). See [`docs/describegpt/`](https://github.com/dathere/qsv/tree/master/docs/describegpt) for examples of each.
+
+### JSON Schema output (`--format jsonschema`)
+
+`describegpt --format jsonschema` emits the Data Dictionary as a [JSON Schema (draft 2020-12)](https://json-schema.org/draft/2020-12/json-schema-validation) document instead of Markdown/JSON/TOON. Each column becomes a property carrying its inferred `type` plus the LLM-written **Label** and **Description**. If the description inference also ran, it becomes the schema's top-level `description`; tags, if generated, land under `x-qsv.tags`.
+
+qsv- and LLM-specific metadata that JSON Schema has no native slot for — cardinality, null_count, weighted example counts, semantic Content Type, and the extra stats columns — is preserved under a single **`x-qsv`** annotation object per property. Unknown `x-` keywords are ignored by conforming validators (per the 2020-12 spec), so the schema still validates real data while keeping qsv's richer context for tooling that knows to look.
+
+```bash
+# emit a JSON Schema for customers.csv, enriched with LLM labels & descriptions
+qsv describegpt customers.csv --dictionary --format jsonschema -o customers.schema.json
+
+# then validate the data against it with qsv's own validator
+qsv validate customers.csv customers.schema.json
+```
+
+The `jsonschema` format **requires the dictionary phase** (`--dictionary` or `--all`); the `--prompt` chat mode is not supported. Two flags fine-tune the output:
+
+- **`--allow-extra-cols`** — emit `additionalProperties: true` at the schema root (default is `false` — strict).
+- **`--strict-dates`** — emit `format: date` / `date-time` for Date/DateTime columns. Off by default because qsv's date inference is permissive (it accepts strings like `June 27, 1968`) while JSON Schema's date formats require RFC 3339 — set it only when your columns are guaranteed RFC 3339. Mirrors the same flag on the [`schema`](Validation-and-Schema#schema) command.
+
+This pairs naturally with [`validate`](Validation-and-Schema#validate) — see [Recipe: JSON Schema Validation](Recipe-JSON-Schema-Validate) for the validation side.
 
 ### Configurable prompts
 

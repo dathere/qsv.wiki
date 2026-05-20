@@ -110,6 +110,23 @@ qsv geocode suggest city \
 
 `geocode suggest` uses Jaro-Winkler fuzzy matching, so `"san jose"` and `"San Jose"` both find the same record.
 
+### Online geocoding for full street addresses (OpenCage)
+
+`geocode suggest` / `reverse` are city-level — they can't resolve a full street address like `1600 Pennsylvania Ave NW`. When you need address-level geocoding, the `opencage` subcommand calls the online [OpenCage](https://opencagedata.com) API (forward *and* reverse, auto-detected per row).
+
+```bash
+# get a free key (2,500 lookups/day) at https://opencagedata.com/users/sign_up
+export QSV_OPENCAGE_API_KEY=your-key-here
+
+# forward-geocode street addresses to coordinates
+qsv geocode opencage street_address --new-column coordinates -f %location addresses.csv > with_coords.csv
+
+# reverse-geocode "(lat, lon)" coordinates to a full formatted address
+qsv geocode opencage Location --reverse --new-column address nyc311samp.csv > with_address.csv
+```
+
+Results are cached on disk (OpenCage's terms permit caching), so re-runs and duplicate queries don't re-hit the API. Calls are rate-limited (`--rate-limit`, default 1/sec) — reach for `opencage` for address-level *quality*, and offline `suggest` / `reverse` for city-level *throughput*. See [Geospatial → geocode](Geospatial#geocode).
+
 ### One-shot lookups from the shell
 
 ```bash

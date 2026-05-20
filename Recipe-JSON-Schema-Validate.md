@@ -198,6 +198,20 @@ qsv schema --polars NYC_311_SR_2010-2020-sample-1M.csv
 
 Polars commands automatically pick this up and skip their own type inference scan.
 
+### Generate the schema with `describegpt` (LLM-enriched)
+
+`qsv schema` infers a JSON Schema deterministically from the data. [`describegpt`](AI-and-Documentation#describegpt) can produce one too — `--format jsonschema` emits a draft 2020-12 schema whose property `description`s are written by an LLM, so the schema doubles as human-readable documentation:
+
+```bash
+qsv describegpt NYC_311_SR_2010-2020-sample-1M.csv \
+  --dictionary --format jsonschema \
+  -o nyc311.describegpt.schema.json
+
+qsv validate NYC_311_SR_2010-2020-sample-1M.csv nyc311.describegpt.schema.json
+```
+
+qsv/LLM extras (cardinality, null counts, semantic Content Type, …) ride along under per-property `x-qsv` annotation objects, which conforming validators ignore. Add `--strict-dates` if your date columns are RFC 3339 (to emit `format: date` / `date-time` constraints) and `--allow-extra-cols` to permit columns beyond those in the schema.
+
 ### CI gate
 
 ```bash

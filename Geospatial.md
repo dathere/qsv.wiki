@@ -5,7 +5,7 @@
 
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
-Two commands, big footprint. `geocode` handles forward geocoding, reverse geocoding, city suggestions, IP geolocation, and country info — all against a **local** Geonames index plus an optional MaxMind GeoLite2 database. No network round-trip per row. **360,000 records / sec** with caching and multithreading.
+Two commands, big footprint. `geocode` handles forward geocoding, reverse geocoding, city suggestions, IP geolocation, and country info — all against a **local** Geonames index plus an optional MaxMind GeoLite2 database. No network round-trip per row, **360,000 records / sec** with caching and multithreading. It can *also* geocode **online** via the [OpenCage](https://opencagedata.com) API (the `opencage` / `opencagenow` subcommands) when you need true street-address geocoding that the local city index can't do.
 
 `geoconvert` flips between CSV and spatial formats (GeoJSON, SHP, KML, GPX, …).
 
@@ -17,12 +17,14 @@ Two commands, big footprint. `geocode` handles forward geocoding, reverse geocod
 | Find the nearest city to a lat/lon | `geocode reverse` | Local index; no API rate limits |
 | Find country code from an IP | `geocode iplookup` | Needs MaxMind GeoLite2-City.mmdb |
 | Enrich with US state/county FIPS codes | `geocode suggest` / `reverse` with FIPS dyncols | Census data prep |
+| Geocode a full **street address** (online) | `geocode opencage` | OpenCage API; needs an API key |
+| Reverse-geocode a coordinate to a full address (online) | `geocode opencage` | Same subcommand; mode auto-detected |
 | CSV → GeoJSON for QGIS / web maps | `geoconvert` | Specify `--geometry` for WKT or lat/lon |
 | GeoJSON / SHP → CSV | `geoconvert` | Drops to a flat tabular form |
 
 ## `geocode`
 
-Seven subcommands; the big four are `suggest`, `suggestnow`, `reverse`, `reversenow`. Plus `iplookup`, `countryinfo`, `countryinfonow`, and the `geocode index-*` subcommands for managing the local Geonames cities index.
+Nine subcommands; the big four are `suggest`, `suggestnow`, `reverse`, `reversenow`. Plus `iplookup`, `countryinfo`, `countryinfonow`, the **online** `opencage` / `opencagenow` subcommands, and the `geocode index-*` subcommands for managing the local Geonames cities index.
 
 ### Setting up the index
 
@@ -109,7 +111,32 @@ qsv geocode countryinfo country_code visitors.csv > with_country_info.csv
 # Adds columns: name, capital, area, population, languages, currency, ...
 ```
 
-See also: [`/docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md), [Geonames](https://www.geonames.org/), [MaxMind GeoLite2](https://www.maxmind.com/en/geolite-free-ip-geolocation-data), [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment), [Lookup Tables](Lookup-Tables) — for fallback when `geocode` misses.
+### Online geocoding with OpenCage (`opencage`, `opencagenow`)
+
+`suggest` / `reverse` are *city-level* and offline — fast, but they can't resolve a full street address. When you need real address geocoding, `opencage` calls the online [OpenCage](https://opencagedata.com) API. One subcommand does **forward** (address → coordinates) and **reverse** (coordinates → address) geocoding — the mode is auto-detected per row (pass `--reverse` to force reverse).
+
+Requires an OpenCage API key — set it with `--api-key` or the `QSV_OPENCAGE_API_KEY` environment variable. A free key allows 2,500 requests/day: <https://opencagedata.com/users/sign_up>.
+
+```bash
+# forward-geocode a column of street addresses to coordinates
+qsv geocode opencage address --new-column coordinates -f %location addresses.csv
+
+# reverse-geocode "(lat, lon)" coordinates to a full formatted address (the default format)
+qsv geocode opencage Location --reverse --new-column address events.csv
+
+# pull individual OpenCage components with dotted dynamic formatting
+qsv geocode opencage address -f '{components.city}, {components.country}' addresses.csv
+
+# one-off lookups from the shell
+qsv geocode opencagenow "1600 Pennsylvania Ave NW, Washington DC"
+qsv geocode opencagenow "40.71427, -74.00597"
+```
+
+OpenCage's terms of service permit caching, so results are kept in a **persistent on-disk cache** — re-runs and duplicate queries never re-hit the API (`--cache-ttl` sets the TTL; `--no-cache` disables it). Rows are processed sequentially behind a rate limiter (`--rate-limit`, default 1 request/sec — the free-tier limit), so reach for `opencage` for enrichment *quality* and for the offline subcommands for raw *throughput*.
+
+OpenCage `--formatstr` options: `%formatted` (default — the full formatted address), `%lat-long`, `%location`, `%city`, `%state`, `%county`, `%country`, `%country_name`, `%postcode`, `%confidence`, `%json`, `%pretty-json`; plus dotted dynamic keys `{components.<name>}` and `{annotations.<dotted.path>}`.
+
+See also: [`/docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md), [Geonames](https://www.geonames.org/), [MaxMind GeoLite2](https://www.maxmind.com/en/geolite-free-ip-geolocation-data), [OpenCage API](https://opencagedata.com/api), [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment), [Lookup Tables](Lookup-Tables) — for fallback when `geocode` misses.
 
 ## `geoconvert`
 

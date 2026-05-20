@@ -32,7 +32,7 @@ Daily-driver commands for looking at and slicing a CSV.
 |---|---|---|---|
 | [headers](Selection-and-Inspection#headers) | 🗄️ | Show column names (and union across many files) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/headers.md) |
 | [count](Selection-and-Inspection#count) | 📇🐻‍❄️🏎️ | Row count (instant with an index) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/count.md) |
-| [sample](Selection-and-Inspection#sample) | 📇🏎️🌐 | Random sample with 8 methods (reservoir, indexed, bernoulli, systematic, stratified, weighted, cluster, timeseries) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/sample.md) |
+| [sample](Selection-and-Inspection#sample) | 📇🏎️🌐 | Random sample with 10 methods (reservoir, indexed, bernoulli, systematic, stratified, weighted, varopt, mergeable-reservoir, cluster, timeseries); mergeable sketch I/O | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/sample.md) |
 | [slice](Selection-and-Inspection#slice) | 📇🗃️🏎️ | Slice by row range | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/slice.md) |
 | [select](Selection-and-Inspection#select) | 👆 | Pick / re-order / drop columns | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/select.md) |
 | [search](Selection-and-Inspection#search) | 📇🏎️👆 | Filter rows by regex | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/search.md) |
@@ -139,7 +139,7 @@ Move between formats: Parquet, Excel, ODS, JSON, JSONL, SQLite, Postgres, GeoJSO
 
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
-| [geocode](Geospatial#geocode) | ✨📇🧠🚀🌐🔣👆🌎 | Forward / reverse geocode (Geonames + Maxmind), 360k/sec | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md) |
+| [geocode](Geospatial#geocode) | ✨📇🧠🚀🌐🔣👆🌎 | Forward / reverse geocode — offline (Geonames + Maxmind), 360k/sec, or online via the OpenCage API | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md) |
 | [geoconvert](Geospatial#geoconvert) | ✨🌎 | Spatial format conversions | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/geoconvert.md) |
 
 ## HTTP & Web — [category page](HTTP-and-Web)
@@ -175,7 +175,7 @@ Performance primitives.
 
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
-| [describegpt](AI-and-Documentation#describegpt) | 📇🗃️🤖🌐🪄📚⛩️ | Neuro-symbolic data dictionary + SQL RAG via any OpenAI-compatible LLM | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md) |
+| [describegpt](AI-and-Documentation#describegpt) | 📇🗃️🤖🌐🪄📚⛩️ | Neuro-symbolic data dictionary + SQL RAG via any OpenAI-compatible LLM; Markdown/JSON/TOON/JSONSchema output | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md) |
 | [synthesize](AI-and-Documentation#synthesize) | ✨📇🤖🪄 | Generate a statistically-faithful synthetic CSV from a source CSV (20.1.0+) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/synthesize.md) |
 
 ## Integrations & Bridges — [category page](Integrations)
