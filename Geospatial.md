@@ -19,12 +19,13 @@ Two commands, big footprint. `geocode` handles forward geocoding, reverse geocod
 | Enrich with US state/county FIPS codes | `geocode suggest` / `reverse` with FIPS dyncols | Census data prep |
 | Geocode a full **street address** (online) | `geocode opencage` | OpenCage API; needs an API key |
 | Reverse-geocode a coordinate to a full address (online) | `geocode opencage` | Same subcommand; mode auto-detected |
+| Manage / prune the OpenCage result cache | `geocode cache-*` | `cache-clear`, `cache-prune`, `cache-info` |
 | CSV → GeoJSON for QGIS / web maps | `geoconvert` | Specify `--geometry` for WKT or lat/lon |
 | GeoJSON / SHP → CSV | `geoconvert` | Drops to a flat tabular form |
 
 ## `geocode`
 
-Nine subcommands; the big four are `suggest`, `suggestnow`, `reverse`, `reversenow`. Plus `iplookup`, `countryinfo`, `countryinfonow`, the **online** `opencage` / `opencagenow` subcommands, and the `geocode index-*` subcommands for managing the local Geonames cities index.
+Twelve subcommands; the big four are `suggest`, `suggestnow`, `reverse`, `reversenow`. Plus `iplookup` / `iplookupnow`, `countryinfo` / `countryinfonow`, the **online** `opencage` / `opencagenow` subcommands, the `geocode index-*` subcommands for managing the local Geonames cities index, and the `geocode cache-*` subcommands for managing the on-disk OpenCage result cache.
 
 ### Setting up the index
 
@@ -33,9 +34,10 @@ Nine subcommands; the big four are `suggest`, `suggestnow`, `reverse`, `reversen
 qsv geocode suggest --help    # first run triggers the download
 
 # Manage the local index
-qsv geocode index-load <geonames-zip>      # use a different city set
-qsv geocode index-update                   # refresh from Geonames
-qsv geocode index-info                     # show metadata
+qsv geocode index-check                    # show index metadata; check for updates
+qsv geocode index-update                   # rebuild from the latest Geonames data
+qsv geocode index-load my_index.rkyv       # load a custom-built .rkyv index file
+qsv geocode index-reset                    # restore the default prebuilt cities15000 index
 ```
 
 For IP-based lookups, manually download `GeoLite2-City.mmdb` from your [MaxMind account](https://www.maxmind.com/en/accounts/current/geoip/downloads) (free) and copy it to `~/.qsv-cache/` (or set `QSV_GEOIP2_FILENAME`).
@@ -127,14 +129,37 @@ qsv geocode opencage Location --reverse --new-column address events.csv
 # pull individual OpenCage components with dotted dynamic formatting
 qsv geocode opencage address -f '{components.city}, {components.country}' addresses.csv
 
+# add multiple columns in one pass with the %dyncols: directive
+qsv geocode opencage address \
+  -f '%dyncols: {city:components.city}, {postcode:components.postcode}, {tz:annotations.timezone.name}' \
+  addresses.csv
+
 # one-off lookups from the shell
 qsv geocode opencagenow "1600 Pennsylvania Ave NW, Washington DC"
 qsv geocode opencagenow "40.71427, -74.00597"
 ```
 
-OpenCage's terms of service permit caching, so results are kept in a **persistent on-disk cache** — re-runs and duplicate queries never re-hit the API (`--cache-ttl` sets the TTL; `--no-cache` disables it). Rows are processed sequentially behind a rate limiter (`--rate-limit`, default 1 request/sec — the free-tier limit), so reach for `opencage` for enrichment *quality* and for the offline subcommands for raw *throughput*.
+OpenCage's terms of service permit caching, so results are kept in a **persistent on-disk cache** (separate from the Geonames index, in `{cache-dir}/geocode-opencage_v1`) — re-runs and duplicate queries never re-hit the API (`--cache-ttl` sets the TTL; `--no-cache` disables it). Rows are processed sequentially behind a rate limiter (`--rate-limit`, default 1 request/sec — the free-tier limit), so reach for `opencage` for enrichment *quality* and for the offline subcommands for raw *throughput*. Inspect and clean up that cache with the [`cache-*` subcommands](#managing-the-opencage-cache-cache-).
 
-OpenCage `--formatstr` options: `%formatted` (default — the full formatted address), `%lat-long`, `%location`, `%city`, `%state`, `%county`, `%country`, `%country_name`, `%postcode`, `%confidence`, `%json`, `%pretty-json`; plus dotted dynamic keys `{components.<name>}` and `{annotations.<dotted.path>}`.
+OpenCage `--formatstr` options: `%formatted` (default — the full formatted address), `%lat-long`, `%location`, `%city`, `%state`, `%county`, `%country`, `%country_name`, `%postcode`, `%confidence`, `%json`, `%pretty-json`; plus dotted dynamic keys `{components.<name>}` and `{annotations.<dotted.path>}`. The `%dyncols:` directive works here too — `%dyncols: {city:components.city}, {tz:annotations.timezone.name}` adds several columns to the output CSV in one pass (it cannot be combined with `--new-column`).
+
+### Managing the OpenCage cache (`cache-*`)
+
+The `opencage` / `opencagenow` subcommands keep their results in a persistent on-disk cache that lives in `{cache-dir}/geocode-opencage_v1` (default cache dir `~/.qsv-cache/`). It is *only* populated by the OpenCage subcommands — the Geonames cities index is managed separately via `index-*`. Three subcommands manage this cache:
+
+```bash
+# wipe the entire OpenCage cache
+qsv geocode cache-clear
+
+# delete entries older than a relative age (s/m/h/d/w suffix) or an absolute date
+qsv geocode cache-prune --older-than 30d
+qsv geocode cache-prune --older-than 2025-01-01
+
+# report the cache dir, entry count, on-disk size and oldest/newest timestamps (JSON)
+qsv geocode cache-info
+```
+
+`cache-prune` is the tool for honoring data-retention policies without discarding the whole cache; `cache-info` emits a JSON summary you can pipe into other commands.
 
 See also: [`/docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md), [Geonames](https://www.geonames.org/), [MaxMind GeoLite2](https://www.maxmind.com/en/geolite-free-ip-geolocation-data), [OpenCage API](https://opencagedata.com/api), [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment), [Lookup Tables](Lookup-Tables) — for fallback when `geocode` misses.
 

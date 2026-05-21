@@ -152,11 +152,11 @@ qsv geoconvert step4.csv csv geojson --geometry geometry > nyc311.geojson
 ### Use a *different* Geonames city set (smaller cities)
 
 ```bash
-# Download cities5000 instead of the default cities15000
-qsv geocode index-load --geonames-url https://download.geonames.org/export/dump/cities5000.zip
+# Rebuild the local index from the cities5000 Geonames file (population > 5,000)
+qsv geocode index-update --cities-url https://download.geonames.org/export/dump/cities5000.zip
 ```
 
-Now `qsv geocode suggest` matches towns down to population 5,000 (~120k cities vs 26k).
+Now `qsv geocode suggest` matches towns down to population 5,000 (~53k cities vs 26k).
 
 ## Performance notes
 
