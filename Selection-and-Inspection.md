@@ -185,6 +185,45 @@ qsv select '1,_-1' data.csv
 qsv select 1- --random --seed 42 wcp.csv
 ```
 
+**Example: move a "big" column to the start or end without listing every other column**
+
+`select` has no `--move-to-start` / `--move-to-end` flag yet ([#3906](https://github.com/dathere/qsv/issues/3906)). And `qsv select '!Big,Big'` won't work — the `!` prefix excludes `Big` from the *entire* selection, even if it's listed again later. Two idiomatic workarounds:
+
+**Option A — duplicate, then drop the original (single pipe, recommended):**
+
+Prepend (or append) the column to the full `1-` range, then drop the *original* occurrence using bracket indexing. `[0]` is the first occurrence in document order, `[1]` is the second, etc.
+
+```bash
+# Move "Big" to the start: select Big first, then everything (Big appears twice),
+# then drop the second occurrence (the original).
+qsv select 'Big,1-' wcp.csv | qsv select '!Big[1]'
+
+# Move "Big" to the end: everything first, then Big again, then drop the original.
+qsv select '1-,Big' wcp.csv | qsv select '!Big[0]'
+```
+
+Multi-column moves work the same way — count the duplicates left-to-right:
+
+```bash
+# Headers: A,Big,C,X,X,X,D — move Big and the 3rd X (X[2]) to the start
+qsv select 'Big,X[2],1-' input.csv | qsv select '!Big[1],X[3]'
+# → Big,X,A,C,X,X,D
+```
+
+**Option B — `cat columns` with process substitution (two streams, more visual):**
+
+```bash
+QSV_SKIP_FORMAT_CHECK=1 qsv cat columns \
+  <(qsv select '!Big' wcp.csv) \
+  <(qsv select  'Big' wcp.csv) > reordered.csv     # Big to end
+
+QSV_SKIP_FORMAT_CHECK=1 qsv cat columns \
+  <(qsv select  'Big' wcp.csv) \
+  <(qsv select '!Big' wcp.csv) > reordered.csv     # Big to start
+```
+
+`QSV_SKIP_FORMAT_CHECK=1` is needed because process substitution exposes each stream as `/dev/fd/N`, which has no extension for qsv to sniff. Works in bash and zsh.
+
 See also: [`/docs/help/select.md`](https://github.com/dathere/qsv/blob/master/docs/help/select.md) — the column-selector syntax reference for every 👆 command.
 
 ## `search`
