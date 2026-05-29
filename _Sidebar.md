@@ -15,6 +15,7 @@
 - [Joins & Set Ops](Joins-and-Set-Ops)
 - [SQL & Polars](SQL-and-Polars)
 - [Validation & Schema](Validation-and-Schema)
+- [Metadata Profiling (profile)](Metadata-Profiling)
 - [Conversion & I/O](Conversion-and-IO)
 - [Geospatial](Geospatial)
 - [HTTP & Web](HTTP-and-Web)

@@ -117,6 +117,7 @@ Infer, validate, sniff.
 |---|---|---|---|
 | [validate](Validation-and-Schema#validate) | 📇🗄️🚀🌐📚 | JSON Schema 2020-12 validation (up to 780k rows/sec) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/validate.md) |
 | [schema](Validation-and-Schema#schema) | 📇😣🐻‍❄️🏎️👆🪄 | Infer JSON Schema 2020-12 or Polars schema | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/schema.md) |
+| [profile](Metadata-Profiling) | ✨📇🧠🤖🪄🌐📚⛩️ | Profile a CSV → DCAT-US v3 / DCAT-AP v3 / Croissant / Geoconnex / CKAN metadata (FAIRification) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/profile.md) |
 | [sniff](Validation-and-Schema#sniff) | 📇🤖🌐 | Quick metadata inference (see Selection category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/sniff.md) |
 
 ## Conversion & I/O — [category page](Conversion-and-IO)

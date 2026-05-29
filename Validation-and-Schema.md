@@ -1,7 +1,7 @@
 # Validation & Schema
 
 **Tier:** [Intermediate](Tier-Legend)
-**Commands covered:** `validate`, `schema`, `sniff`
+**Commands covered:** `validate`, `schema`, `sniff` (see also [`profile`](Metadata-Profiling) for standards-based metadata generation)
 
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
@@ -18,6 +18,7 @@ For the deep-dive, see [`docs/Validate.md`](https://github.com/dathere/qsv/blob/
 | Generate a JSON Schema from representative data | `schema` | `.schema.json` sidecar; edit to tighten rules |
 | Generate a Polars schema for `sqlp` / `joinp` / `pivotp` | `schema --polars` | `.pschema.json` sidecar; speeds up Polars commands |
 | Quickly probe an unknown CSV / URL | `sniff` | Faster than schema; samples the first N rows |
+| Generate standards-based metadata (DCAT / Croissant / CKAN) | [`profile`](Metadata-Profiling) | `.metadata.json`; FAIRification for data portals & ML registries |
 
 ## `validate`
 
@@ -189,6 +190,7 @@ For guaranteed (non-sampled) type inference, use [`stats`](Aggregation-and-Stati
 - [Command Reference (index)](Command-Reference)
 - [Aggregation & Statistics → stats](Aggregation-and-Statistics#stats) — guaranteed type inference (vs. `sniff`'s sample)
 - [SQL & Polars](SQL-and-Polars) — `schema --polars` produces the `.pschema.json` consumed here
+- [Metadata Profiling (`profile`)](Metadata-Profiling) — standards-based metadata generation & validation (DCAT / Croissant / CKAN)
 - [Lookup Tables](Lookup-Tables) — `dynamicEnum` against local files, HTTP URLs, dathere, CKAN
 - [`docs/Validate.md`](https://github.com/dathere/qsv/blob/master/docs/Validate.md) — canonical reference for custom keywords
 - [Cookbook → JSON Schema Validation](Recipe-JSON-Schema-Validate)
