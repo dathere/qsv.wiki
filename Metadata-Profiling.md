@@ -31,10 +31,10 @@ Skip blocks you don't need: `--no-projection` drops the projection block (keepin
 
 | `--profile` | Vocabulary | Consumed by | Validator (`--validate`) |
 |---|---|---|---|
-| `dcat-us-v3` *(default)* | DCAT-US v3 JSON-LD | data.gov harvesters | vendored GSA JSON Schema |
-| `dcat-ap-v3` | DCAT-AP v3 | EU data portals | `pyshacl` over bundled SHACL shapes |
-| `croissant` | Croissant 1.1 JSON-LD | mlcommons / Hugging Face / Kaggle | `mlcroissant` |
-| `geoconnex` | Geoconnex JSON-LD | Internet of Water tooling | `pyshacl` over bundled SHACL shapes |
+| [`dcat-us-v3`](https://github.com/dathere/qsv/blob/master/resources/profiles/dcat-us-v3.yaml) *(default)* | DCAT-US v3 JSON-LD | data.gov harvesters | vendored GSA JSON Schema |
+| [`dcat-ap-v3`](https://github.com/dathere/qsv/blob/master/resources/profiles/dcat-ap-v3.yaml) | DCAT-AP v3 | EU data portals | `pyshacl` over bundled SHACL shapes |
+| [`croissant`](https://github.com/dathere/qsv/blob/master/resources/profiles/croissant.yaml) | Croissant 1.1 JSON-LD | mlcommons / Hugging Face / Kaggle | `mlcroissant` |
+| [`geoconnex`](https://github.com/dathere/qsv/blob/master/resources/profiles/geoconnex.yaml) | Geoconnex JSON-LD | Internet of Water tooling | `pyshacl` over bundled SHACL shapes |
 
 `geoconnex` is gated behind the `geoconnex` cargo feature — on by default in `qsv` (via `distrib_features`), opt-in for `qsvdp` (`-F datapusher_plus,geoconnex`).
 
