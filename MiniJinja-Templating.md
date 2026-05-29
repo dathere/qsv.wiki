@@ -72,6 +72,34 @@ Plus one custom **function**:
 
 See [Lookup Tables](Lookup-Tables) for resource schemes, caching (`--cache-dir`, `QSV_CACHE_DIR`), and CKAN options (`--ckan-api`, `--ckan-token`).
 
+## Shared data-wrangling filters & functions (all commands)
+
+These fill gaps that neither MiniJinja core nor `minijinja-contrib` cover (regex, integer-exact rounding, messy-date parsing, padding, slugs, hashing). They are registered on **every** MiniJinja-powered command — `template`, `fetchpost`, `describegpt`, and `profile` — and are present in **all binary variants** (qsv, qsvlite, qsvdp, qsvmcp), with no cargo feature gate. Values are coerced from strings, so you usually don't need `|float` first.
+
+| Filter | Purpose | Example |
+|---|---|---|
+| `regex_replace("pat", "rep")` | Replace **all** regex matches; `$1` / `${name}` capture refs in the replacement | `{{ phone|regex_replace("[^0-9]", "") }}` |
+| `regex_match("pat")` | `true` if the regex matches anywhere | `{% if id|regex_match("^[A-Z]{3}[0-9]+$") %}…{% endif %}` |
+| `regex_find("pat")` | First whole match, or `""` if none | `{{ text|regex_find("[0-9]+") }}` |
+| `floor` / `ceil` | Round down / up. Integer inputs stay **exact** (incl. values beyond f64's 2⁵³ range, up to u64); fractional inputs return a float | `{{ "42.7"|floor }}` → `42.0`; `{{ "42.7"|floor|int }}` → `42` |
+| `datefmt("fmt"[, prefer_dmy])` | Parse a messy date string (19+ formats, via `qsv-dateparser`) and reformat with a [chrono format string](https://docs.rs/chrono/latest/chrono/format/strftime/). Unlike contrib's `dateformat`, this **parses** arbitrary strings | `{{ d|datefmt("%Y-%m-%d") }}` |
+| `zfill(width)` | Left-pad with zeros, keeping a leading sign | `{{ "42"|zfill(5) }}` → `00042` |
+| `lpad(width[, fill])` / `rpad(width[, fill])` | Left / right pad to `width` with `fill` (default space) | `{{ name|rpad(10, "*") }}` |
+| `slugify` | URL/DB/CKAN-safe slug (lowercase, non-alphanumeric runs → `-`, trimmed) | `{{ title|slugify }}` → `nyc-311-data` |
+| `blake3` | BLAKE3 hex digest of the value — stable surrogate / content keys for dedup, joins, change-detection | `{{ row|blake3 }}` |
+| `fromjson` / `parse_json` | Parse a JSON-in-a-cell string into an indexable value | `{{ (meta|fromjson).author }}` |
+
+Plus one **function**:
+
+| Function | Purpose |
+|---|---|
+| `coalesce(a, b, …)` | First argument that is not undefined / none / empty string (broader than the single-fallback `default`/`d`) |
+
+Notes:
+- **`floor`/`ceil` precision.** Integer inputs pass through exactly (signed `i64` and large unsigned `u64` IDs alike); an integer literal too large for either is rejected with an error rather than silently approximated. Fractional inputs go through `f64` and return a float — pipe `|int` for a clean integer.
+- **Regex caching.** Compiled patterns are cached (bounded) for reuse across rows, so a literal pattern compiles once.
+- **Errors.** Invalid regex, unparseable dates, malformed JSON, and non-numeric `floor`/`ceil` inputs raise a template error. In `template`, that surfaces as a per-row `RENDERING ERROR` (counted), not a crash.
+
 ## `profile` formula helpers
 
 `profile`'s `--spec` formulas run in a richer environment — a native Rust port of DataPusher+'s `jinja2_helpers.py` — with metadata-oriented helpers such as `format_bytes`, `format_date`, `format_coordinates`, `calculate_percentage`, `sanitize_iso_8601_interval`, `spatial_extent_wkt`, `temporal_resolution`, `guess_accrual_periodicity`, `build_csvw_schema`, and `build_croissant_fields`. These are specific to the profiling pipeline; see [Metadata Profiling](Metadata-Profiling) and DataPusher+'s [`dataset-druf.yaml`](https://github.com/dathere/datapusher-plus/blob/main/ckanext/datapusher_plus/dataset-druf.yaml) for usage.
