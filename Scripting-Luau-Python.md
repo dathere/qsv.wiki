@@ -249,7 +249,7 @@ WHERE {{ field }} {{ operator }} '{{ value }}';
 qsv template --template-file rule.j2 - rules.csv | psql
 ```
 
-See also: [`/docs/help/template.md`](https://github.com/dathere/qsv/blob/master/docs/help/template.md), [MiniJinja docs](https://docs.rs/minijinja/latest/minijinja/), [`fetchpost --payload-tpl`](HTTP-and-Web#fetchpost) — MiniJinja for HTTP POST bodies, [Lookup Tables](Lookup-Tables).
+See also: [`/docs/help/template.md`](https://github.com/dathere/qsv/blob/master/docs/help/template.md), [MiniJinja Templating](MiniJinja-Templating) — qsv's templating across commands, custom filters & tips, [MiniJinja docs](https://docs.rs/minijinja/latest/minijinja/), [`fetchpost --payload-tpl`](HTTP-and-Web#fetchpost) — MiniJinja for HTTP POST bodies, [Lookup Tables](Lookup-Tables).
 
 ## See also
 

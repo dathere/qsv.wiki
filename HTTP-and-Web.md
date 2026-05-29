@@ -155,7 +155,7 @@ qsv fetchpost https://soap.legacy.example.com/api \
   records.csv
 ```
 
-See also: [`/docs/help/fetchpost.md`](https://github.com/dathere/qsv/blob/master/docs/help/fetchpost.md), [`docs/Fetch.md`](https://github.com/dathere/qsv/blob/master/docs/Fetch.md), [MiniJinja](https://docs.rs/minijinja/latest/minijinja/), [`template`](Scripting-Luau-Python#template).
+See also: [`/docs/help/fetchpost.md`](https://github.com/dathere/qsv/blob/master/docs/help/fetchpost.md), [`docs/Fetch.md`](https://github.com/dathere/qsv/blob/master/docs/Fetch.md), [MiniJinja Templating](MiniJinja-Templating) — qsv's templating across commands, custom filters & tips, [MiniJinja](https://docs.rs/minijinja/latest/minijinja/), [`template`](Scripting-Luau-Python#template).
 
 ## Caching strategy
 

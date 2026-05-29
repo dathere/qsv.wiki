@@ -1,0 +1,131 @@
+# MiniJinja Templating
+
+**Tier:** [Intermediate](Tier-Legend)
+**Commands that use it:** `template`, `fetchpost`, `describegpt`, `profile`
+
+> This page is the cross-cutting *templating* layer. Per-command flags live in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). For the full template language, see the [MiniJinja docs](https://docs.rs/minijinja/latest/minijinja/) and the [Jinja2 template syntax reference](https://jinja.palletsprojects.com/en/stable/templates/).
+
+Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) (currently **v2.20**), a Rust implementation of Jinja2. Wherever you see the ⛩️ symbol in the [Command Reference](Command-Reference), that command renders text from your data with the same template language — so a filter you learn for `template` works the same in a `fetchpost` payload, a `describegpt` prompt, or a `profile` formula.
+
+## Where MiniJinja shows up
+
+| Command | What gets templated | How to supply the template |
+|---|---|---|
+| [`template`](Scripting-Luau-Python#template) | An arbitrary text/Markdown/HTML/CSV-per-row document | `--template <str>` or `-t, --template-file <file>` |
+| [`fetchpost`](HTTP-and-Web#fetchpost) | The HTTP POST request body (JSON or any content type) | `-t, --payload-tpl <file>` |
+| [`describegpt`](AI-and-Documentation#describegpt) | The LLM prompt(s) sent for inference | `--prompt-file <toml>` (templated prompt fields) |
+| [`profile`](Metadata-Profiling) | CKAN scheming `formula` / `suggestion_formula` fields → derived metadata | `--spec <yaml>` |
+
+In every case, **CSV column values become template variables** and the rendered output is what the command emits or sends.
+
+## How CSV data maps to template variables
+
+For per-row commands (`template`, `fetchpost`), each row is rendered independently:
+
+- **Column headers become variable names.** Non-alphanumeric characters are converted to underscore: `first name` → `{{ first_name }}`, `us-state` → `{{ us_state }}`.
+- **With `--no-headers`**, columns are addressed by 1-based index with a `_c` prefix: `{{ _c1 }}`, `{{ _c2 }}`, … (`template`).
+- **`QSV_ROWNO`** holds the current 1-based row number — handy for output filenames (`--outfilename` in `template`).
+- **All field values are strings.** Cast with `|int` or `|float` before math or before any filter that needs a number (see Tips below).
+
+### Shared globals (`qsv_g`)
+
+`template` (`-J, --globals-json <file>`) and `fetchpost` accept a JSON file of values shared across **every** row render, accessed under the `qsv_g` namespace:
+
+```jinja
+Report for {{ qsv_g.school_name }} — {{ qsv_g.year }}
+Student: {{ last_name|title }}, {{ first_name|title }}
+```
+
+## qsv's custom filters & functions (`template`)
+
+Beyond the stock Jinja2 filters and the `minijinja-contrib` set, `template` registers these qsv-specific helpers. They **do not require casting** — they accept the raw string field for convenience:
+
+| Filter | Purpose | Example |
+|---|---|---|
+| `substr(start[, end])` | Substring by byte range | `{{ code|substr(0, 3) }}` |
+| `format_float(precision)` | Parse → fixed-precision float (max 16) | `{{ balance|format_float(2) }}` |
+| `human_count` | Integer with thousands separators | `{{ rows|human_count }}` → `1,234,567` |
+| `human_float_count` | Float with thousands separators | `{{ amount|human_float_count }}` |
+| `round_banker(places)` | Banker's rounding (round-half-to-even) | `{{ rate|round_banker(2) }}` |
+| `to_bool` | Truthiness of `true/1/yes/t/y` or non-zero number | `{% if active|to_bool %}…{% endif %}` |
+| `lookup("table", "Column")` | Value from a registered lookup table | `{{ us_state|lookup("us_states", "Name") }}` |
+
+Plus one custom **function**:
+
+| Function | Purpose |
+|---|---|
+| `register_lookup("name", "resource")` | Load a [lookup table](Lookup-Tables) (local path, HTTP/HTTPS, `dathere://`, or `ckan://`) and bind it to `name` for `\|lookup`. Returns true on success. |
+
+> **Filter errors are values, not crashes.** When a custom filter can't parse its input (e.g. `format_float` on non-numeric text), it returns the `--customfilter-error` string (default `<FILTER_ERROR>`) instead of aborting the run. Set `--customfilter-error "<empty string>"` to emit nothing on error.
+
+### Lookup tables in templates
+
+`register_lookup()` is pre-scanned from the template body before rendering, so the table is ready on the first row. Because of this pre-scan, a `register_lookup(...)` call buried inside a conditional still runs at startup.
+
+```jinja
+{% set ok = register_lookup("us_states", "dathere://us-states-example.csv") -%}
+{% if ok and us_state not in ["DE", "CA"] -%}
+  {% set tax = us_state|lookup("us_states", "Sales Tax (2023)")|float -%}
+  {{ us_state|lookup("us_states", "Name") }}: {{ tax }}%
+{% endif %}
+```
+
+See [Lookup Tables](Lookup-Tables) for resource schemes, caching (`--cache-dir`, `QSV_CACHE_DIR`), and CKAN options (`--ckan-api`, `--ckan-token`).
+
+## `profile` formula helpers
+
+`profile`'s `--spec` formulas run in a richer environment — a native Rust port of DataPusher+'s `jinja2_helpers.py` — with metadata-oriented helpers such as `format_bytes`, `format_date`, `format_coordinates`, `calculate_percentage`, `sanitize_iso_8601_interval`, `spatial_extent_wkt`, `temporal_resolution`, `guess_accrual_periodicity`, `build_csvw_schema`, and `build_croissant_fields`. These are specific to the profiling pipeline; see [Metadata Profiling](Metadata-Profiling) and DataPusher+'s [`dataset-druf.yaml`](https://github.com/dathere/datapusher-plus/blob/main/ckanext/datapusher_plus/dataset-druf.yaml) for usage.
+
+## What's enabled (and why it matters)
+
+qsv compiles MiniJinja with these capabilities, so they're available in every templated command:
+
+- **`pycompat`** — call Python-style string methods directly: `{{ name.upper() }}`, `{{ s.startswith("A") }}`, `{{ s.strip() }}`.
+- **`datetime` + `timezone`** (`minijinja-contrib`) — `datetimeformat`, `dateformat`, `timeformat`, `now()` for date/time rendering.
+- **`urlencode`** — percent-encode values, important for `fetchpost` payloads: `{{ q|urlencode }}`.
+- **`loop_controls`** — `{% break %}` / `{% continue %}` inside `{% for %}` loops.
+- **`rand`** (`minijinja-contrib`) — `random`/`randrange`-style helpers.
+- **Text shaping** (`minijinja-contrib`) — `wordwrap`, `wordcount`, Unicode-aware word wrapping.
+- **`json`** — `{{ obj|tojson }}` for emitting valid JSON (the backbone of `fetchpost` JSON payloads).
+- **`speedups` / `stacker`** — performance and deep-recursion safety; no syntax impact.
+
+## Tips & tricks
+
+**Cast before you compute.** Fields arrive as strings. Stock Jinja math and many filters need numbers:
+
+```jinja
+{{ (balance|float - discount|float)|format_float(2) }}
+{{ "%.1f"|format(score|float) }}
+```
+
+**Trim whitespace with `-`.** Add a minus to a block's delimiters to strip surrounding whitespace/newlines — essential when generating compact JSON or clean CSV:
+
+```jinja
+{%- for r in rows -%}
+  {{ r.id }}{% if not loop.last %},{% endif %}
+{%- endfor -%}
+```
+
+**Comments don't render.** Use `{# … #}` for notes that won't appear in output.
+
+**`fetchpost`: keep JSON valid.** Build the body with `|tojson` and `|urlencode` rather than hand-quoting. `fetchpost` validates the rendered JSON and aborts on malformed output, so let the filters do the escaping:
+
+```jinja
+{"name": {{ full_name|tojson }}, "q": "{{ query|urlencode }}"}
+```
+
+**`describegpt`: prompts are templates too.** The `--prompt-file` TOML's prompt fields are MiniJinja — you can interpolate dataset stats/frequency/dictionary context into the LLM prompt. See [`resources/describegpt_defaults.toml`](https://github.com/dathere/qsv/blob/master/resources/describegpt_defaults.toml) for the built-in templates.
+
+**Use `loop.*` variables.** `loop.index`, `loop.first`, `loop.last`, `loop.length` make separators and headers easy in `template` documents.
+
+**Python string methods work** (via `pycompat`): `{{ code.replace("-", "") }}`, `{{ name.title() }}`, `{{ s.split(",") }}`.
+
+## See also
+
+- [MiniJinja crate docs](https://docs.rs/minijinja/latest/minijinja/) · [`minijinja-contrib`](https://docs.rs/minijinja-contrib/latest/minijinja_contrib/) · [Jinja2 template syntax](https://jinja.palletsprojects.com/en/stable/templates/)
+- [`template`](Scripting-Luau-Python#template) — render CSV rows into any text format · [`/docs/help/template.md`](https://github.com/dathere/qsv/blob/master/docs/help/template.md)
+- [`fetchpost`](HTTP-and-Web#fetchpost) — MiniJinja-templated POST bodies · [`/docs/help/fetchpost.md`](https://github.com/dathere/qsv/blob/master/docs/help/fetchpost.md)
+- [`describegpt`](AI-and-Documentation#describegpt) — templated LLM prompts · [`/docs/help/describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md)
+- [Metadata Profiling (`profile`)](Metadata-Profiling) — CKAN scheming formulas
+- [Lookup Tables](Lookup-Tables) — `register_lookup` / `\|lookup` resource schemes & caching
+- [`tests/test_template.rs`](https://github.com/dathere/qsv/blob/master/tests/test_template.rs) — worked examples · [`scripts/template.tpl`](https://github.com/dathere/qsv/blob/master/scripts/template.tpl) — a complex real template

@@ -44,6 +44,7 @@
 - [Environment Variables](Environment-Variables)
 - [Stats Cache & Caching](Stats-Cache-and-Caching)
 - [Lookup Tables](Lookup-Tables)
+- [MiniJinja Templating](MiniJinja-Templating)
 
 ### Ecosystem
 - [Claude Cowork Plugin](Claude-Cowork-Plugin)
