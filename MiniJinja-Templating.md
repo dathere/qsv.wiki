@@ -100,6 +100,18 @@ Notes:
 - **Regex caching.** Compiled patterns are cached (bounded) for reuse across rows, so a literal pattern compiles once.
 - **Errors.** Invalid regex, unparseable dates, malformed JSON, and non-numeric `floor`/`ceil` inputs raise a template error. In `template`, that surfaces as a per-row `RENDERING ERROR` (counted), not a crash.
 
+### `datefmt` in action: `describegpt` dictionary Min/Max
+
+`describegpt --infer-content-type` uses `datefmt` in its **default** dictionary template. For `Date`/`DateTime` fields, the LLM infers the column's actual strftime format (validated against the data) and stamps it onto the Content Type, e.g. `date:%m/%d/%Y` or `datetime:%m/%d/%Y %I:%M:%S %p`. The dictionary's **Min** and **Max** come from `qsv stats` normalized to RFC 3339 (`2013-01-24`), which looks different from how the dates actually appear in the data. The template extracts the inferred format and reformats Min/Max so they match the column's real presentation (and the verbatim Examples/Enumeration values):
+
+```jinja
+{% set df = entry.content_type | regex_replace("^(date|datetime):", "")
+            if entry.content_type | regex_match("^(date|datetime):") else "" %}
+{% if df and entry.min %}{{ entry.min | datefmt(df) }}{% else %}{{ entry.min }}{% endif %}
+```
+
+So a column whose dates read `01/24/2013` shows Min/Max as `01/24/2013` too, not `2013-01-24`. Fields without an inferred date format (bare `date`/`datetime`, or non-date content types) are left unchanged. Custom `--prompt-file` dictionary templates can adopt the same `{% set df %}` pattern. The `^(date|datetime):` anchor matches only the bare-token prefix up to the first `:`, so formats containing colons (`%I:%M:%S`) are preserved intact.
+
 ## `profile` formula helpers
 
 `profile`'s `--spec` formulas run in a richer environment — a native Rust port of DataPusher+'s `jinja2_helpers.py` — with metadata-oriented helpers such as `format_bytes`, `format_date`, `format_coordinates`, `calculate_percentage`, `sanitize_iso_8601_interval`, `spatial_extent_wkt`, `temporal_resolution`, `guess_accrual_periodicity`, `build_csvw_schema`, and `build_croissant_fields`. These are specific to the profiling pipeline; see [Metadata Profiling](Metadata-Profiling) and DataPusher+'s [`dataset-druf.yaml`](https://github.com/dathere/datapusher-plus/blob/main/ckanext/datapusher_plus/dataset-druf.yaml) for usage.
