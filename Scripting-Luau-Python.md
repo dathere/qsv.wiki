@@ -133,12 +133,35 @@ qsv luau map Quarter getquarter.lua NYC_311_SR_2010-2020-sample-1M.csv > with_qu
 
 ### Helper functions
 
-Beyond Luau's [minimal stdlib](https://luau-lang.org/library), qsv preloads ~30 `qsv_*` helpers. Highlights by category:
+Beyond Luau's [minimal stdlib](https://luau-lang.org/library), qsv preloads ~30 `qsv_*` helpers. The cumulative/window helpers each take an optional trailing `name` so several can run in parallel with independent state.
 
-- **Window / cumulative:** `qsv_cumsum`, `qsv_cumprod`, `qsv_cummax`, `qsv_cummin`, `qsv_cumany`, `qsv_cumall`, `qsv_lag`, `qsv_diff`, `qsv_accumulate` (custom reducer)
-- **Lookups & loading:** `qsv_register_lookup` (CSV on disk / URL / `dathere://` / `ckan://`), `qsv_loadcsv`, `qsv_loadjson`
-- **Control flow:** `qsv_break`, `qsv_skip`, `qsv_insertrecord`, `qsv_autoindex`, `qsv_coalesce`
-- **I/O & shell:** `qsv_writefile`, `qsv_writejson`, `qsv_cmd` (run a qsv command), `qsv_shellcmd`, `qsv_log`, `qsv_getenv` / `qsv_setenv`
+| Helper | Category | What it does |
+|---|---|---|
+| `qsv_cumsum(value[, name])` | Window | Running cumulative sum |
+| `qsv_cumprod(value[, name])` | Window | Running cumulative product |
+| `qsv_cummax(value[, name])` | Window | Running cumulative maximum |
+| `qsv_cummin(value[, name])` | Window | Running cumulative minimum |
+| `qsv_cumany(value[, name])` | Window | Cumulative logical OR — true once any value seen is truthy |
+| `qsv_cumall(value[, name])` | Window | Cumulative logical AND — true while every value seen is truthy |
+| `qsv_lag(value[, lag][, default][, name])` | Window | Value from `lag` rows back (default `1`); `default` until enough rows seen |
+| `qsv_diff(value[, periods][, name])` | Window | Difference between the current value and the one `periods` rows back |
+| `qsv_accumulate(value, func, init[, name])` | Window | Fold rows with a custom `func(acc, x)` reducer |
+| `qsv_register_lookup(name, uri[, ttl])` | Lookup | Register a lookup table from a file, URL, `dathere://`, or `ckan://` |
+| `qsv_loadcsv(name, file, keycol)` | Lookup | Load a local CSV into a table keyed by `keycol` |
+| `qsv_loadjson(name, file)` | Lookup | Load a JSON object/array file into a Luau table |
+| `qsv_coalesce(arg1, …, argN)` | Value | Return the first non-empty argument |
+| `qsv_break(msg)` | Control | Stop processing immediately; `msg` goes to stderr |
+| `qsv_skip()` | Control | Drop the current row from `map` output without stopping the run |
+| `qsv_insertrecord(col1, …, colN)` | Control | Insert an extra row into the output |
+| `qsv_autoindex()` | Control | Build a CSV index on the fly (enables random-access mode) |
+| `qsv_writefile(file, data)` | I/O | Append `data` to a file (`"_NEWFILE!"` truncates/creates it first) |
+| `qsv_writejson(value, file, pretty)` | I/O | Serialize a Luau value/table to a JSON file |
+| `qsv_cmd(args)` | I/O | Run a qsv command; returns a table with `.stdout` / `.stderr` |
+| `qsv_shellcmd(cmd, args)` | I/O | Run an allow-listed shell command |
+| `qsv_log(level, …)` | I/O | Log at INFO/WARN/ERROR/DEBUG/TRACE (gated by `QSV_LOG_LEVEL`) |
+| `qsv_fileexists(path)` | I/O | Return whether a file exists |
+| `qsv_sleep(ms)` | I/O | Pause processing for `ms` milliseconds |
+| `qsv_getenv(var)` / `qsv_setenv(var, val)` | Env | Read / set an environment variable |
 
 The cumulative/window helpers track state across rows for you — no manual accumulator needed:
 
