@@ -58,41 +58,94 @@ See also: [`/docs/help/join.md`](https://github.com/dathere/qsv/blob/master/docs
 
 ## `joinp`
 
-Polars-powered join. Multithreaded, larger-than-RAM, supports **asof joins** (perfect for time-series), **non-equi joins** (range-based), and post-join column coalescing. The flagship `joinp` capability is asof — there's no in-memory equivalent.
+Polars-powered join. Multithreaded, larger-than-RAM, supports **asof joins** (perfect for time-series), **non-equi joins** (range-based), join-key validation, pre-join filtering, post-join SQL, and column coalescing. The flagship `joinp` capability is asof — there's no in-memory equivalent.
 
-`joinp` returns `(rows, cols)` shape information to stderr.
+`joinp` returns `(rows, cols)` shape information to stderr. Output is always CSV (write Parquet/JSON/etc. by piping into [`sqlp`](SQL-and-Polars#sqlp)). Both inputs need headers; **stdin is not supported** (use [`join`](#join) or a temp file). The argument order is `<columns1> <input1> <columns2> <input2>` — left keys, left file, right keys, right file. Use comma-separated names for composite keys (the two sides must list the same number of columns).
 
-**Example: enrich NYC 311 events with the nearest-prior weather observation (asof join)**
+> For the full flag list see [`/docs/help/joinp.md`](https://github.com/dathere/qsv/blob/master/docs/help/joinp.md); the subsections below are the **workflow** view.
 
-```bash
-# Both files must be sorted by the asof key (timestamp).
-qsv joinp \
-  --left-by timestamp --right-by timestamp \
-  --strategy backward \
-  'timestamp' NYC_311_SR_2010-2020-sample-1M.csv \
-  'timestamp' noaa_ghcn_nyc.csv \
-  --coalesce \
-  > nyc311_with_weather.csv
-```
+### Join types
 
-(Exact flags vary — consult `qsv joinp --help` for the asof option names in your qsv version. Asof matches each left-side timestamp to the **nearest** prior right-side timestamp; perfect for joining sparse weather observations to dense event logs.)
+The default is an **inner** join. The full matrix of outer / anti / semi variants is available via flags:
 
-**Example: non-equi join — match transactions to a salary band**
+| Flag | Result |
+|---|---|
+| *(none)* | inner — intersection on the keys |
+| `--left` / `--right` | left / right outer — keep all rows of that side, pad the other |
+| `--full` | full outer — keep all rows of both sides |
+| `--left-anti` / `--right-anti` | rows of that side with **no** match on the other (output schema = that side) |
+| `--left-semi` / `--right-semi` | rows of that side that **do** have a match (output schema = that side) |
+| `--cross` | Cartesian product — `N × M` rows; keys ignored (USE WITH CAUTION) |
 
 ```bash
-# bands.csv has: min_salary,max_salary,grade
-# employees.csv has: name,salary
-qsv joinp --non-equi 'salary_left >= min_salary_right AND salary_left <= max_salary_right' \
-  employees.csv bands.csv > graded.csv
-```
+# inner join (default): enrich cities with continent
+qsv joinp Country wcp.csv country country_continent.csv > wcp_with_continent.csv
 
-**Example: cross join — Cartesian product (use with caution)**
+# left outer: keep every city row even when the lookup misses
+qsv joinp --left Country wcp.csv country country_continent.csv > wcp_left.csv
 
-```bash
+# left-anti: cities whose Country is NOT in the lookup table
+qsv joinp --left-anti Country wcp.csv country country_continent.csv > unmatched.csv
+
+# full outer with coalesced keys (one 'id' column, not 'id' + 'id_right')
+qsv joinp --full --coalesce id a.csv id b.csv > merged.csv
+
+# cross join: every flavor × every topping
 qsv joinp --cross flavors.csv toppings.csv > all_combinations.csv
 ```
 
-**Example: filter the left side before joining (skip the rows you don't want)**
+For inner joins the key columns are coalesced automatically; for other join types add `--coalesce` to merge the duplicated right-side key column into the left.
+
+### Non-equi joins (range matches)
+
+`--non-equi <expr>` joins on a Polars SQL boolean expression instead of equal keys. Reference columns with `_left` / `_right` suffixes to disambiguate the two sides. Ideal for band/range lookups.
+
+```bash
+# employees.csv: name,salary   bands.csv: min_salary,max_salary,grade
+qsv joinp --non-equi \
+  'salary_left >= min_salary_right AND salary_left <= max_salary_right' \
+  employees.csv bands.csv > graded.csv
+```
+
+### Asof joins (nearest-key, time-series)
+
+`--asof` matches each left row to the **nearest** right row rather than an equal one — the canonical pattern for aligning sparse observations (weather, quotes, calibrations) to a dense event log. Both inputs are **sorted on the join keys automatically** (pass `--no-sort` only if you know they're already sorted); `--try-parsedates` is auto-enabled so date/datetime keys normalize.
+
+`--strategy` picks the match direction:
+
+- `backward` (default) — last right row whose key is `<` the left key
+- `forward` — first right row whose key is `>` the left key
+- `nearest` — closest right row in either direction
+
+Add `-X` / `--allow-exact-matches` to turn the strict `<` / `>` into `<=` / `>=`.
+
+```bash
+# match each 311 event to the most recent prior weather observation
+qsv joinp --asof --strategy backward \
+  created_date NYC_311_SR_2010-2020-sample-1M.csv \
+  obs_date noaa_ghcn_nyc.csv \
+  --coalesce > nyc311_with_weather.csv
+```
+
+`--left_by` / `--right_by` constrain the nearest-key search to **subgroups** (an "asof_by" join) — e.g. match each trade to the latest quote *for the same ticker*:
+
+```bash
+qsv joinp --asof --left_by ticker --right_by ticker \
+  trade_time trades.csv quote_time quotes.csv > trades_with_quote.csv
+```
+
+With `--strategy nearest`, `--tolerance` bounds how far a match may be — a row count, or a duration string for temporal keys (`1h`, `30m`, `3d12h`, `1w`, `1mo`, `1q`, `1y`; suffix `_saturating` to clamp month-overflow dates instead of erroring):
+
+```bash
+# nearest reading per station, but only within 1 hour
+qsv joinp --asof --strategy nearest --tolerance 1h \
+  --left_by station --right_by station \
+  ts readings.csv ts calibrations.csv > calibrated.csv
+```
+
+### Pre-join filtering & post-join SQL
+
+`--filter-left` / `--filter-right` apply a Polars SQL `WHERE` expression to each side **before** the join — cheaper than filtering the joined result:
 
 ```bash
 qsv joinp --filter-left "Borough = 'BROOKLYN'" \
@@ -100,15 +153,72 @@ qsv joinp --filter-left "Borough = 'BROOKLYN'" \
   'Complaint Type' complaint_taxonomy.csv > brooklyn_classified.csv
 ```
 
-`--filter-right` exists too. Both are evaluated in Polars before the join happens, saving cycles.
-
-**Example: full outer join with column coalescing**
+`--sql-filter` runs a Polars SQL query against the join result **after** the join — select/rename columns and filter rows in one pass. Select from the `join_result` table:
 
 ```bash
-qsv joinp --full --coalesce 'id' a.csv 'id' b.csv > merged.csv
+qsv joinp Country wcp.csv country country_continent.csv \
+  --sql-filter "SELECT AccentCity, Population, continent
+                FROM join_result WHERE Population > 1000000 ORDER BY Population DESC" \
+  > big_cities_by_continent.csv
 ```
 
-See also: [`/docs/help/joinp.md`](https://github.com/dathere/qsv/blob/master/docs/help/joinp.md), [Polars asof-join docs](https://docs.pola.rs/user-guide/transformations/joins/#asof-join), [Polars non-equi-join docs](https://docs.pola.rs/user-guide/transformations/joins/#non-equi-joins), [SQL & Polars](SQL-and-Polars), [Recipe: Multi-Table Joins](Recipe-Multi-Table-Joins).
+### Key validation, row order & coalescing
+
+`--validate` checks join-key uniqueness **before** joining and errors on violation — catch unintended fan-out (a "one-to-one" join that's secretly one-to-many):
+
+| Value | Asserts |
+|---|---|
+| `none` (default) | no check |
+| `onetomany` | keys unique on the **left** |
+| `manytoone` | keys unique on the **right** |
+| `onetoone` | keys unique on **both** |
+
+```bash
+qsv joinp --validate onetoone id master.csv id supplement.csv > merged.csv
+```
+
+By default row order is unspecified (faster). `--maintain-order` (`left`, `right`, `left_right`, `right_left`) preserves a deterministic order for inner/left/right/full joins when you need it:
+
+```bash
+qsv joinp --left --maintain-order left Country wcp.csv country country_continent.csv > ordered.csv
+```
+
+### Join-key transformations
+
+These normalize the **join keys** without modifying the output columns — qsv builds temporary key columns, joins on them, then drops them:
+
+- `-i` / `--ignore-case` — case-insensitive matching
+- `-z` / `--ignore-leading-zeros` — strip leading zeros (e.g. `007` ↔ `7`) on numeric *and* string keys
+- `-N` / `--norm-unicode <form>` — Unicode-normalize keys (`nfc`, `nfd`, `nfkc`, `nfkd`)
+
+```bash
+# composite, case-insensitive key join
+qsv joinp --ignore-case 'firstname,lastname' people.csv 'first_name,last_name' contacts.csv
+
+# match zero-padded IDs against unpadded ones
+qsv joinp --ignore-leading-zeros zip left.csv zip right.csv
+```
+
+### Schema, parsing & output options
+
+For repeated joins over the same large files, cache a Polars schema to skip type inference. `--cache-schema` takes an integer mode:
+
+| Mode | Behavior |
+|---|---|
+| `0` (default) | infer from `--infer-len` rows; don't cache |
+| `1` | use a cached `.pschema.json` if newer than the input (deriving one from the stats cache or inference if missing) |
+| `-1` | treat every column as `String`; don't cache |
+| `-2` | treat every column as `String`; cache it |
+
+The `-1` / `-2` all-string modes are the reliable fix when Polars strips leading zeros from a key it inferred as numeric. An existing, fresh `.pschema.json` is picked up automatically even at mode `0`.
+
+```bash
+qsv joinp --cache-schema 1 Country wcp.csv country country_continent.csv > out.csv
+```
+
+Output is CSV: tune it with `--datetime-format`, `--date-format`, `--time-format` ([chrono specifiers](https://docs.rs/chrono/latest/chrono/format/strftime/index.html)), `--float-precision`, `--null-value`, and `--decimal-comma` (requires a non-comma `--delimiter`). `--nulls` makes empty fields participate as join values instead of being ignored. Snappy `.sz` inputs are auto-decompressed and an `--output result.csv.sz` is auto-compressed. For OOM situations, `--streaming` or `--low-memory`.
+
+See also: [`/docs/help/joinp.md`](https://github.com/dathere/qsv/blob/master/docs/help/joinp.md), [Polars asof-join docs](https://docs.pola.rs/user-guide/transformations/joins/#asof-join), [Polars non-equi-join docs](https://docs.pola.rs/user-guide/transformations/joins/#non-equi-joins), [`join`](#join) — in-memory alternative, [SQL & Polars](SQL-and-Polars), [Recipe: Multi-Table Joins](Recipe-Multi-Table-Joins).
 
 ## `exclude`
 
