@@ -60,6 +60,7 @@ qsv stats --everything \
 
 The `approx` flags switch from exact (O(cardinality) memory) to Apache DataSketches (constant memory per column, ~1.5% error). Critical for high-cardinality columns like `Unique Key`.
 
+> [!NOTE]
 > **Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0)**, you no longer have to remember the `approx` flags for `stats` and `frequency`: when qsv detects the file is likely bigger than RAM, it auto-enables them and emits a `wwarn!` listing what got switched on. Pass them explicitly when you want to *lock* the choice in (e.g. in pipelines where the cache key should be stable), or pass `--quantile-method exact` / `--cardinality-method exact` to force precise calculation regardless. The `stats` cache key now includes the chosen mode so mixed-mode runs don't return stale results.
 
 You can also set a memory limit via env var:

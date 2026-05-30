@@ -4,6 +4,7 @@
 
 This page covers the five ways to install qsv. For the absolute fastest path, **download a prebuilt binary** (Option 1). For a graphical alternative, see **[qsv pro](qsv-pro-Spotlight)**.
 
+> [!NOTE]
 > **Looking for the MCP server or Claude Cowork plugin?** Those are separate installations described in the [qsv MCP Server Getting Started guide](https://github.com/dathere/qsv/blob/master/.claude/skills/docs/guides/START_HERE.md). See also [MCP Server](MCP-Server) and [Claude Cowork Plugin](Claude-Cowork-Plugin).
 
 ## Option 0 — qsv pro (GUI)

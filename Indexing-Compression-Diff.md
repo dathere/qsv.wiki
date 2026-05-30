@@ -3,6 +3,7 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands covered:** `index`, `diff`, `blake3`, `extsort`, `extdedup`, `snappy`
 
+> [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
 These are the **performance primitives**. None of them transform data — they make subsequent commands faster, smaller, or auditable. `extsort` / `extdedup` / `snappy` are also covered in their respective category pages; this page collects them for the "performance / ops" mindset.

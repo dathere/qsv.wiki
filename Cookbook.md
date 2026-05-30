@@ -175,6 +175,7 @@ for file in "${FILES[@]}"; do
 done
 ```
 
+> [!NOTE]
 > **Note:** the original recipe used `--intersect`. In qsv 19+ the flag was renamed to `--union` since it always computed a union. Updated above.
 
 ### Geocoding (legacy) — see [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment)

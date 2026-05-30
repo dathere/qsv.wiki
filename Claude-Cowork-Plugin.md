@@ -4,6 +4,7 @@
 
 The **qsv Claude Cowork Plugin** turns qsv into 15 data-science skills plus 3 domain agents for [Claude Desktop](https://claude.ai/download) (Pro plan or higher). Combined with the [MCP Server](MCP-Server), Claude can read, profile, clean, query, validate, and visualize your local data files via natural language — no programming required.
 
+> [!NOTE]
 > **Canonical installation guide:** [`.claude/skills/docs/guides/START_HERE.md`](https://github.com/dathere/qsv/blob/master/.claude/skills/docs/guides/START_HERE.md). This page is a workflow overview; the START_HERE guide is the source of truth for installation steps.
 
 **Why use a plugin instead of pasting CSVs into Claude?** No uploads, no file-size limits, no data leaving your machine. qsv handles the data; Claude handles the conversation.

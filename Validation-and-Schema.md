@@ -3,6 +3,7 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands covered:** `validate`, `schema`, `sniff` (see also [`profile`](Metadata-Profiling) for standards-based metadata generation)
 
+> [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
 This is qsv's data quality story. Use `schema` to infer a JSON Schema 2020-12 spec from representative data, edit the schema by hand to tighten the rules, then `validate` to enforce it against new data at up to **780,000 rows/sec**. Use `sniff` for fast metadata (delimiter, types, MIME) when you don't need a full schema scan.

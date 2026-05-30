@@ -3,6 +3,7 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands covered:** `join`, `joinp`, `exclude`, `partition`, `split`
 
+> [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
 Two commands do joins (`join` and `joinp`) — pick based on size and join type. Three commands chop a CSV into pieces (`exclude`, `partition`, `split`).
@@ -93,6 +94,9 @@ qsv joinp --full --coalesce id a.csv id b.csv > merged.csv
 # cross join: every flavor × every topping
 qsv joinp --cross flavors.csv toppings.csv > all_combinations.csv
 ```
+
+> [!CAUTION]
+> `--cross` returns the Cartesian product — `N × M` rows. On non-trivial inputs this explodes fast (a 100k × 100k cross is 10 billion rows); keep one side small or constrain the result with a downstream `LIMIT` / filter.
 
 For inner joins the key columns are coalesced automatically; for other join types add `--coalesce` to merge the duplicated right-side key column into the left.
 

@@ -2,6 +2,7 @@
 
 **Tier:** [Beginner](Tier-Legend)
 
+> [!NOTE]
 > The **evolving Q&A** lives in [GitHub Discussions → FAQ category](https://github.com/dathere/qsv/discussions/categories/faq). This page collects the questions we hear most often as a quick reference.
 
 ## Why qsv vs other tools?

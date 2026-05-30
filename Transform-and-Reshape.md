@@ -3,6 +3,7 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands covered:** `apply`, `applydp`, `behead`, `cat`, `datefmt`, `edit`, `enum`, `explode`, `fill`, `fixlengths`, `fmt`, `implode`, `input`, `pseudo`, `rename`, `replace`, `reverse`, `safenames`, `sort`, `sortcheck`, `transpose`
 
+> [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
 These are the **pre-analysis** commands. Most data pipelines start by cleaning column names, fixing encoding, dropping bad rows, normalizing dates, and sorting — before any stats, joins, or validation.

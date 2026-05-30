@@ -4,6 +4,7 @@
 
 A short, honest comparison of qsv against neighboring tools. The deep numbers live in [`docs/BENCHMARKS.md`](https://github.com/dathere/qsv/blob/master/docs/BENCHMARKS.md) and the live dashboard at [qsv.dathere.com/benchmarks](https://qsv.dathere.com/benchmarks). All performance claims on this page link to those sources rather than embedding numbers that will go stale.
 
+> [!NOTE]
 > See also the original [xsv 0.13.0 `stats` compared with qsv 1.0.0 `stats`](xsv-0.13.0-%60stats%60-compared-with-qsv-1.0.0-%60stats%60) wiki page for a side-by-side example of the stats-output expansion.
 
 ## qsv vs xsv

@@ -16,6 +16,7 @@ qsv is fast enough that you stop noticing it. A few headline numbers, all measur
 
 For full benchmarks and reproduction instructions, see [`docs/BENCHMARKS.md`](https://github.com/dathere/qsv/blob/master/docs/BENCHMARKS.md) and [qsv.dathere.com/benchmarks](https://qsv.dathere.com/benchmarks).
 
+> [!TIP]
 > **Why it matters:** when your tooling is sub-second, you experiment more, you check assumptions more often, and you ship cleaner data. The first thing most new users say is "wait, *that's* how fast `stats` runs?"
 
 ## Composable Unix-style pipelines

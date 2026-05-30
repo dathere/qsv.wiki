@@ -3,6 +3,7 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands covered:** `excel`, `to`, `json`, `jsonl`, `tojsonl`, `snappy`, `geoconvert`, `prompt`, `clipboard`
 
+> [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
 These commands bridge between CSV and **other formats**: Excel/ODS, JSON (array & JSONL), Parquet, SQLite, PostgreSQL, Snappy-compressed, GeoJSON/SHP, plus the OS clipboard and file picker dialogs.

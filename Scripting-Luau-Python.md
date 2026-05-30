@@ -3,6 +3,7 @@
 **Tier:** [Advanced](Tier-Legend)
 **Commands covered:** `luau`, `py`, `foreach`, `template`
 
+> [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
 When SQL, joins, and `apply` aren't enough, drop into a scripting language. qsv ships **two embedded DSLs** plus a shell-out command and a templating engine:
@@ -295,7 +296,10 @@ See also: [`/docs/help/py.md`](https://github.com/dathere/qsv/blob/master/docs/h
 
 ## `foreach`
 
-Execute a shell command once per row. **Powerful and dangerous** — validate inputs aggressively.
+Execute a shell command once per row.
+
+> [!CAUTION]
+> `foreach` runs an arbitrary shell command for every row, with the row's values interpolated into the command — so untrusted input can lead to command injection. Validate inputs aggressively, and prefer a built-in (`apply`, `luau`, `py`, `template`, `replace`) whenever one fits.
 
 `{}` in the command is replaced by the value of the named column. `{var}` references another column by name.
 

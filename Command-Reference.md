@@ -6,6 +6,7 @@ Every qsv command, grouped by category. This page is the **index** — each row 
 
 The exact set of commands in your binary depends on the [variant](Binary-Variants) and its enabled feature flags — run `qsv --list` to see what's available.
 
+> [!NOTE]
 > **How to read this table.** The category page tells you *when* to reach for a command and *how* it composes. The `/docs/help/<cmd>.md` page tells you *exactly which flags exist*. Use both.
 
 ## Legend

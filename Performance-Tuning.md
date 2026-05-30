@@ -2,6 +2,7 @@
 
 **Tier:** [Advanced](Tier-Legend)
 
+> [!NOTE]
 > Canonical reference: [`docs/PERFORMANCE.md`](https://github.com/dathere/qsv/blob/master/docs/PERFORMANCE.md) and the TL;DR [`docs/PERFORMANCE_TLDR.md`](https://github.com/dathere/qsv/blob/master/docs/PERFORMANCE_TLDR.md). Benchmarks: [`docs/BENCHMARKS.md`](https://github.com/dathere/qsv/blob/master/docs/BENCHMARKS.md) and the live dashboard at [qsv.dathere.com/benchmarks](https://qsv.dathere.com/benchmarks).
 
 This page is a **workflow guide** to performance — when to reach for which knob, in what order. Numbers quoted on this page link to BENCHMARKS.md as the source of truth.

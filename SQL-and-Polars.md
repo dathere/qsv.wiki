@@ -3,6 +3,7 @@
 **Tier:** [Advanced](Tier-Legend)
 **Commands covered:** `sqlp`, `joinp`, `pivotp`, `scoresql`
 
+> [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
 These commands are powered by the [Polars](https://pola.rs) vectorized query engine. They handle larger-than-RAM data, are multithreaded by default, and accept Polars's PostgreSQL dialect of SQL. If you reach for `pandas` or `duckdb` for CSV analytics, this is the page that replaces both for many workflows.
@@ -376,6 +377,7 @@ Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0), `q@0.5` equa
 qsv pivotp --index Borough --values latency_ms --agg q@0.95 nyc311.csv
 ```
 
+> [!IMPORTANT]
 > Group-by mode does **not** support `--agg item` or `--agg none`.
 
 ### Smart aggregation

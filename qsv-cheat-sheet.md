@@ -1,3 +1,4 @@
+> [!NOTE]
 > The infographic may be outdated so feel free to update it if so.
 
 <details><summary>Typst source code</summary>

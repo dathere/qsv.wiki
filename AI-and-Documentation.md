@@ -3,6 +3,7 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands covered:** `describegpt`, `synthesize`
 
+> [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
 The flagship here is **`describegpt`** — a neuro-symbolic data dictionary generator and SQL-RAG chat assistant. "Neuro-symbolic" means the heavy lifting (column types, ranges, cardinalities) is done **deterministically** by qsv's stats and frequency caches; the LLM only fills in human-friendly labels and descriptions. The result: hallucination-resistant data documentation, often produced against a **local** LLM (Ollama / Jan / LM Studio).
@@ -11,6 +12,7 @@ Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0), `describegpt
 
 For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/Describegpt.md) and the [output gallery](https://github.com/dathere/qsv/tree/master/docs/describegpt) (Markdown, JSON, TOON, Spanish, Mandarin, and SQL-RAG examples).
 
+> [!NOTE]
 > **Looking for `color` or `pro`?** `color` moved to [Selection & Inspection → color](Selection-and-Inspection#color) (it's the colorized cousin of `table`). `pro` moved to [Integrations → qsv pro bridge](Integrations#qsv-pro-bridge). Neither has an LLM/AI surface — they're listed here historically.
 
 ## Quick decision table
@@ -177,6 +179,7 @@ See also: [`/docs/help/describegpt.md`](https://github.com/dathere/qsv/blob/mast
 
 Layer in a Data Dictionary from `describegpt --dictionary --infer-content-type --format JSON` and each column's [Content Type](#content-types--semantic-column-labels-new-in-2010) picks a realistic [fake-rs](https://github.com/cksac/fake-rs) faker — `email`, `phone`, `street_address`, `uuid`, etc. — for non-enumerable columns. `--locale` picks from 14 fake-rs locales (`en`, `fr_fr`, `de_de`, `it_it`, `pt_br`, `pt_pt`, `ja_jp`, `zh_cn`, `zh_tw`, `ar_sa`, `cy_gb`, `fa_ir`, `nl_nl`, `tr_tr`).
 
+> [!IMPORTANT]
 > **Cross-column correlation is not modeled by default.** Columns are generated independently. Use [`describegpt --two-pass`](#--two-pass-cross-field-refinement-new-in-2010) to let the LLM detect related fields (e.g. `city` ↔ `zip_code`) and refine Content Types — `synthesize` will then keep those relationships consistent in the generated rows.
 
 **Example: pure statistical synthesis — no LLM needed**

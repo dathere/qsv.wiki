@@ -3,6 +3,7 @@
 **Tier:** [Advanced](Tier-Legend)
 **Command covered:** `profile`
 
+> [!NOTE]
 > Per-command flag reference lives in [`/docs/help/profile.md`](https://github.com/dathere/qsv/blob/master/docs/help/profile.md). This page is the *workflow* layer — what `profile` produces, which metadata vocabulary to target, and how the pieces compose.
 
 `qsv profile` turns a CSV (local path **or** URL) into a `.metadata.json` document that re-expresses the dataset in a standard metadata vocabulary — [DCAT-US v3](https://resources.data.gov/resources/dcat-us3/), [DCAT-AP v3](https://semiceu.github.io/DCAT-AP/releases/3.0.0/), [Croissant 1.1](https://docs.mlcommons.org/croissant/docs/croissant-spec-1.1.html), or [Geoconnex](https://docs.geoconnex.us/reference/overview) — plus a CKAN-shaped block that [DataPusher+](https://github.com/dathere/datapusher-plus) consumes. It is qsv's [FAIRification](https://www.go-fair.org/fair-principles/fairification-process/) command: point it at data and get publish-ready, harvestable metadata.
@@ -23,6 +24,7 @@ Under the hood it runs the same statistical + frequency analysis DataPusher+ (DP
 
 Skip blocks you don't need: `--no-projection` drops the projection block (keeping dpp/stats/frequency/ckan); `--no-ckan` drops the CKAN block.
 
+> [!NOTE]
 > **Stats are computed in-process.** `profile` does **not** shell out to `qsv schema` — it builds its own stats cache internally (mode = `ProfileSchema`: schema stats + quartiles + mode) so the descriptive-statistics projection always surfaces the full extended-stat set on a fresh run. It does shell out to `qsv frequency`, `qsv count`, and (when a spec declares validators) `qsv validate`.
 
 ## Choosing a profile
@@ -44,6 +46,7 @@ Skip blocks you don't need: `--no-projection` drops the projection block (keepin
 
 `--validate` checks the emitted projection against the active profile's declared validators (see table above). By default violations are appended to `projection_warnings`. Add `--strict` to **fail the command** on JSON Schema violations or non-Info external-validator findings (Required/Recommended severities) instead of just warning.
 
+> [!IMPORTANT]
 > RFC 4180 structural failures from `qsv validate` (emitted when a spec declares `validators`) are *always* appended as warnings, regardless of `--strict`.
 
 External validators (`pyshacl`, `mlcroissant`) are Python tools you must have installed for `--validate` to run them. For **bundled** profiles they always run, because the profile content is vetted at qsv release time. For a profile loaded from an arbitrary YAML **file**, the external validator declared by `validation.external` is *not* spawned unless you pass `--allow-external-validator` — otherwise the run emits a Recommended-severity warning instead, so an untrusted YAML can't silently execute arbitrary commands.

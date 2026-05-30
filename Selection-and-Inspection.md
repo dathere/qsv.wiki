@@ -3,6 +3,7 @@
 **Tier:** [Beginner](Tier-Legend)
 **Commands covered:** `headers`, `count`, `sample`, `slice`, `select`, `search`, `searchset`, `flatten`, `table`, `color`, `lens`, `clipboard`, `sniff`
 
+> [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
 These are the **daily drivers**. Once you've finished [Getting Started](Getting-Started), this is the page to bookmark.

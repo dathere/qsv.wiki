@@ -4,6 +4,7 @@
 
 The **qsv MCP Server** exposes qsv as a [Model Context Protocol](https://modelcontextprotocol.io) server. Any MCP-aware client — **Claude Desktop**, **Claude Code**, **Gemini CLI**, or any future MCP host — can ask qsv to read, profile, transform, and query CSV / Parquet / Excel / JSONL files **on your machine**, without uploading anything.
 
+> [!NOTE]
 > **Canonical install guide:** [`.claude/skills/docs/guides/START_HERE.md`](https://github.com/dathere/qsv/blob/master/.claude/skills/docs/guides/START_HERE.md). This page is a workflow overview.
 
 The MCP server is the **backend** that the [Claude Cowork Plugin](Claude-Cowork-Plugin) and the qsv MCP integration in Claude Code sit on top of. You can use the MCP server **without** the Cowork plugin — that just gives you raw tool access from any MCP client.
@@ -52,6 +53,7 @@ The MCP server exposes the entire qsv command catalog as MCP tools. Key tools (~
 
 The MCP host enumerates these tools and presents them to the LLM for invocation.
 
+> [!NOTE]
 > **Deferred loading:** Most MCP clients only load the **core** tools at startup and fetch additional tools on demand. Set `QSV_MCP_EXPOSE_ALL_TOOLS=true` to expose everything upfront (for clients without deferred-loading support).
 
 ## Security model

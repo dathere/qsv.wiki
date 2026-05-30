@@ -2,6 +2,7 @@
 
 **Tier:** [Advanced](Tier-Legend)
 
+> [!NOTE]
 > Canonical reference: [`docs/ENVIRONMENT_VARIABLES.md`](https://github.com/dathere/qsv/blob/master/docs/ENVIRONMENT_VARIABLES.md). 50+ variables total — this page groups them by purpose and links the canonical reference for definitions.
 
 Run **`qsv --envlist`** to see all active qsv-relevant env vars in your environment.

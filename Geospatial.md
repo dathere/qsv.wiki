@@ -3,6 +3,7 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands covered:** `geocode`, `geoconvert`
 
+> [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
 Two commands, big footprint. `geocode` handles forward geocoding, reverse geocoding, city suggestions, IP geolocation, and country info — all against a **local** Geonames index plus an optional MaxMind GeoLite2 database. No network round-trip per row, **360,000 records / sec** with caching and multithreading. It can *also* geocode **online** via the [OpenCage](https://opencagedata.com) API (the `opencage` / `opencagenow` subcommands) when you need true street-address geocoding that the local city index can't do.

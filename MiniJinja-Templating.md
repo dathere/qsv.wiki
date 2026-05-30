@@ -3,6 +3,7 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands that use it:** `template`, `fetchpost`, `describegpt`, `profile`
 
+> [!NOTE]
 > This page is the cross-cutting *templating* layer. Per-command flags live in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). For the full template language, see the [MiniJinja docs](https://docs.rs/minijinja/latest/minijinja/) and the [Jinja2 template syntax reference](https://jinja.palletsprojects.com/en/stable/templates/).
 
 Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) (currently **v2.20**), a Rust implementation of Jinja2. Wherever you see the ⛩️ symbol in the [Command Reference](Command-Reference), that command renders text from your data with the same template language — so a filter you learn for `template` works the same in a `fetchpost` payload, a `describegpt` prompt, or a `profile` formula.
@@ -56,6 +57,7 @@ Plus one custom **function**:
 |---|---|
 | `register_lookup("name", "resource")` | Load a [lookup table](Lookup-Tables) (local path, HTTP/HTTPS, `dathere://`, or `ckan://`) and bind it to `name` for `\|lookup`. Returns true on success. |
 
+> [!IMPORTANT]
 > **Filter errors are values, not crashes.** When a custom filter can't parse its input (e.g. `format_float` on non-numeric text), it returns the `--customfilter-error` string (default `<FILTER_ERROR>`) instead of aborting the run. Set `--customfilter-error "<empty string>"` to emit nothing on error.
 
 ### Lookup tables in templates

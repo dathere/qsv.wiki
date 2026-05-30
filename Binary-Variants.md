@@ -4,6 +4,7 @@
 
 qsv ships five binary variants. They share most code but differ in feature set, size, and intended use. Pick the right variant for your environment.
 
+> [!TIP]
 > **TL;DR:** Use `qsv` (full) on your workstation. Use `qsvlite` if you're migrating from xsv or want a tiny install. Use `qsvdp` inside a [DataPusher+](https://github.com/dathere/datapusher-plus) CKAN pipeline. Use `qsvmcp` to expose qsv as an [MCP server](MCP-Server). Use `qsvpy*` if you need the Python feature.
 
 ## The matrix
