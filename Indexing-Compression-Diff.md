@@ -14,6 +14,7 @@ These are the **performance primitives**. None of them transform data — they m
 |---|---|---|
 | Make `count`, `sample`, `slice`, `stats`, `frequency`, `split`, `schema` faster | `index` | One-time cost; speeds up 9 commands by 2-9× |
 | Auto-index files over a size threshold | `QSV_AUTOINDEX_SIZE` env var | See [Environment Variables](Environment-Variables) |
+| Get more accurate `sniff` type/date inference on a large file | `index`, then `sniff` | Distributed sample across the whole file, not just the first rows |
 | Compute a cryptographic fingerprint of a file | `blake3` | Cache keys, pipeline gating, integrity checks |
 | Diff two CSVs ludicrously fast | `diff` | 1M × 9 cols in <600 ms with a primary key |
 | Sort a file > RAM | `extsort` | See [Aggregation & Statistics](Aggregation-and-Statistics#extsort) |
@@ -28,8 +29,16 @@ Builds a `<file>.idx` sidecar that lets random-access commands (and multithreade
 - After indexing: `count`, `sample`, `slice` are **instantaneous**
 - `frequency`, `split`, `stats`, `schema` become **multithreaded** with an index (the 🏎️ symbol in the README legend)
 - `luau` gets **random-access mode** with an index (otherwise sequential only)
+- `sniff` draws a **distributed sample** with an index (otherwise it samples only the first `--sample` rows) — see below
 
 The index is automatically used by any command that benefits. If the source file changes, the index goes stale — re-run `qsv index`. If `QSV_AUTOINDEX_SIZE` is set, qsv auto-creates / refreshes the index for files larger than the threshold.
+
+Note that `sniff`'s gain is **inference accuracy**, not raw speed. With an index it
+samples across the whole file — the first & last 5 rows, 5 rows each around the
+25th/50th/75th percentiles, and the rest random up to the `--sample` budget —
+instead of just the first `--sample` rows. This catches column types and dates that
+only appear late in a file (and likewise improves `stats --infer-dates sniff`). It
+falls back to the contiguous first-N sample when the file is not indexed.
 
 **Example: one-time index of the NYC 311 full export**
 
