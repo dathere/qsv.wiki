@@ -7,7 +7,7 @@
 
 When SQL, joins, and `apply` aren't enough, drop into a scripting language. qsv ships **two embedded DSLs** plus a shell-out command and a templating engine:
 
-- **`luau`** — qsv's flagship DSL, a Luau (Lua 0.720) interpreter with BEGIN/MAIN/END blocks, random-access mode, lookup-table helpers, and ~50 qsv-specific helper functions. Available in feature-capable builds.
+- **`luau`** — qsv's flagship DSL, a Luau 0.722 interpreter with BEGIN/MAIN/END blocks, random-access mode, lookup-table helpers, and ~30 qsv-specific helper functions. Available in feature-capable and `qsvdp` builds.
 - **`py`** — Python expressions per row, including f-strings. Requires Python 3.10+ and the `qsvpy311/312/313` binary variant.
 - **`foreach`** — shell out a command per row. The escape hatch when neither DSL fits.
 - **`template`** — MiniJinja render CSV rows into any text shape (HTML, Markdown, SQL, prompts, …).
@@ -25,87 +25,203 @@ For deep-dives: [`docs/INTERPRETERS.md`](https://github.com/dathere/qsv/blob/mas
 
 ## `luau`
 
-qsv's flagship DSL. The Luau interpreter is fast (multiple million row/sec on simple expressions) and has two subcommands:
+qsv's flagship DSL — a [Luau 0.722](https://luau-lang.org) interpreter that runs a script for every (or any) row. It's fast (millions of rows/sec on simple expressions) and ships in `feature_capable` **and** `qsvdp` builds. Two subcommands:
 
-- **`map`** — create new computed columns
-- **`filter`** — keep rows where the expression is truthy
+- **`map`** — add one or more computed columns
+- **`filter`** — keep rows where the script returns a truthy value
 
-Two modes:
+The result of a `map` script becomes the new column's value; a `filter` script's return decides whether the row survives. The END block's return goes to **stderr**, not the output CSV.
 
-- **Sequential mode** — script runs once per row; row state is processed in order.
-- **Random access mode** — with `--remap` or a `LASTROW` reference, qsv builds (or reuses) an index so the script can read any row by index.
+> For the full flag list see [`/docs/help/luau.md`](https://github.com/dathere/qsv/blob/master/docs/help/luau.md); the subsections below are the **workflow** view. The examples use a small `data.csv` with `letter,Amount` columns (mirroring [`tests/test_luau.rs`](https://github.com/dathere/qsv/blob/master/tests/test_luau.rs)).
 
-Three execution blocks (separated by `--begin` / `--end` files or inline directives):
+### Referencing columns & emitting columns
 
-- **BEGIN** — runs once before any row; init aggregator variables and load lookup tables.
-- **MAIN** — runs per-row; the body of `map`/`filter`.
-- **END** — runs once after all rows; emit final aggregates / reports.
+A row's columns are reachable three ways:
 
-### Helper functions
-
-qsv adds ~50 helpers: `qsv_register_lookup`, `qsv_log`, `qsv_writefile`, `qsv_loadcsv`, `qsv_cumulative_avg`, `qsv_lag`, `qsv_format_float`, `qsv_breakeven`, and many more. See the [Luau Helper Functions Examples](Luau-Helper-Functions-Examples) wiki page for the full catalog.
-
-### Example: cumulative running total
+1. **directly by name** — `Amount` (disable with `-g`/`--no-globals` for speed or when a name collides with a Luau global)
+2. **`col` by name** — `col.Amount` or `col["Total Balance"]` (for names with spaces/punctuation)
+3. **`col` by 1-based index** — `col[1]`, `col[2]` (needs `--colindex`, auto-enabled by `--no-headers`)
 
 ```bash
-qsv luau map running_total \
-  "tot = (tot or 0) + tonumber(amount); return tot" \
-  transactions.csv > with_running_total.csv
+# three equivalent ways to add columns a + b
+qsv luau map c "a + b" data.csv
+qsv luau map c "col.a + col['b']" data.csv
+qsv luau map c --colindex "col[1] + col[2]" data.csv
 ```
 
-### Example: classify with branching and a lookup table
+Values arrive as **strings**; Luau coerces them in arithmetic, but use `tonumber()` to be explicit (and to parse for comparisons). Emit **multiple** columns by returning a Luau table:
 
 ```bash
-cat <<'LUA' > classify.lua
-BEGIN {
-  qsv_register_lookup("agencies", "dathere://nyc-agencies.csv")
-}!
-
-local agency = agencies[Agency] or {}
-local borough = Borough
-local cat = "Other"
-if string.find(_['Complaint Type'], "Noise") then
-  cat = "Noise"
-elseif string.find(_['Complaint Type'], "HEATING") then
-  cat = "Heating"
-end
-
-END {
-  qsv_log("info", "Processed " .. _IDX .. " rows")
-}!
-
-return cat
-LUA
-
-qsv luau map category -x -f classify.lua \
-  NYC_311_SR_2010-2020-sample-1M.csv > nyc311_classified.csv
+qsv luau map newcol1,newcol2,newcol3 "{number + 1, number + 2, number + 3}" data.csv
 ```
 
-### Example: random-access "find prior row's value" via LASTROW
+`-g`/`--no-globals` keeps only `col` (faster, avoids shadowing Luau globals); `-r`/`--remap` writes *only* the listed new columns, dropping the originals (see the [`qsv_coalesce`](#helper-functions) example below).
+
+### BEGIN / MAIN / END blocks
+
+A script has three stages: **BEGIN** (once, before any row — init aggregators, load lookups), **MAIN** (per row — the `map`/`filter` body), and **END** (once, after all rows — emit aggregates to stderr). Supply BEGIN/END as separate scripts via `-B`/`--begin` and `-E`/`--end`, or embed them with the `BEGIN { … }!` / `END { … }!` syntax (each block must start at the beginning of a line):
 
 ```bash
-qsv luau map prior_balance \
-  "if _IDX == 1 then return 0 end; return col[_IDX - 1]['balance']" \
-  --remap balance \
-  transactions.csv > with_prior.csv
+# running total per row (MAIN) + grand total & min/max (END → stderr)
+qsv luau map Total \
+  'BEGIN { tot = 0; gtot = 0; amts = {} }!
+   amts[_IDX] = Amount; tot = tot + Amount; gtot = gtot + tot; return tot
+   END { return "Min/Max: " .. math.min(unpack(amts)) .. "/" .. math.max(unpack(amts)) ..
+                " Grand total of " .. _ROWCOUNT .. " rows: " .. gtot }!' \
+  data.csv
+# stdout: the CSV with a Total column (13, 37, 109, 116)
+# stderr: Min/Max: 7/72 Grand total of 4 rows: 275
 ```
 
-### Example: a date-quarter helper script (used in [Recipe: Date Enrichment](Recipe-Date-Enrichment))
+The equivalent with separate flags:
 
-The qsv repo ships ready-to-use Luau scripts in [`docs/cookbook/lua/`](https://github.com/dathere/qsv/tree/master/docs/cookbook/lua) — `getquarter.lua`, `turnaroundtime.lua`, and others.
+```bash
+qsv luau map Total \
+  --begin "tot = 0; gtot = 0; amts = {}" \
+  "amts[_IDX] = Amount; tot = tot + Amount; gtot = gtot + tot; return tot" \
+  --end 'return "Grand total: " .. gtot' \
+  data.csv
+```
+
+### Special variables & random-access mode
+
+| Variable | Access | Meaning |
+|---|---|---|
+| `_IDX` | read | current row number in **sequential mode** (0 during BEGIN) |
+| `_ROWCOUNT` | read | total rows — set in END (sequential), or from the start (random-access) |
+| `_INDEX` | read/**write** | assigning to it jumps to that row → enables **random-access mode** |
+| `_LASTROW` | read | last row number; referencing it also triggers random-access mode |
+
+In **sequential mode** the MAIN script runs once per row in order. Touching `_INDEX` or `_LASTROW` switches to **random-access mode**: MAIN re-runs for whatever row `_INDEX` points at, looping until `_INDEX` goes out of range (`<= 0` or `> _LASTROW`). This needs a CSV index — create one with `qsv index data.csv` beforehand, or call `qsv_autoindex()` in BEGIN.
+
+```bash
+# walk the file backwards, accumulating a reverse running total
+qsv index data.csv
+qsv luau map rev_total \
+  'BEGIN { _INDEX = _LASTROW; tot = 0 }!
+   tot = tot + Amount;
+   _INDEX = _INDEX - 1;
+   return tot' \
+  data.csv
+```
+
+### filter
+
+`filter` keeps a row when its script is truthy. A `nil`, `false`, or numeric `0`/`0.0` result drops the row; any other value (including negative numbers and non-empty strings) keeps it. So a bare `tonumber(...)` doubles as a "is non-zero number" filter:
+
+```bash
+qsv luau filter "tonumber(Amount) > 25" data.csv
+qsv luau filter "tonumber(a) >= tonumber(b)" data.csv
+# keeps rows whose `number` parses to a non-zero value (drops 0, 0.0, blanks)
+qsv luau filter "tonumber(number)" data.csv
+```
+
+### Loading scripts from files
+
+Typing long scripts inline gets old fast. Any script argument (MAIN, `--begin`, `--end`) is loaded from disk when it **starts with `file:`** or **ends in `.lua`/`.luau`**:
+
+```bash
+qsv luau map Type -B init.lua file:debitcredit.script -E end.luau data.csv
+```
+
+The qsv repo ships ready-to-use scripts in [`docs/cookbook/lua/`](https://github.com/dathere/qsv/tree/master/docs/cookbook/lua) (`getquarter.lua`, `turnaroundtime.lua`, …):
 
 ```bash
 curl -LO https://raw.githubusercontent.com/dathere/qsv/master/docs/cookbook/lua/getquarter.lua
-qsv luau map Quarter -x -f getquarter.lua NYC_311_SR_2010-2020-sample-1M.csv > with_quarter.csv
+qsv luau map Quarter getquarter.lua NYC_311_SR_2010-2020-sample-1M.csv > with_quarter.csv
 ```
 
-### Example: filter — only keep rows with positive amounts and a US country
+### Helper functions
+
+Beyond Luau's [minimal stdlib](https://luau-lang.org/library), qsv preloads ~30 `qsv_*` helpers. Highlights by category:
+
+- **Window / cumulative:** `qsv_cumsum`, `qsv_cumprod`, `qsv_cummax`, `qsv_cummin`, `qsv_cumany`, `qsv_cumall`, `qsv_lag`, `qsv_diff`, `qsv_accumulate` (custom reducer)
+- **Lookups & loading:** `qsv_register_lookup` (CSV on disk / URL / `dathere://` / `ckan://`), `qsv_loadcsv`, `qsv_loadjson`
+- **Control flow:** `qsv_break`, `qsv_skip`, `qsv_insertrecord`, `qsv_autoindex`, `qsv_coalesce`
+- **I/O & shell:** `qsv_writefile`, `qsv_writejson`, `qsv_cmd` (run a qsv command), `qsv_shellcmd`, `qsv_log`, `qsv_getenv` / `qsv_setenv`
+
+The cumulative/window helpers track state across rows for you — no manual accumulator needed:
 
 ```bash
-qsv luau filter "tonumber(amount) > 0 and Country == 'US'" data.csv > positive_us.csv
+# single running total
+qsv luau map running_total "qsv_cumsum(amount)" data.csv
+
+# several at once — each keyed by a name so their state stays separate
+qsv luau map revenue_total,expenses_total,profit_total \
+  '{ qsv_cumsum(revenue, "revenue"),
+     qsv_cumsum(expenses, "expenses"),
+     qsv_cumsum(tonumber(revenue) - tonumber(expenses), "profit") }' \
+  finances.csv
+
+# lag by 1 and 2 rows (default value "0" for the first rows)
+qsv luau map lag1,lag2 '{ qsv_lag(value, 1, "0"), qsv_lag(value, 2, "0") }' data.csv
 ```
 
-See also: [`/docs/help/luau.md`](https://github.com/dathere/qsv/blob/master/docs/help/luau.md), [`docs/INTERPRETERS.md`](https://github.com/dathere/qsv/blob/master/docs/INTERPRETERS.md), [Luau Development](Luau-Development), [Luau Helper Functions Examples](Luau-Helper-Functions-Examples), [qsv-lookup-tables](https://github.com/dathere/qsv-lookup-tables), [qsv-recipes](https://github.com/dathere/qsv-recipes), [Lookup Tables](Lookup-Tables).
+**Lookup tables** turn a key column into enriched fields. Register once in BEGIN, then index by key in MAIN:
+
+```bash
+qsv luau map state_capital \
+  'BEGIN { qsv_register_lookup("us_states", "dathere://us-states-example.csv") }!
+   return us_states[State] and us_states[State].Capital or "n/a"' \
+  data.csv
+```
+
+`qsv_loadcsv(table, file, keycol)` is a lighter local-file variant, and `qsv_loadjson(table, file)` loads a JSON object/array into a Luau table:
+
+```bash
+qsv luau map description \
+  'BEGIN { qsv_loadcsv("lookup", "descriptions.csv", "letter") }!
+   return lookup[letter].description' \
+  data.csv
+```
+
+**Control flow:** `qsv_break("msg")` stops processing early (the message goes to stderr); `qsv_skip()` drops the current row from `map` output without halting:
+
+```bash
+# stop the run as soon as an Amount exceeds 25
+qsv luau map Total \
+  'if tonumber(Amount) > 25 then qsv_break("over budget") end
+   tot = (tot or 0) + Amount; return tot' \
+  data.csv
+```
+
+`qsv_coalesce` returns its first non-empty argument — handy with `--remap` to merge fallback columns into one:
+
+```bash
+# overwrite name with name_right when present, keeping only id,name
+qsv luau map id,name --remap '{ id, qsv_coalesce(name_right, name) }' data.csv
+```
+
+### Pattern-matching gotcha
+
+Luau's `string.find` / `string.match` / `string.gsub` use **Lua patterns**, where `( ) . % + - * ? [ ] ^ $` are special. To match them literally, either escape with `%` or pass `true` as the 4th arg to `string.find` for plain-text mode:
+
+```bash
+# escape the parentheses...
+qsv luau map newpoints \
+  "if string.find(Name, 'Jane %(Smith%)') then return 10 else return Points end" data.csv
+
+# ...or use plain-text mode (4th param = true)
+qsv luau map newpoints \
+  "if string.find(Name, 'Jane (Smith)', 1, true) then return 10 else return Points end" data.csv
+```
+
+### Dates & external libraries
+
+qsv bundles [LuaDate v2.2.1](https://tieske.github.io/date/) (load with `require "./date"`); other modules load via Luau's `require`:
+
+```bash
+qsv luau map days_added \
+  'local date = require "./date"
+   return tostring(date(date_col):adddays(tonumber(number)):fmt("${iso}"))' \
+  data.csv
+```
+
+### Debugging tips
+
+Use `qsv_log("debug", ...)` and set `QSV_LOG_LEVEL=debug` to trace a script (see [`docs/Logging.md`](https://github.com/dathere/qsv/blob/master/docs/Logging.md)). At `debug` level qsv skips bytecode precompilation so errors carry line numbers — but note qsv **strips comments** before executing, so match line numbers against the comment-stripped script in the log. A bad row yields `<ERROR>` (map) or is kept (filter); `--max-errors` (default 10, `0` to disable) bounds how many before aborting.
+
+See also: [`/docs/help/luau.md`](https://github.com/dathere/qsv/blob/master/docs/help/luau.md), [`docs/INTERPRETERS.md`](https://github.com/dathere/qsv/blob/master/docs/INTERPRETERS.md), [`tests/test_luau.rs`](https://github.com/dathere/qsv/blob/master/tests/test_luau.rs) — runnable examples, [Luau Development](Luau-Development), [Luau Helper Functions Examples](Luau-Helper-Functions-Examples), [qsv-lookup-tables](https://github.com/dathere/qsv-lookup-tables), [qsv-recipes](https://github.com/dathere/qsv-recipes), [Lookup Tables](Lookup-Tables).
 
 ## `py`
 
