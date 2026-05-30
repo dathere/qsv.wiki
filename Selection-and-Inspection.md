@@ -425,7 +425,7 @@ Sniff the delimiter, header row, preamble lines, quote character, encoding, aver
 
 `sniff` is fast and dialect-tolerant: unlike `schema` and `stats` (which scan the whole file and need well-formed CSV), it samples and copes with remote files, unusual delimiters and quoting. The trade-off is that its inferences are *probabilistic* — for a guaranteed schema, reach for `schema` or `stats`. If sniff guesses a dialect wrong, pin it with `--delimiter` and/or `--quote`.
 
-With the `magika` feature, it identifies 200+ file types via Google's AI-based content detection.
+With the `magika` feature, it identifies 200+ file types via [Google's AI-based content detection](https://securityresearch.google/magika/introduction/overview).
 
 **Choosing how much to sample (`--sample`, default `1000`)**
 
