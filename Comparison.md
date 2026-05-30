@@ -23,7 +23,7 @@ A short, honest comparison of qsv against neighboring tools. The deep numbers li
 | External-* commands | No | `extsort`, `extdedup` |
 | Apache DataSketches | No | `--cardinality-method approx`, `--quantile-method approx`, `frequency --sketch-method frequent_items` |
 | `stats` output columns | 12 (default), 14 (`--everything`) | 37 (default), 47 (`--everything`) — see [legacy wiki page](xsv-0.13.0-%60stats%60-compared-with-qsv-1.0.0-%60stats%60) |
-| Active development | Minimal | Active |
+| Active development | Archived | Active |
 
 **Migration path:** install `qsvlite` — it's the xsv-compatible subset, with the same flags and command set. Or install full `qsv` for everything.
 
