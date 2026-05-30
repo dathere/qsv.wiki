@@ -421,9 +421,24 @@ See also: [`/docs/help/clipboard.md`](https://github.com/dathere/qsv/blob/master
 
 ## `sniff`
 
-Sniff the delimiter, header row, preamble lines, quote character, encoding, average record length, row count, and per-column data types — by reading just the first 1,000 rows by default. Works on **local files and remote URLs**.
+Sniff the delimiter, header row, preamble lines, quote character, encoding, average record length, row count, and per-column data types — by sampling the first 1,000 rows by default. Works on **local files and remote URLs**.
+
+`sniff` is fast and dialect-tolerant: unlike `schema` and `stats` (which scan the whole file and need well-formed CSV), it samples and copes with remote files, unusual delimiters and quoting. The trade-off is that its inferences are *probabilistic* — for a guaranteed schema, reach for `schema` or `stats`. If sniff guesses a dialect wrong, pin it with `--delimiter` and/or `--quote`.
 
 With the `magika` feature, it identifies 200+ file types via Google's AI-based content detection.
+
+**Choosing how much to sample (`--sample`, default `1000`)**
+
+- `1000` (default) — inspect that many rows
+- `0` — inspect the **entire** file
+- a fraction `0 < n < 1` — inspect that percentage of the file (e.g. `0.20` = 20%)
+- for a **URL**, it is how many lines to pull without downloading the whole file
+
+**Indexed local files draw a whole-file distributed sample**
+
+When sniffing a local file that has a CSV index (`qsv index data.csv`, or auto-created via `QSV_AUTOINDEX_SIZE`), sniff stops reading only the first N rows. Within the `--sample` budget it samples across the whole file: the first & last 5 rows, 5 rows each around the 25th/50th/75th percentiles, and the rest random. This catches column types and dates that only appear late in a file (e.g. a code column that is all-numeric for the first 1,000 rows but alphanumeric near the end). It is automatic whenever a fresh `.idx` exists — no extra flag — and falls back to the first-N sample when the file is not indexed. Delimiter, header and preamble detection still come from the contiguous head of the file, so they are unaffected.
+
+The same distributed sample sharpens `stats` date inference: `stats --infer-dates` uses its default `--dates-whitelist sniff` to choose which columns to treat as `Date`/`DateTime`, so on an indexed file those columns are picked from the whole-file sample too. See [Performance Tuning → indexing](Performance-Tuning#when-to-index-and-what-gets-faster).
 
 **Example: probe a remote CSV without downloading it**
 
@@ -431,7 +446,14 @@ With the `magika` feature, it identifies 200+ file types via Google's AI-based c
 qsv sniff https://opendata.cityofnewyork.us/data.csv
 ```
 
-Output reports delimiter, quote, header presence, content length, estimated row count, and a per-field type/name list.
+Output reports delimiter, quote, header presence, content length, estimated row count, and a per-field type/name list. Add `--json` / `--pretty-json` for machine-readable output, or `--stats-types` to report the same type names as `stats` (e.g. `Integer`/`String`).
+
+**Example: more accurate inference on a large local file via an index**
+
+```bash
+qsv index data.csv          # one-time; writes data.csv.idx
+qsv sniff --json data.csv   # samples first/last + quartile windows + random
+```
 
 **Example: detect MIME type only (no schema inference) — useful for CKAN harvesting**
 
@@ -448,7 +470,7 @@ qsv select url resource_urls.csv \
   | xargs -I {} qsv sniff --no-infer --json {}
 ```
 
-See also: [`/docs/help/sniff.md`](https://github.com/dathere/qsv/blob/master/docs/help/sniff.md), [Validation & Schema](Validation-and-Schema), [`schema`](Validation-and-Schema#schema) for a complete (non-sampled) schema inference, [`stats`](Aggregation-and-Statistics#stats) for guaranteed type inference.
+See also: [`/docs/help/sniff.md`](https://github.com/dathere/qsv/blob/master/docs/help/sniff.md), [Validation & Schema](Validation-and-Schema), [`schema`](Validation-and-Schema#schema) for a complete (non-sampled) schema inference, [`stats`](Aggregation-and-Statistics#stats) for guaranteed type inference, [Indexing, Compression & Diff → index](Indexing-Compression-Diff#index), [Performance Tuning](Performance-Tuning).
 
 ## See also
 
