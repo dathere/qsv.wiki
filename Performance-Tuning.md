@@ -11,7 +11,7 @@ This page is a **workflow guide** to performance — when to reach for which kno
 
 If you have five minutes to make qsv faster on your workload, in order:
 
-1. **Index your file.** `qsv index data.csv` — one-time cost (~14s on 15 GB). Speeds up 9 commands.
+1. **Index your file.** `qsv index data.csv` — one-time cost (~14s on 15 GB). Speeds up 9 commands (and improves `sniff`'s inference).
 2. **Pre-populate the stats cache.** `qsv stats --stats-jsonl data.csv` — makes `frequency`, `schema`, `validate`, `pragmastat`, `pivotp`, `describegpt`, `sqlp`, and `scoresql` smarter.
 3. **Set `QSV_AUTOINDEX_SIZE`.** Auto-creates the index for any file above the threshold; auto-refreshes stale ones.
 4. **For Polars commands, generate a Polars schema.** `qsv schema --polars data.csv` — written to `data.pschema.json`, picked up automatically by `sqlp` / `joinp` / `pivotp`.
@@ -34,6 +34,14 @@ qsv builds a `<file>.idx` sidecar that lets commands skip parsing rows they don'
 | `schema` | single-threaded | **multithreaded** |
 | `luau` | sequential mode only | unlocks **random-access mode** + `LASTROW` |
 | `search` | sequential | **parallel** (per-chunk) |
+| `sniff` | samples the first N rows | **distributed sample** — better type/date inference |
+
+The `sniff` win is about *accuracy*, not just speed: instead of inferring the
+schema from only the first `--sample` rows, an indexed file is sampled across its
+whole length — the first & last 5 rows, 5 rows each around the 25th/50th/75th
+percentiles, and the rest random — so column types and dates that only appear late
+in the file are detected. This also benefits `stats --infer-dates sniff`. Falls
+back to the contiguous first-N sample when the file is not indexed.
 
 Index size is typically ~1-2% of the source file. A 15 GB CSV indexes in ~14 seconds and the index is ~27 MB.
 
