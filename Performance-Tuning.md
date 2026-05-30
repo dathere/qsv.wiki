@@ -40,8 +40,16 @@ The `sniff` win is about *accuracy*, not just speed: instead of inferring the
 schema from only the first `--sample` rows, an indexed file is sampled across its
 whole length — the first & last 5 rows, 5 rows each around the 25th/50th/75th
 percentiles, and the rest random — so column types and dates that only appear late
-in the file are detected. This also benefits `stats --infer-dates sniff`. Falls
-back to the contiguous first-N sample when the file is not indexed.
+in the file are detected. Falls back to the contiguous first-N sample when the file
+is not indexed.
+
+This also sharpens **`stats` date type inference.** `stats --infer-dates` uses its
+default `--dates-whitelist sniff`, which runs `sniff` to decide which columns to
+treat as `Date`/`DateTime` before computing their summary stats. On an indexed file
+that `sniff` step uses the distributed sample, so date columns whose date values
+only appear late in the file are correctly typed (and get date-aware Min/Max) —
+whereas the first-N sample would miss them and leave the column inferred as text or
+a number.
 
 Index size is typically ~1-2% of the source file. A 15 GB CSV indexes in ~14 seconds and the index is ~27 MB.
 
