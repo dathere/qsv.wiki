@@ -177,7 +177,7 @@ Performance primitives.
 
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
-| [describegpt](AI-and-Documentation#describegpt) | 📇🗃️🤖🌐🪄📚⛩️ | Neuro-symbolic data dictionary + SQL RAG via any OpenAI-compatible LLM; Markdown/JSON/TOON/JSONSchema output | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md) |
+| [describegpt](AI-and-Documentation#describegpt) | 📇🗃️🤖🌐🪄📚⛩️ | Neuro-symbolic data dictionary + SQL RAG via any OpenAI-compatible LLM; Markdown/JSON/TOON/JSONSchema/SemanticMd output | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md) |
 | [synthesize](AI-and-Documentation#synthesize) | ✨📇🤖🪄 | Generate a statistically-faithful synthetic CSV from a source CSV (20.1.0+) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/synthesize.md) |
 
 ## Integrations & Bridges — [category page](Integrations)

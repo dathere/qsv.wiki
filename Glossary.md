@@ -121,6 +121,10 @@ The default sampling method in `qsv sample` when there's no index. Visits each r
 
 The [CSV format spec](https://datatracker.ietf.org/doc/html/rfc4180): comma delimiter, double-quote field quoting, CRLF line endings. `qsv validate <file>` (no schema) checks RFC 4180 conformance plus UTF-8 encoding.
 
+### Semantic Markdown
+
+Human-readable markdown enriched with light, agent-parseable conventions that a companion converter turns into structured JSON ([semanticmd.org](https://semanticmd.org/)). Available as the `semanticmd` output format in `qsv describegpt` (20.2.0+), which emits the Data Dictionary this way. See [AI & Documentation → Semantic Markdown output](AI-and-Documentation#semantic-markdown-output---format-semanticmd-new-in-2020).
+
 ### Sortiness
 
 A metric in `qsv stats` measuring how close a column is to being sorted, on a scale from -1 (perfectly reverse-sorted) to +1 (perfectly sorted), with 0 being completely random. Useful for picking whether to use `dedup` vs `dedup --sorted` (the latter is constant-memory streaming).

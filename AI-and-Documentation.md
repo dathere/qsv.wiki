@@ -10,7 +10,7 @@ The flagship here is **`describegpt`** — a neuro-symbolic data dictionary gene
 
 Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0), `describegpt` can also tag each column with a **semantic Content Type** from a curated 47-token vocabulary (`email`, `phone`, `street_address`, `job_title`, `credit_card`, `ipv6_address`, …). Those tags then drive the new **[`synthesize`](#synthesize)** command, which generates a statistically-faithful *fake* CSV that mirrors the source's distributions and null rates while substituting realistic fakes for sensitive columns.
 
-For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/Describegpt.md) and the [output gallery](https://github.com/dathere/qsv/tree/master/docs/describegpt) (Markdown, JSON, TOON, Spanish, Mandarin, and SQL-RAG examples).
+For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/Describegpt.md) and the [output gallery](https://github.com/dathere/qsv/tree/master/docs/describegpt) (Markdown, JSON, TOON, Semantic Markdown, Spanish, Mandarin, and SQL-RAG examples).
 
 > [!NOTE]
 > **Looking for `color` or `pro`?** `color` moved to [Selection & Inspection → color](Selection-and-Inspection#color) (it's the colorized cousin of `table`). `pro` moved to [Integrations → qsv pro bridge](Integrations#qsv-pro-bridge). Neither has an LLM/AI surface — they're listed here historically.
@@ -24,6 +24,7 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | Sharpen labels with cross-field awareness | `describegpt --all --two-pass` | Second LLM pass relates fields (e.g. `street_no + street_name + city + zip` → mailing address) (20.1.0+) |
 | Generate description + tags + dictionary | `describegpt --all` | The full "FAIRify" mode |
 | Emit the data dictionary as a JSON Schema | `describegpt --dictionary --format jsonschema` | Draft 2020-12; qsv/LLM extras under `x-qsv` |
+| Emit the data dictionary as Semantic Markdown | `describegpt --dictionary --format semanticmd` | Agent-parseable markdown ([semanticmd.org](https://semanticmd.org/)) a converter turns into JSON (20.2.0+) |
 | Ask a natural-language question about a CSV | `describegpt --prompt "..."` | SQL-RAG sub-mode kicks in when needed |
 | Customize the Markdown layout | `describegpt --markdown-template my.toml` | MiniJinja TOML templates per inference kind (20.1.0+) |
 | Get multilingual descriptions (Spanish, Mandarin, …) | `describegpt --lang ...` | LLM-driven; quality varies by model |
@@ -102,7 +103,7 @@ qsv describegpt NYC_311.csv \
 
 ### Output formats
 
-`describegpt` emits **Markdown** (default), **JSON**, **TOON** ([Toon Format](https://toonformat.dev/) — a compact JSON encoding designed for LLM prompts), and **JSONSchema** (see below). See [`docs/describegpt/`](https://github.com/dathere/qsv/tree/master/docs/describegpt) for examples of each.
+`describegpt` emits **Markdown** (default), **JSON**, **TOON** ([Toon Format](https://toonformat.dev/) — a compact JSON encoding designed for LLM prompts), **JSONSchema**, and **SemanticMd** (both dictionary-centric — see below). See [`docs/describegpt/`](https://github.com/dathere/qsv/tree/master/docs/describegpt) for examples of each.
 
 ### JSON Schema output (`--format jsonschema`)
 
@@ -124,6 +125,24 @@ The `jsonschema` format **requires the dictionary phase** (`--dictionary` or `--
 - **`--strict-dates`** — emit `format: date` / `date-time` for Date/DateTime columns. Off by default because qsv's date inference is permissive (it accepts strings like `June 27, 1968`) while JSON Schema's date formats require RFC 3339 — set it only when your columns are guaranteed RFC 3339. Mirrors the same flag on the [`schema`](Validation-and-Schema#schema) command.
 
 This pairs naturally with [`validate`](Validation-and-Schema#validate) — see [Recipe: JSON Schema Validation](Recipe-JSON-Schema-Validate) for the validation side.
+
+### Semantic Markdown output (`--format semanticmd`, new in 20.2.0)
+
+`describegpt --format semanticmd` emits the Data Dictionary as a [Semantic Markdown](https://semanticmd.org/) document — human-readable markdown with a few lightweight, agent-parseable conventions that a companion converter turns into structured JSON. It's the middle ground between freeform English and a formal schema: a person reads it as a normal markdown report, while an agent gets concrete structural cues.
+
+The document is organized into sections:
+
+- **`# Dataset`** — the `--description` result (when run) plus a `Resource / Schema / Title` table.
+- **`# Schema`** — a `Column / Type / Label` table (codes wrapped in backticks, `required` prefix for non-null columns) and a heuristically-inferred **Primary key** (only when exactly one column is structurally unique — `cardinality == rowcount`, no nulls).
+- **`## Column`** subsections — the LLM Description, plus `### Validation` (numeric minimums) and `### Choices` (low-cardinality enumerations) where applicable.
+- **`# Resource`** — a `## Statistics` table and per-column `### Frequency` tables carrying **Choice, Frequency, Percentage, and Rank** (sourced from qsv's own `frequency` computation; aggregation buckets like `Other…` / `(NULL)…` render with a blank rank).
+
+```bash
+# emit a Semantic Markdown data dictionary, enriched with LLM labels, description & tags
+qsv describegpt customers.csv --all --format semanticmd -o customers-dictionary.md
+```
+
+Like `jsonschema`, the `semanticmd` format **requires the dictionary phase** (`--dictionary` or `--all`) and does not support the `--prompt` chat mode. When the other inference phases run, the `--description` result becomes the `# Dataset` description and `--tags` are embedded in the YAML frontmatter. Rendering goes through a user-overridable MiniJinja template (`semanticmd_md_body_template`, see [`--markdown-template`](#--markdown-template-for-customizable-markdown-output-new-in-2010) below). See [`nyc311-describegpt-semanticmd.md`](https://github.com/dathere/qsv/blob/master/docs/describegpt/nyc311-describegpt-semanticmd.md) for a full example.
 
 ### Configurable prompts
 
@@ -154,7 +173,7 @@ qsv describegpt customers.csv --all --two-pass --infer-content-type \
 
 ### `--markdown-template` for customizable Markdown output (new in 20.1.0)
 
-Override the Markdown layout that `describegpt` emits with a TOML file of MiniJinja templates. Five optional template fields — `dictionary_md_template`, `description_md_template`, `tags_md_template`, `custom_prompt_md_template`, and the per-field `dictionary_md_body_template` that fills the dictionary wrapper's `{{ llm_response }}`. Any omitted field falls back to the embedded default, so a minimal TOML can override just the one template you want to change. Custom Jinja filters (`pipe_escape`, `br_replace`, `human_count`, `dict_cell`, `humanize_examples`) are pre-registered and documented inline in [`resources/describegpt_md_defaults.toml`](https://github.com/dathere/qsv/blob/master/resources/describegpt_md_defaults.toml).
+Override the Markdown layout that `describegpt` emits with a TOML file of MiniJinja templates. Six optional template fields — `dictionary_md_template`, `description_md_template`, `tags_md_template`, `custom_prompt_md_template`, the per-field `dictionary_md_body_template` that fills the dictionary wrapper's `{{ llm_response }}`, and `semanticmd_md_body_template` (the whole `--format semanticmd` document, added in 20.2.0). Any omitted field falls back to the embedded default, so a minimal TOML can override just the one template you want to change. Custom Jinja filters (`pipe_escape`, `br_replace`, `human_count`, `dict_cell`, `humanize_examples`) are pre-registered and documented inline in [`resources/describegpt_md_defaults.toml`](https://github.com/dathere/qsv/blob/master/resources/describegpt_md_defaults.toml).
 
 ```bash
 qsv describegpt customers.csv --all --markdown-template team-style.toml > customers-dictionary.md
