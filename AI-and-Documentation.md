@@ -132,14 +132,24 @@ This pairs naturally with [`validate`](Validation-and-Schema#validate) — see [
 
 The document is organized into sections:
 
-- **`# Dataset`** — the `--description` result (when run) plus a `Resource / Schema / Title` table.
-- **`# Schema`** — a `Column / Type / Label` table (codes wrapped in backticks, `required` prefix for non-null columns) and a heuristically-inferred **Primary key** (only when exactly one column is structurally unique — `cardinality == rowcount`, no nulls).
-- **`## Column`** subsections — the LLM Description, plus `### Validation` (numeric minimums) and `### Choices` (low-cardinality enumerations) where applicable.
-- **`# Resource`** — a `## Statistics` table and per-column `### Frequency` tables carrying **Choice, Frequency, Percentage, and Rank** (sourced from qsv's own `frequency` computation; aggregation buckets like `Other…` / `(NULL)…` render with a blank rank).
+- **YAML frontmatter** — dataset `id` / `title` / `row_count` / `grain`, an optional `temporal_coverage` and `spatial` envelope, a sorted **concept index**, and `--tags` (when run). String scalars are quoted when needed so YAML consumers don't re-type them — a `2020-12-23` value stays a string, a `source` URL stays text.
+- **`# Dataset`** — the `--description` result (when run), a `## Grain` statement ("one row = …"), and a `Resource / Schema / Title` table.
+- **`# Schema`** — a `Column / Type / Role / Concept / Join? / Null / Label` table (codes wrapped in backticks, `required` prefix for non-null columns) and a heuristically-inferred **Primary key** (only when exactly one column is structurally unique — `cardinality == rowcount`, no nulls).
+- **`## Column`** subsections — the LLM Description plus bold-key bullets for **Concept**, **Role**, **Join**, and **Quality**; a `### Validation` block (numeric ranges or text length ranges), `### Choices` (low-cardinality enumerations), and a rich `### Statistics` block (mean, median, quartiles, skewness, inner fences, sparsity).
+- **`# Example Queries`** — ready-to-run **DuckDB SQL + pandas** snippets seeded from the dimensions (group-by counts) and linkable concepts (cross-dataset joins).
+- **`# Resource`** — a `## Statistics` table (`Column / Min / Max / Cardinality / Null Count`) and per-column `### Frequency` tables carrying **Choice, Frequency, Percentage, and Rank** (sourced from qsv's own `frequency` computation; aggregation buckets like `Other…` / `(NULL)…` render with a blank rank).
+
+What makes it **agent- & catalog-ready**: every column carries a catalog-wide **Concept ID** (e.g. `geo.zip_code`, `id.surrogate_key`) for cross-dataset join discovery, an analytical **Role** (`dimension` / `measure` / `identifier` / `timestamp`), join keys with a `1:1` / `N:1` **cardinality** class, and **data-quality flags** (`PII`, `PII-location`, `sparse`, `placeholder-dates`). Because Concept, Role, and grain need semantic context, `semanticmd` **implies `--infer-content-type`**.
+
+Three optional flags populate the frontmatter (SemanticMd-only; omitted when unset, ignored by other formats): **`--ds-source`** (source / provenance), **`--ds-updated`** (last-updated date), and **`--ds-license`** (license).
 
 ```bash
 # emit a Semantic Markdown data dictionary, enriched with LLM labels, description & tags
-qsv describegpt customers.csv --all --format semanticmd -o customers-dictionary.md
+qsv describegpt customers.csv --all --format semanticmd \
+  --ds-source "https://data.example.gov/catalog/customers" \
+  --ds-updated 2026-01-15 \
+  --ds-license "CC-BY-4.0" \
+  -o customers-dictionary.md
 ```
 
 Like `jsonschema`, the `semanticmd` format **requires the dictionary phase** (`--dictionary` or `--all`) and does not support the `--prompt` chat mode. When the other inference phases run, the `--description` result becomes the `# Dataset` description and `--tags` are embedded in the YAML frontmatter. Rendering goes through a user-overridable MiniJinja template (`semanticmd_md_body_template`, see [`--markdown-template`](#--markdown-template-for-customizable-markdown-output-new-in-2010) below). See [`nyc311-describegpt-semanticmd.md`](https://github.com/dathere/qsv/blob/master/docs/describegpt/nyc311-describegpt-semanticmd.md) for a full example.
