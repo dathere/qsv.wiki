@@ -259,6 +259,30 @@ After `extsort`, follow up with [`dedup --sorted`](#dedup) for streaming dedup, 
 
 See also: [`/docs/help/extsort.md`](https://github.com/dathere/qsv/blob/master/docs/help/extsort.md), [`sort`](Transform-and-Reshape#sort), [`dedup --sorted`](#dedup), [Recipe: Larger-than-RAM CSV](Recipe-Larger-than-RAM).
 
+## Whitespace markers
+
+Both `stats` and `frequency` accept `--vis-whitespace`, which replaces whitespace characters in the output (e.g. `min`/`max`/`mode`/`antimode` and frequency values) with visible markers, so leading, trailing, and embedded whitespace is easy to spot. Spaces are only marked when a value is **entirely** spaces — a value of three spaces becomes `《_》《_》《_》`, while embedded single spaces in mixed text are left as-is.
+
+| Character | Unicode | Marker |
+|---|---|---|
+| space (only when the whole value is spaces) | `U+0020` | `《_》` |
+| tab | `U+0009` | `《→》` |
+| newline | `U+000A` | `《¶》` |
+| carriage return | `U+000D` | `《⏎》` |
+| vertical tab | `U+000B` | `《⋮》` |
+| form feed | `U+000C` | `《␌》` |
+| next line | `U+0085` | `《␤》` |
+| left-to-right mark | `U+200E` | `《␎》` |
+| right-to-left mark | `U+200F` | `《␏》` |
+| line separator | `U+2028` | `《␊》` |
+| paragraph separator | `U+2029` | `《␍》` |
+| non-breaking space | `U+00A0` | `《⍽》` |
+| em space | `U+2003` | `《emsp》` |
+| figure space | `U+2007` | `《figsp》` |
+| zero-width space | `U+200B` | `《zwsp》` |
+
+The first three follow Rust's [whitespace reference](https://doc.rust-lang.org/reference/whitespace.html); the rest cover other common invisible characters. The canonical mapping is `WHITESPACE_MARKERS` in [`src/util.rs`](https://github.com/dathere/qsv/blob/master/src/util.rs).
+
 ## See also
 
 - [Command Reference (index)](Command-Reference)
