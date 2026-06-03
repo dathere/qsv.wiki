@@ -23,7 +23,7 @@ curl -LO https://raw.githubusercontent.com/wiki/dathere/qsv/files/nyc311samp.csv
 
 ## Solution
 
-### 1. Base stats — 47 metrics, 0.7 seconds
+### 1. Base stats — 48 metrics, 0.7 seconds
 
 ```bash
 qsv stats --everything --infer-dates --infer-boolean --stats-jsonl \

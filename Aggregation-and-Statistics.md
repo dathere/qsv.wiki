@@ -6,13 +6,13 @@
 > [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
-These commands turn raw rows into numbers. The headline feature is **`stats`** — 47 metrics in under a second on 2.7M rows. The runner-up is **`frequency`** — multithreaded with an index, Apache DataSketches-backed `frequent_items` mode for huge cardinalities.
+These commands turn raw rows into numbers. The headline feature is **`stats`** — 48 metrics in under a second on 2.7M rows. The runner-up is **`frequency`** — multithreaded with an index, Apache DataSketches-backed `frequent_items` mode for huge cardinalities.
 
 ## Quick decision table
 
 | If you want to… | Use | Notes |
 |---|---|---|
-| Compute mean/median/stddev/etc. with guaranteed type inference | `stats` | 47 metrics; sub-second on millions of rows |
+| Compute mean/median/stddev/etc. with guaranteed type inference | `stats` | 48 metrics; sub-second on millions of rows |
 | Add bivariate, robust, and outlier stats to an existing stats CSV | `moarstats` | 25+ additional measures |
 | See the top-N values per column (and how often each occurs) | `frequency` | Apache DataSketches mode for huge cardinalities |
 | Robust median-of-pairwise stats (Hodges-Lehmann, Shamos) | `pragmastat` | Date/datetime aware via stats cache |
@@ -22,7 +22,7 @@ These commands turn raw rows into numbers. The headline feature is **`stats`** �
 
 ## `stats`
 
-The headline command. Computes 47+ summary statistics with **guaranteed** data type inference (Null / String / Float / Integer / Date / DateTime / Boolean). Streaming by default; loads into memory for non-streaming stats like median / quartiles / cardinality. Multithreaded with an index.
+The headline command. Computes up to 48 summary statistics with **guaranteed** data type inference (Null / String / Float / Integer / Date / DateTime / Boolean). Streaming by default; loads into memory for non-streaming stats like median / quartiles / cardinality. Multithreaded with an index.
 
 A successful run writes a `<filename>.stats.csv` cache file that many other commands reuse (`frequency`, `schema`, `pragmastat`, `pivotp`, `sqlp scoresql`, etc.) — see [Stats Cache & Caching](Stats-Cache-and-Caching).
 
@@ -33,7 +33,13 @@ qsv stats --everything --infer-dates --infer-boolean \
   NYC_311_SR_2010-2020-sample-1M.csv > nyc311-stats.csv
 ```
 
-The 47-metric default plus `--everything` adds cardinality, modes/antimodes, median, MAD, quartiles, IQR, fences, skewness, and percentiles. `--infer-dates` recognizes 19 date formats; `--infer-boolean` detects 2-valued patterns like `t/f`, `yes/no`, `1/0`.
+`--everything` adds cardinality, modes/antimodes, median, MAD, quartiles, IQR, fences, skewness, percentiles, and `zero_padded_numeric` (flags String columns that are entirely zero-padded numbers — zip codes, barcodes, padded IDs — so they aren't mistakenly loaded as integer/float downstream). `--infer-dates` recognizes 19 date formats; `--infer-boolean` detects 2-valued patterns like `t/f`, `yes/no`, `1/0`.
+
+The `zero_padded_numeric` column can also be enabled on its own with `--zero-padded-numeric`:
+
+```bash
+qsv stats --zero-padded-numeric data.csv
+```
 
 **Example: pre-populate the stats cache to speed up downstream commands**
 

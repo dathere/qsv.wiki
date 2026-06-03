@@ -51,7 +51,7 @@ That's 2.7 million rows. `wcp.csv` is a snapshot in time — your row count may 
 
 ## Profile it in seconds
 
-Compute 47 statistics for every column:
+Compute 48 statistics for every column:
 
 ```bash
 qsv stats wcp.csv | qsv table

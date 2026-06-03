@@ -79,7 +79,7 @@ Numbers, distributions, dedup, ext-* commands.
 
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
-| [stats](Aggregation-and-Statistics#stats) | 📇🤯🏎️👆🪄 | 47 summary stats + guaranteed type inference | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/stats.md) |
+| [stats](Aggregation-and-Statistics#stats) | 📇🤯🏎️👆🪄 | 48 summary stats + guaranteed type inference | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/stats.md) |
 | [moarstats](Aggregation-and-Statistics#moarstats) | 📇🏎️ | +55 more stats (outliers, robust, bivariate) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/moarstats.md) |
 | [frequency](Aggregation-and-Statistics#frequency) | 📇😣🏎️👆🪄 | Frequency distribution per column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/frequency.md) |
 | [pragmastat](Aggregation-and-Statistics#pragmastat) | 📇🤯🪄 | Pragmatic stats (date/datetime aware) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pragmastat.md) |

@@ -8,7 +8,7 @@ You already have `awk`, `pandas`, `csvkit`, `miller`, `xsv`, `duckdb`, Excel, an
 
 qsv is fast enough that you stop noticing it. A few headline numbers, all measured against real public datasets:
 
-- **47 statistical measures** for every column of a **2.7M-row** CSV in **under a second** ([benchmark](https://qsv.dathere.com/benchmarks)). With an index, faster still.
+- **48 statistical measures** for every column of a **2.7M-row** CSV in **under a second** ([benchmark](https://qsv.dathere.com/benchmarks)). With an index, faster still.
 - **Index a 15 GB / 28M-row** NYC 311 dataset in **~14 seconds**. After that, `count`, `sample`, and `slice` are instantaneous.
 - **Validate a 1M-row CSV against a JSON Schema 2020-12 spec** at up to **780,000 rows/sec** — see [`docs/Validate.md`](https://github.com/dathere/qsv/blob/master/docs/Validate.md).
 - **Geocode 360,000 records per second** against a local Geonames mirror — see [`docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md).
@@ -50,7 +50,7 @@ When you need more than streaming row ops, qsv has it built in:
 
 You don't have to load anything into a database. Files are the table. But if you want SQL, point `sqlp` at one or many CSVs (or Parquet, or JSONL) and write a query — Polars handles the rest.
 
-## 47 statistical measures, with guaranteed type inference
+## 48 statistical measures, with guaranteed type inference
 
 `qsv stats` doesn't sample-and-guess. For every column it produces:
 

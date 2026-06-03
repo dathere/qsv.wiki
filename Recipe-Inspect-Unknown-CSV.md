@@ -79,7 +79,7 @@ After indexing, `count` / `sample` / `slice` are instant for the rest of this se
 qsv stats wcp.csv | qsv table
 ```
 
-47 metrics per column: min, max, mean, stddev, sum, type, null count, sortiness, max-precision, etc. Runs in ~0.7 s on `wcp.csv`. Adds a `wcp.stats.csv` sidecar that downstream commands reuse.
+48 metrics per column: min, max, mean, stddev, sum, type, null count, sortiness, max-precision, etc. Runs in ~0.7 s on `wcp.csv`. Adds a `wcp.stats.csv` sidecar that downstream commands reuse.
 
 For the deluxe version:
 

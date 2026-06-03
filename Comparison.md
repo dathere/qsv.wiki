@@ -60,7 +60,7 @@ A short, honest comparison of qsv against neighboring tools. The deep numbers li
 
 **Where qsv shines:**
 
-- 47-metric stats with guaranteed type inference.
+- 48-metric stats with guaranteed type inference.
 - JSON Schema validation at 780k rows/sec.
 - Polars-powered SQL and asof joins.
 - Integrated AI workflows.

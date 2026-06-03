@@ -65,7 +65,7 @@ Or keep both:
 ```bash
 xsv stats data.csv     # original xsv behavior
 qsvlite stats data.csv # same thing, more modern
-qsv stats data.csv     # full-featured: 47 stats vs xsv's 12
+qsv stats data.csv     # full-featured: 48 stats vs xsv's 12
 ```
 
 See [Comparison vs others](Comparison) for a feature-by-feature comparison and the [xsv vs qsv stats wiki page](xsv-0.13.0-%60stats%60-compared-with-qsv-1.0.0-%60stats%60) for the stats column count breakdown.
