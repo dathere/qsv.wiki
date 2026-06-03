@@ -153,6 +153,25 @@ qsv describegpt customers.csv --all --format semanticmd \
 
 Like `jsonschema`, the `semanticmd` format **requires the dictionary phase** (`--dictionary` or `--all`) and does not support the `--prompt` chat mode. When the other inference phases run, the `--description` result becomes the `# Dataset` description and `--tags` are embedded in the YAML frontmatter. Rendering goes through a user-overridable MiniJinja template (`semanticmd_md_body_template`, see [`--markdown-template`](#--markdown-template-for-customizable-markdown-output-new-in-2010) below). See [`nyc311-describegpt-semanticmd.md`](https://github.com/dathere/qsv/blob/master/docs/describegpt/nyc311-describegpt-semanticmd.md) for a full example.
 
+#### Converting to JSON — the `datadict.yaml` schema
+
+The emitted document's front matter opens with `semantic-md: datadict.yaml`, a pointer telling the [semantic-md](https://semanticmd.org/) converter which schema turns the markdown into structured JSON. qsv ships that schema at [`docs/describegpt/datadict.yaml`](https://github.com/dathere/qsv/blob/master/docs/describegpt/datadict.yaml) — a semantic-md schema that maps each section of the data dictionary (**Dataset**, **Schema** + per-column subsections, **Resource** statistics, and **Frequencies**) onto a JSON object. Inline-code cells (`` `column` ``, `` `concept` ``, `` `resource` `` …) are re-extracted so their values are stored without literal backticks.
+
+Run the conversion with the `semantic-md` Python package, and you get the machine-readable JSON committed alongside the markdown as [`nyc311-describegpt-semanticmd.json`](https://github.com/dathere/qsv/blob/master/docs/describegpt/nyc311-describegpt-semanticmd.json) — the same content an agent or data catalog would consume, minus the LLM round-trip:
+
+```python
+# pip install semantic-md==0.0.2 mistletoe==1.5.1 jsonpatch==1.33 pyyaml==6.0.3
+from semantic_md import convert as smd
+
+front, body = smd.md_parse_front_matter(open("nyc311-describegpt-semanticmd.md").read())
+schema = smd.Schema.read(open("datadict.yaml").read())
+data = smd.to_json(smd.md_parse_body(body, schema), schema)   # -> the JSON object
+```
+
+A regenerate-and-verify check, [`check_semanticmd.py`](https://github.com/dathere/qsv/blob/master/docs/describegpt/check_semanticmd.py) (modeled on `qsv --generate-help-md`), converts the markdown in-process, asserts a few structural invariants, and diffs the result against the committed JSON artifact — so a behavior change in `datadict.yaml`, the `semantic-md` package, or the `semanticmd` template fails loudly instead of drifting unnoticed. Run `python3 check_semanticmd.py` to verify, or `--update` to refresh the artifact. The toolchain is fully version-pinned for reproducibility.
+
+> **Note:** `datadict.yaml` carries a small two-rule workaround for an upstream semantic-md quirk where a `{var|md}` run reaching end-of-document under-counts consumed tokens by one (dropping qsv's trailing attribution paragraph). The extra trailer rule can be removed once that is fixed upstream.
+
 ### Configurable prompts
 
 The default prompt templates are in [`resources/describegpt_defaults.toml`](https://github.com/dathere/qsv/blob/master/resources/describegpt_defaults.toml). Copy and edit to fit your organization's documentation style — `describegpt --prompt-file my-prompts.toml ...`.
