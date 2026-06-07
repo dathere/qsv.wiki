@@ -15,6 +15,7 @@ qsv leans heavily on **sidecar files** next to your CSV. Run `stats` once, and d
 | `<csv>.idx` | `qsv index` | `count`, `sample`, `slice`, `stats`, `frequency`, `split`, `schema`, `luau` |
 | `<csv>.stats.csv` | `qsv stats` | Human-readable; not parsed by other commands |
 | `<csv>.stats.csv.data.jsonl` | `qsv stats --stats-jsonl` | The actual cache used by `frequency`, `schema`, `validate`, `pragmastat`, `pivotp`, `sqlp scoresql`, `tojsonl`, `sample`, `describegpt` |
+| `<csv>.stats.csv.json` | `qsv stats` | `stats` itself — records the arguments and qsv version used to build the cache; checked on the next run to decide whether the cache is still valid or must be recomputed |
 | `<csv>.freq.csv.data.jsonl` | `qsv frequency --frequency-jsonl` | `describegpt`, `scoresql`, future smart commands |
 | `<csv>.schema.json` | `qsv schema` | `validate` |
 | `<csv>.pschema.json` | `qsv schema --polars` | `sqlp`, `joinp`, `pivotp` |
@@ -28,6 +29,7 @@ my_file.csv                        — source
 my_file.csv.idx                    — row-offset index
 my_file.stats.csv                  — human-readable stats CSV
 my_file.stats.csv.data.jsonl       — machine-readable JSONL (the actual cache)
+my_file.stats.csv.json             — cache signature (args + qsv version) used for invalidation
 ```
 
 ### Producing it
