@@ -51,7 +51,9 @@ See [Performance Tuning](Performance-Tuning) for how these interact.
 ## Cache config
 
 - **`QSV_STATSCACHE_MODE`** — `auto` / `force` / `none`
-- **`QSV_CACHE_DIR`** — directory for lookup-table downloads (Luau `qsv_register_lookup`)
+- **`QSV_CACHE_DIR`** — directory for the `get` disk cache and lookup-table downloads (Luau `qsv_register_lookup`); default `~/.qsv-cache`
+- **`QSV_GET_PART_SIZE`** — `get` byte-range part size for parallel downloads (default 8 MiB)
+- **`QSV_GET_CONCURRENCY`** — `get` parallel range-download workers (default 4, clamped 1–64)
 - **`QSV_DISKCACHE_TTL_SECS`** — `fetch` / `fetchpost` / `describegpt` disk-cache TTL (default 28 days)
 - **`QSV_DISKCACHE_TTL_REFRESH`** — extend TTL on cache hit
 - **`QSV_REDIS_CONNSTR`** — Redis connection string for `fetch` cache (default `redis://127.0.0.1:6379/1`)

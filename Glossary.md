@@ -41,6 +41,10 @@ An open-source data portal platform ([ckan.org](https://ckan.org)). qsv has firs
 
 Comma-, tab-, and semicolon-separated values respectively. qsv auto-detects the delimiter based on file extension; override with `--delimiter` or `QSV_DEFAULT_DELIMITER`.
 
+### dc: (disk-cache input prefix)
+
+A `dc:<name>` input handle that reads a resource previously cached by `qsv get`. Any qsv command can use it (e.g. `qsv stats dc:data.csv`); the blob is decompressed on the fly and stale entries are auto-refreshed per the entry's TTL/refresh policy. See [Get & Disk Cache](Get-and-Disk-Cache).
+
 ### dyncols (Dynamic columns)
 
 `%dyncols: {col1:fmt1},{col2:fmt2}` is qsv's syntax (used by `geocode` and `apply`) for producing **multiple new columns** from a single command in one pass. The left side of each `:` is the new column name; the right is the format spec.

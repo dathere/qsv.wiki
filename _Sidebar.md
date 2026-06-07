@@ -19,6 +19,7 @@
 - [Conversion & I/O](Conversion-and-IO)
 - [Geospatial](Geospatial)
 - [HTTP & Web](HTTP-and-Web)
+- [Get & Disk Cache](Get-and-Disk-Cache)
 - [Scripting (Luau / Python)](Scripting-Luau-Python)
 - [Indexing, Compression & Diff](Indexing-Compression-Diff)
 - [AI & Documentation](AI-and-Documentation)

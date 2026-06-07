@@ -148,6 +148,7 @@ Move between formats: Parquet, Excel, ODS, JSON, JSONL, SQLite, Postgres, GeoJSO
 
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
+| [get](Get-and-Disk-Cache#get) | ✨🌐 | Fetch local/URL/CKAN/cloud data into a managed disk cache; read back via the `dc:` prefix | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/get.md) |
 | [fetch](HTTP-and-Web#fetch) | ✨📇🧠🌐 | HTTP GET per row, HTTP/2 flow control, jaq, Redis/disk cache | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fetch.md) |
 | [fetchpost](HTTP-and-Web#fetchpost) | ✨📇🧠🌐⛩️ | HTTP POST per row, MiniJinja body templating | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fetchpost.md) |
 
