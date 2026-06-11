@@ -19,13 +19,15 @@ This page documents how the fork performs against upstream **rust-csv 1.4.0**
   checks instead of per-field calls
 - **Non-allocating `ByteRecord` and `StringRecord` trim**
 - **Skip the redundant ASCII trim** on the `StringRecord` read path
+  (~12% on str reads);
 - **First-byte gate in `deserialize_any` type inference** — fields that cannot
   possibly be numeric (first byte not in `0-9 + - . i I n N`) skip up to five
   guaranteed-to-fail integer/float parse attempts
+  (-21% str/-45% bytes on inference-heavy deserialization)
 - **Faster float parsing** via [`fast-float2`](https://crates.io/crates/fast-float2)
   in the Serde deserializer (the bytes path also skips UTF-8 validation entirely)
 - **Faster float serialization** via [`zmij`](https://crates.io/crates/zmij)
-  (replaces ryu)
+  (replaces ryu, ~10% on serialize)
 - **`needs_quotes`** uses memchr-based SIMD scanning with a lookup-table fast
   path for short (≤16 byte) fields
 - **`scan_and_copy` fast-path in `read_field_dfa`** (upstream only has it in
