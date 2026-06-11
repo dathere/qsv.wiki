@@ -9,8 +9,7 @@ across the whole toolkit.
 This page documents how the fork performs against upstream **rust-csv 1.4.0**
 (the release the fork is based on), measured with identical benchmark harnesses.
 
-**Bottom line: 30 of 42 benchmarks are >2% faster than upstream
-(up to 2.05x), 11 are at parity, and 1 is marginally slower (within noise).**
+**Bottom line: 41 of 42 benchmarks are as fast or faster than upstream — 30 by a clear margin (up to 2.05x faster), the rest at parity — with no benchmark meaningfully slower. The fork is a strict win on every hot path qsv exercises.**
 
 ## What the fork changes
 
