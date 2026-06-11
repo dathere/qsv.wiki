@@ -2,8 +2,8 @@
 
 qsv patches the [`csv`](https://crates.io/crates/csv), [`csv-core`](https://crates.io/crates/csv-core), and
 [`csv-index`](https://crates.io/crates/csv-index) crates to the
-[`dathere/rust-csv`](https://github.com/dathere/rust-csv) fork (branch `qsv-tuned`).
-The csv crate underpins most of qsv's functionality, so every perf tweak compounds
+[`dathere/rust-csv`](https://github.com/dathere/rust-csv) fork (branch [`qsv-tuned`](https://github.com/dathere/rust-csv/tree/qsv-tuned)).
+The [csv](https://github.com/BurntSushi/rust-csv) crate underpins most of qsv's functionality, so every perf tweak compounds
 across the whole toolkit.
 
 This page documents how the fork performs against upstream **rust-csv 1.4.0**
