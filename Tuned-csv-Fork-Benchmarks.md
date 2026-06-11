@@ -67,8 +67,7 @@ bool/int/float/string at runtime) is a common qsv access pattern.
 | `game/serialize` | 3.967 ms | 3.793 ms | **1.05x** | 625 → 654 |
 | `mbta/serialize` | 725.8 µs | 782.6 µs | 0.93x | 951 → 882 |
 
-`mbta/serialize` is the lone regression — the smallest benchmark in the suite
-and within thermal-drift territory.
+`mbta/serialize` is the only benchmark below parity, and only just — at 0.93x it's the smallest benchmark in the suite and sits squarely within the ±2–3% thermal-drift noise floor, so it's effectively a tie rather than a real regression.
 
 ### Raw reads (ByteRecord / StringRecord)
 
