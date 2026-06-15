@@ -1,7 +1,7 @@
 # AI & Documentation
 
 **Tier:** [Intermediate](Tier-Legend)
-**Commands covered:** `describegpt`, `synthesize`
+**Commands covered:** `describegpt`, `synthesize`, `apply summarize`
 
 > [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
@@ -28,7 +28,9 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | Ask a natural-language question about a CSV | `describegpt --prompt "..."` | SQL-RAG sub-mode kicks in when needed |
 | Customize the Markdown layout | `describegpt --markdown-template my.toml` | MiniJinja TOML templates per inference kind (20.1.0+) |
 | Get multilingual descriptions (Spanish, Mandarin, …) | `describegpt --lang ...` | LLM-driven; quality varies by model |
-| Use a local LLM (Ollama / Jan / LM Studio) | `describegpt -u http://localhost:11434/v1 --model ...` | Recommended for sensitive data |
+| Use a local LLM (Ollama / Jan / LM Studio) | `describegpt -u http://localhost:11434/v1 --model ...` | Recommended for sensitive data; LLM timeout auto-disabled on localhost (21.1.0+) |
+| Feed describegpt extra dataset context | `describegpt --context-file notes.md ...` | Inlined into prompts as `{{ context }}` (21.1.0+) |
+| Condense a text column into a summary | `apply summarize <column> -c summary` | Per-row LLM summarization; OpenAI-compatible (21.1.0+) |
 | Generate a statistically-faithful fake CSV | `synthesize` | Preserves distributions + null rates; substitutes realistic fakes (20.1.0+) |
 
 ## `describegpt`
@@ -55,6 +57,9 @@ qsv describegpt NYC_311_SR_2010-2020-sample-1M.csv \
   --model deepseek-r1:14b \
   --dictionary
 ```
+
+> [!NOTE]
+> **Localhost timeout auto-disabled (21.1.0+).** When the `--base-url` points at a `localhost` endpoint (a local LLM), the LLM completion timeout is now **disabled by default** — local models running on modest hardware can legitimately take far longer than the 300-second cloud default. An explicit `--timeout` (or the `QSV_TIMEOUT` env var) always wins, even on localhost.
 
 ### Example: chat — ask a question the stats alone can answer
 
@@ -176,6 +181,16 @@ A regenerate-and-verify check, [`check_semanticmd.py`](https://github.com/dather
 
 The default prompt templates are in [`resources/describegpt_defaults.toml`](https://github.com/dathere/qsv/blob/master/resources/describegpt_defaults.toml). Copy and edit to fit your organization's documentation style — `describegpt --prompt-file my-prompts.toml ...`.
 
+### `--context-file` for extra dataset context (new in 21.1.0)
+
+Pass `--context-file <file>` to feed the LLM additional context about the dataset — a Markdown (or plain text) file describing provenance, domain terms, column conventions, or anything the bare stats can't convey. The file's contents are inlined into the rendered prompts via the `{{ context }}` template variable, sharpening labels, descriptions, and tags without changing the deterministic symbolic half. The context is part of the cache key (keyed on file content), so editing it busts the describegpt cache; an empty context file collapses back to the no-context cache key.
+
+```bash
+qsv describegpt sensor_readings.csv --all \
+  --context-file dataset-notes.md \
+  -u http://localhost:11434/v1 --model deepseek-r1:14b
+```
+
 ### Content Types — semantic column labels (new in 20.1.0)
 
 Pass `--infer-content-type` and `describegpt` asks the LLM to tag each column with a **semantic Content Type** from a curated 47-token vocabulary that covers people (`first_name`, `last_name`, `full_name`, `job_title`, …), addresses (`street_no`, `street_name`, `street_address`, `city`, `state`, `state_abbr`, `zip_code`, `country`, …), contact info (`email`, `phone`, `username`), technical identifiers (`ipv4_address`, `ipv6_address`, `mac_address`, `uuid`, `domain`, `url`), payment (`credit_card`, `iban`, `currency_code`), and more (`industry`, `profession`, `license_plate`, …). The full token list and the faker each token maps to lives in [`src/cmd/synthesize/faker_map.rs`](https://github.com/dathere/qsv/blob/master/src/cmd/synthesize/faker_map.rs).
@@ -268,6 +283,41 @@ For structured-faker columns with bounded cardinality, the same source value alw
 
 See also: [`/docs/help/synthesize.md`](https://github.com/dathere/qsv/blob/master/docs/help/synthesize.md), [`describegpt` Content Types](#content-types--semantic-column-labels-new-in-2010), [Cookbook → Synthesize Fake Data](Recipe-Synthesize-Fake-Data), [Stats Cache & Caching](Stats-Cache-and-Caching), [`src/cmd/synthesize/faker_map.rs`](https://github.com/dathere/qsv/blob/master/src/cmd/synthesize/faker_map.rs) — Content Type → faker mapping.
 
+## `apply summarize`
+
+**New in [21.1.0](https://github.com/dathere/qsv/releases/tag/21.1.0).** A new [`apply`](Transform-and-Reshape#apply) subcommand that condenses a text column (or group of columns) into a new column using an OpenAI-compatible LLM — one HTTP call per row. Handy for distilling long free-text fields (support tickets, notes, abstracts, reviews) into short summaries you can scan, filter, or feed downstream.
+
+Unlike the CPU-bound, Rayon-parallel `apply` subcommands, `summarize` is network-bound and sequential. The prompt is a [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) template rendered per record — reference any column by its "safe" name (non-alphanumeric chars become `_`), with the 1-based row number available as `{{QSV_ROWNO}}`. If you omit `--prompt`/`--prompt-file`, a default prompt that summarizes the selected column/s is used.
+
+The endpoint, model, and API key resolve with the precedence **CLI flag > env var (`QSV_LLM_BASE_URL` / `QSV_LLM_MODEL` / `QSV_LLM_APIKEY`) > built-in default** (default base URL `http://localhost:1234/v1`, default model `openai/gpt-oss-20b`) — the same conventions as [`synthesize`](#synthesize) and [`describegpt`](#describegpt). An API key is required for non-localhost URLs (set `--api-key NONE` to suppress sending one).
+
+Results are cached on disk (keyed by base-url, model, max-tokens, addl-props, and the rendered prompt) so repeated rows and re-runs don't re-pay for inference — `--no-cache` disables it, `--fresh` forces fresh calls that refresh the cache.
+
+**Example: summarize a column with a local LLM**
+
+```bash
+qsv apply summarize support_ticket -c summary file.csv
+```
+
+**Example: custom prompt across multiple columns, against a cloud provider**
+
+```bash
+qsv apply summarize subject,body -c summary \
+  --prompt 'Summarize: {{subject}} - {{body}}' \
+  -u https://api.openai.com/v1 -m gpt-4o-mini -k "$OPENAI_API_KEY" file.csv
+```
+
+**Example: also capture per-row inference time & token usage**
+
+```bash
+qsv apply summarize notes -c summary --stats file.csv
+```
+
+> [!IMPORTANT]
+> One HTTP call is made per uncached row, so summarizing large files can be slow and costly. The on-disk cache cushions re-runs, but plan accordingly for first passes over big inputs.
+
+See also: [`apply`](Transform-and-Reshape#apply), [`/docs/help/apply.md`](https://github.com/dathere/qsv/blob/master/docs/help/apply.md), [`describegpt`](#describegpt).
+
 ## See also
 
 - [Command Reference (index)](Command-Reference)
@@ -275,6 +325,7 @@ See also: [`/docs/help/synthesize.md`](https://github.com/dathere/qsv/blob/maste
 - [MCP Server](MCP-Server) — qsv as a Model Context Protocol server
 - [qsv pro Spotlight](qsv-pro-Spotlight) — desktop GUI companion
 - [`docs/Describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/Describegpt.md)
+- [Transform & Reshape → `apply`](Transform-and-Reshape#apply) — home of the `summarize` LLM subcommand
 - [SQL & Polars](SQL-and-Polars) — `describegpt` SQL-RAG runs through `sqlp` / DuckDB
 - [Stats Cache & Caching](Stats-Cache-and-Caching) — what powers `describegpt`'s and `synthesize`'s symbolic half
 - [Cookbook → Stats → Insights](Recipe-Stats-to-Insights)

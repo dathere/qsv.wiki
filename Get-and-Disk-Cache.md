@@ -15,6 +15,7 @@ Think of it as the acquisition layer that sits *in front of* the rest of qsv: `g
 For each source, `get`:
 
 - **Stores the blob compressed** (zstd by default) and **content-addressed by [BLAKE3](Glossary#blake3)** — identical content is stored once.
+- **Sniffs the delimiter** of CSV/TSV ingests so the cached copy parses correctly even when the source uses a non-comma delimiter.
 - **Auto-builds a qsv [index](Glossary#index-qsv-style)** for the cached file, so downstream commands get instant random access and exact record counts.
 - **Records rich metadata** — `ETag`, `Last-Modified`, compressed/uncompressed sizes, record count, and TTL.
 - **Revalidates instead of re-downloading.** Re-fetches send a conditional request (`If-None-Match` / `If-Modified-Since`); an unchanged resource returns `304 Not Modified` and the cached copy is kept.
@@ -28,6 +29,8 @@ For each source, `get`:
 | If you want to… | Use |
 |---|---|
 | Cache a local file (compressed + indexed) for reuse | `qsv get path/to/file.csv` |
+| Cache every matching file in one go | `qsv get '/data/*.csv'` |
+| Peek at a remote file without caching it | `qsv get https://… --sample 10` |
 | Fetch a URL once and reuse it across commands | `qsv get https://… --name data.csv` |
 | Pull a CKAN resource by id | `qsv get "ckan://<resource-id>" --name ref.csv` |
 | Pull a CKAN resource by name (resource_search) | `qsv get "ckan://<name>?" --name ref.csv` |
@@ -44,6 +47,7 @@ For each source, `get`:
 | Source | Example | Notes |
 |---|---|---|
 | Local file | `qsv get data/sales.csv` | Compressed + indexed copy in the cache |
+| Glob / directory | `qsv get '/data/*.csv'` | Fetches every matching tabular file (`.csv`/`.tsv`/`.tab`/`.ssv`); each cached separately; `--name` is ignored |
 | HTTP / HTTPS | `qsv get https://example.com/data.csv` | Conditional revalidation, ranged parallel download |
 | datHere lookup repo | `qsv get dathere://us-states.csv` | The [datHere qsv-lookup-tables](https://github.com/dathere/qsv-lookup-tables) repo |
 | CKAN by id | `qsv get "ckan://abc123…"` | Resource id on the configured CKAN portal |
@@ -83,6 +87,43 @@ qsv sqlp      dc:big.csv "SELECT * FROM big WHERE amount > 100"
 - The **logical name** is set with `--name`. If omitted, it defaults to the source's terminal path segment (e.g. `big.csv` from `…/big.csv`). `--name` is ignored when multiple sources are given.
 - Reading a `dc:` handle transparently decompresses the blob to a temp CSV with a sibling `.idx`.
 - **Stale `dc:` entries are auto-refreshed** according to the entry's refresh policy (see below) — a `dc:` read can trigger a conditional revalidation before handing the data to the command.
+
+### Sampling preview (`--sample`)
+
+`--sample N` is a cheap **peek** at a single source — it streams just the first `N` data records (re-attaching the sniffed header row) to stdout or `--output` and **caches nothing**. No `dc:` entry is created. Because it stops reading early, a huge remote file is barely touched.
+
+> [!NOTE]
+> This is *not* a statistical sample. For a random, representative subset use [`qsv sample`](Selection-and-Inspection#sample) instead.
+
+| Option | Meaning |
+|---|---|
+| `--sample <n>` | Stream the first `N` records of a single source (no caching) |
+| `--offset <mb>` | Skip ~`<mb>` megabytes (via an HTTP Range request) before sampling, realigning to the next record boundary. Implies `--sample`; needs a Range-capable source |
+| `--random` | Reservoir-sample instead of reading the head. Streams and parses the full source from the start (so quoted multi-line records stay intact) — slower, but uniform |
+
+```bash
+# Peek at the first 10 rows of a remote CSV without caching it
+qsv get https://example.com/big.csv --sample 10
+
+# Skip ~500 MB, then peek 10 rows
+qsv get https://example.com/big.csv --offset 500 --sample 10
+
+# Uniform random preview of 20 rows
+qsv get https://example.com/big.csv --sample 20 --random
+```
+
+### Glob & directory sources
+
+A glob (e.g. `data/*.csv`) or directory source fetches **every** matching tabular file (`.csv`/`.tsv`/`.tab`/`.ssv`) in one call — each cached separately under its own `dc:` handle. Supported for local paths and, with the `get_cloud` feature, cloud buckets/prefixes. `--name` is ignored when a source expands to multiple files.
+
+```bash
+# Cache every CSV in a local directory
+qsv get '/data/*.csv'
+qsv get /data/
+
+# Cache every matching object under an S3 prefix (requires get_cloud)
+qsv get 's3://my-bucket/exports/*.csv'
+```
 
 ### Freshness: TTL and refresh policy
 
@@ -128,6 +169,7 @@ qsv get cache-set-policy data.csv --refresh=never
 
 ### Other options
 
+- `--sample <n>` / `--offset <mb>` / `--random` — preview a single source without caching (see [Sampling preview](#sampling-preview---sample) above).
 - `--timeout <secs>` — HTTP request timeout (default `30`).
 - `--cache-dir <dir>` — cache directory (default `~/.qsv-cache`; overrides `QSV_CACHE_DIR`).
 - `-o, --output <file>` — for a single source, also write the fetched (decompressed) data to `<file>` (use `-` for stdout).

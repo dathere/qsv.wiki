@@ -92,6 +92,42 @@ qsv safenames --mode V exports/messy.csv
 qsv safenames --mode J exports/messy.csv | jq '.unsafe_headers | length'
 ```
 
+**Modes** are selected by the first character of `--mode` (case matters for `s`/`S`, `v`/`V`, and `j`/`J`):
+
+| Mode | What it does |
+|------|--------------|
+| `c`/`C` conditional | Check first before renaming; preserves "quoted identifiers" (mixed case with embedded spaces). |
+| `a`/`A` always (default) | Rename every header, even safe ones. |
+| `s` safer | Like always, but collapses runs of non-alphanumeric characters into a single `_` (ASCII-only). Equivalent to always + `--collapse`. |
+| `S` Safer (unicode) | Like `s`, but preserves unicode letters & numbers instead of stripping to ASCII. Equivalent to always + `--collapse` + `--unicode`. |
+| `v` verify | Count unsafe headers; result to stderr. |
+| `V` Verbose | Like verify, but also lists header count, duplicates, and unsafe & safe headers. |
+| `j` JSON | Verbose data as minified JSON to stdout. |
+| `J` Pretty JSON | Verbose data as pretty-printed JSON. |
+
+**Example: safer mode collapses repeated separators**
+
+With the default `always` mode, `"Column!@Invalid+Chars"` becomes `column__invalid_chars` (double underscore). The `s` mode collapses the run into a single `_`:
+
+```bash
+qsv safenames --mode s data.csv
+# "Column!@Invalid+Chars" -> column_invalid_chars
+```
+
+**Example: preserve unicode letters with Safer (`S`) mode**
+
+The `S` mode keeps accented and non-ASCII letters/numbers instead of stripping them to ASCII. Given a header `"Café #5"`, `--mode S` yields `café_5`, whereas the ASCII `--mode s` strips the accent to `caf_5`:
+
+```bash
+qsv safenames --mode S data.csv
+```
+
+The `--collapse` and `--unicode` flags expose the same behavior independently and compose with **any** mode (including the verify & JSON report modes, so the report reflects the "safer" rewrite). `--collapse` is implied by `--mode s` and `--mode S`; `--unicode` is implied by `--mode S`:
+
+```bash
+qsv safenames --mode j --collapse --unicode data.csv
+```
+
 See also: [`/docs/help/safenames.md`](https://github.com/dathere/qsv/blob/master/docs/help/safenames.md), [Recipe: CKAN Integration](Recipe-CKAN-Integration), [`applydp`](#applydp).
 
 ## `rename`

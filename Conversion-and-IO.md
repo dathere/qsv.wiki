@@ -216,6 +216,24 @@ qsv slice --len 1000 wcp.csv --output sample.csv.sz
 
 See also: [`/docs/help/snappy.md`](https://github.com/dathere/qsv/blob/master/docs/help/snappy.md), [Performance Tuning](Performance-Tuning) — when streaming compression pays off, [Indexing, Compression & Diff](Indexing-Compression-Diff).
 
+## Special-format detection & auto-decompression
+
+qsv inspects each input and, when it recognizes a non-CSV "special format," converts it to delimited text before the command runs. As of v21.1.0 this layer became both **more convenient** and **stricter**.
+
+**Transparent auto-decompression (more convenient).** Compressed inputs now just work — no manual unpack step:
+
+- **Local `.zip` inputs** (and lookup tables) — the first tabular entry is extracted automatically.
+- **Compressed remote sources** (`.gz` / `.zlib` / `.zst`) for lookup tables and `get` / `dc:` ingests — streamed and decompressed on the fly.
+- `.sz` (Snappy) was already auto-handled by most commands.
+
+**Zip selection is now consistent.** The command-level "extract all entries" path (`cat`, `sqlp`, `to`, `validate`, `scoresql`) and the reader-level "first tabular entry" path (every other command) share one zip module with a single rule: entries are returned **tabular-first** (CSV/TSV/TAB/SSV before other supported formats), so a single-input command and a `Config`-only command (`stats`, `count`, …) pick the *same* entry from a mixed multi-entry zip. A zip with **no supported entry now errors clearly**.
+
+**Conversion failures are now errors (stricter).** When a detected special-format input — Avro, Parquet, Arrow IPC, JSON, JSONL, or a gzip/zlib/zstd/snappy-compressed CSV/TSV/SSV — fails to convert, qsv previously fell back to reading the original (often binary) bytes as delimited text, emitting garbage with a **success** exit code. That silent fallback is gone: a conversion failure is now reported and qsv exits **non-zero** (matching the long-standing behavior for `.zip`).
+
+If you genuinely want the old "read raw bytes as delimited text" behavior, opt in explicitly with the `QSV_SKIP_FORMAT_CHECK` environment variable (see [Environment Variables](Environment-Variables)).
+
+See also: [Indexing, Compression & Diff → Transparent input decompression](Indexing-Compression-Diff#transparent-input-decompression).
+
 ## `geoconvert`
 
 Convert between CSV (or SVG) and various spatial formats — GeoJSON, SHP, KML, GPX, and more. Pairs nicely with [`geocode`](Geospatial#geocode).

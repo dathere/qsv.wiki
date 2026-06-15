@@ -19,6 +19,9 @@ qsv ships five binary variants. They share most code but differ in feature set, 
 
 The `feature_capable`, `qsvmcp`, `lite`, and `datapusher_plus` features are **mutually exclusive** at compile time. You build one binary variant per build.
 
+> [!NOTE]
+> As of **21.1.0**, `qsvlite` no longer bundles the `describegpt` command — removing it trims the binary by ~4 MB. Use the full `qsv` variant if you need `describegpt`.
+
 ## Portable subvariants (SIGILL fix)
 
 Each variant has a "p for portable" subvariant compiled without CPU-specific optimizations:

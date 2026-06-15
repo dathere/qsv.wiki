@@ -15,6 +15,8 @@ Prefer a graphical interface? **[qsv pro](https://qsvpro.dathere.com)** is the G
 
 Full-featured prebuilt binaries for Linux, macOS, and Windows ship with every release. They include all features except Python (use `qsvpy*` variants for Python).
 
+As of **21.1.0**, prebuilt binaries on native targets are **Profile-Guided-Optimization (PGO)** tuned for extra performance out of the box — no action required. See [Performance Tuning → PGO-optimized prebuilt binaries](Performance-Tuning#pgo-optimized-prebuilt-binaries).
+
 Download from the [latest release](https://github.com/dathere/qsv/releases/latest), or browse by platform at [qsv.dathere.com/download](https://qsv.dathere.com/download).
 
 ### Platform-specific notes

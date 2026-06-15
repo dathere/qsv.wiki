@@ -19,6 +19,36 @@ If you have five minutes to make qsv faster on your workload, in order:
 
 Most users stop here. The rest of this page is for the remaining 1%.
 
+> [!TIP]
+> Not sure where to start? Let qsv profile your machine for you — see [Machine profiling with `qsv-tune`](#machine-profiling-with-qsv-tune) below.
+
+## Machine profiling with `qsv-tune`
+
+New in **21.1.0**, the [`qsv-tune`](https://github.com/dathere/qsv/tree/master/scripts) script (`scripts/qsv-tune.sh` for Linux/macOS, `scripts/qsv-tune.ps1` for Windows) inspects your machine's RAM, CPU cores, and disk type — plus the qsv binary's compiled-in memory allocator — and emits a tuned set of `QSV_*` environment variables in `.env` format.
+
+It is **dry-run by default**: with no arguments it prints an annotated, ready-to-use `.env` block to stdout and writes nothing.
+
+```bash
+# Print recommended settings (writes nothing):
+scripts/qsv-tune.sh
+
+# Capture the suggestion:
+scripts/qsv-tune.sh > my-qsv.env
+
+# Merge the QSV_* block into ./.env (idempotent, with a .bak backup):
+scripts/qsv-tune.sh --write
+```
+
+```powershell
+# Windows (best-effort):
+.\scripts\qsv-tune.ps1
+.\scripts\qsv-tune.ps1 -Write
+```
+
+Allocator tuning (jemalloc/mimalloc) is reported **separately** as `export` lines, not written into `.env` — allocators read their config at process start, before qsv loads `.env`, so those variables must live in the real shell environment.
+
+The recommended values are **heuristic starting points** — always benchmark against your own data shapes (see [`docs/PERFORMANCE.md`](https://github.com/dathere/qsv/blob/master/docs/PERFORMANCE.md)). Implements [issue #2829](https://github.com/dathere/qsv/issues/2829).
+
 ## When to index, and what gets faster
 
 qsv builds a `<file>.idx` sidecar that lets commands skip parsing rows they don't need.
@@ -62,6 +92,9 @@ export QSV_AUTOINDEX_SIZE=100000000
 See [Indexing, Compression & Diff → index](Indexing-Compression-Diff#index).
 
 ## Stats cache — the secret weapon
+
+> [!NOTE]
+> **`stats` got faster and leaner in 21.1.0** — roughly **~40% faster unindexed**, **~42% faster indexed `--everything`**, and **~43% less peak memory** ([#3970](https://github.com/dathere/qsv/pull/3970)). Pre-populating the stats cache below is still the single most impactful thing you can do, since it benefits every "smart" command, not just `stats` itself.
 
 Running `qsv stats --stats-jsonl <file>` writes two sidecar files:
 
@@ -134,6 +167,10 @@ qsv frequency --sketch-method frequent_items --sketch-map-size 16384 data.csv
 Both add ~1.5% error in exchange for O(1) memory per column. Use when exact methods OOM.
 
 ## Build-time optimizations
+
+### PGO-optimized prebuilt binaries
+
+As of **21.1.0**, the prebuilt qsv binaries on native targets are **Profile-Guided-Optimization (PGO)** tuned — the compiler optimizes hot paths based on real execution profiles, so you get extra performance out of the box with no action required ([#1448](https://github.com/dathere/qsv/issues/1448)). Just [download a prebuilt binary](Installation#option-1--prebuilt-binaries-fastest).
 
 ### `target-cpu=native`
 

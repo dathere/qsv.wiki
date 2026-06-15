@@ -148,7 +148,7 @@ Move between formats: Parquet, Excel, ODS, JSON, JSONL, SQLite, Postgres, GeoJSO
 
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
-| [get](Get-and-Disk-Cache#get) | ✨🌐 | Fetch local/URL/CKAN/cloud data into a managed disk cache; read back via the `dc:` prefix | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/get.md) |
+| [get](Get-and-Disk-Cache#get) | ✨🌐 | Fetch local/URL/CKAN/cloud data into a managed disk cache (delimiter sniffing, glob batch fetch, `--sample` preview); read back via the `dc:` prefix | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/get.md) |
 | [fetch](HTTP-and-Web#fetch) | ✨📇🧠🌐 | HTTP GET per row, HTTP/2 flow control, jaq, Redis/disk cache | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fetch.md) |
 | [fetchpost](HTTP-and-Web#fetchpost) | ✨📇🧠🌐⛩️ | HTTP POST per row, MiniJinja body templating | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fetchpost.md) |
 
@@ -168,7 +168,7 @@ Performance primitives.
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
 | [index](Indexing-Compression-Diff#index) | | Build an index for instant random access | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/index.md) |
-| [diff](Indexing-Compression-Diff#diff) | 🚀 | Diff two CSVs (1M × 9 in <600 ms) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/diff.md) |
+| [diff](Indexing-Compression-Diff#diff) | 🚀 | Diff two CSVs (1M × 9 in <600 ms); `--drop-equal-columns` to focus on what changed | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/diff.md) |
 | [blake3](Indexing-Compression-Diff#blake3) | 🚀 | BLAKE3 hash for cache keys / pipeline gating | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/blake3.md) |
 | [extsort](Indexing-Compression-Diff#extsort) | 📇🚀👆 | External merge sort (see Aggregation category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/extsort.md) |
 | [extdedup](Indexing-Compression-Diff#extdedup) | 👆 | On-disk dedup (see Aggregation category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/extdedup.md) |

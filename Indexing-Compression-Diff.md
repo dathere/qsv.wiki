@@ -80,6 +80,14 @@ qsv diff --select id last_week.csv this_week.csv > delta.csv
 
 Output columns include `diffresult` (`Add` / `Remove` / `Modify`), the primary key, and a side-by-side view of changed fields.
 
+**Example: focus the diff on only the columns that actually changed**
+
+```bash
+qsv diff --select id --drop-equal-columns last_week.csv this_week.csv > delta.csv
+```
+
+`--drop-equal-columns` drops entire columns from the diff result that have no differences anywhere. A column is kept if it is a key column, if it differs in any modified row, or if it has a non-empty value in any added or deleted row — otherwise it is dropped. It pairs with `--drop-equal-fields` (which blanks out equal field *values* within modified rows): combine the two to keep only differing columns and, within them, only differing values.
+
 **Example: diff with different delimiters on each side**
 
 ```bash
@@ -165,6 +173,19 @@ Streaming Snappy compression. Multithreaded compression is 5-6× faster than the
 ```bash
 qsv snappy compress nyc311-full.csv > nyc311-full.csv.sz
 ```
+
+## Transparent input decompression
+
+As of v21.1.0, compressed inputs **just work** — qsv detects and decompresses them automatically, with no pre-processing step:
+
+- **Local `.zip` inputs** (and lookup tables) — the first tabular entry is extracted transparently.
+- **Compressed remote sources** (`.gz` / `.zlib` / `.zst`) for lookup tables and `get` / `dc:` ingests — streamed and decompressed on the fly.
+
+`.sz` (Snappy) was already auto-handled (see [`snappy`](#snappy-cross-reference) above); this extends the same convenience to zip and the common remote codecs.
+
+**Zip handling is now consistent across commands.** The "extract all entries" path (`cat`, `sqlp`, `to`, `validate`, `scoresql`) and the reader-level "first tabular entry" path (every other command) now share a single zip module with one selection rule. Entries are returned **tabular-first** (CSV/TSV/TAB/SSV before other supported formats), so a single-input command and a `Config`-only command (`stats`, `count`, …) pick the *same* entry from a mixed multi-entry zip. A zip with **no supported entry now errors clearly** instead of failing downstream with a vague message.
+
+See [Conversion & I/O → special-format handling](Conversion-and-IO#special-format-detection--auto-decompression) for the full format detection / error-surfacing behavior.
 
 ## See also
 
