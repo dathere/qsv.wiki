@@ -28,6 +28,7 @@ qsv documentation lives on several surfaces. Each has a different job:
 | **This wiki** | Workflow & discoverability: getting started, cookbook recipes, command-reference category guides, tuning, integrations, troubleshooting |
 | [100.dathere.com](https://100.dathere.com) | Interactive lessons & exercises (WIP) |
 | [Discussions](https://github.com/dathere/qsv/discussions) | Q&A, FAQ, announcements, ideas |
+| [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/dathere/qsv) | LLM-generated Wiki that crawls the codebase once a week, that you can chat with! |
 
 ## Browse by tier
 
