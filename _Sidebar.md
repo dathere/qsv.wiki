@@ -18,6 +18,7 @@
 - [Metadata Profiling (profile)](Metadata-Profiling)
 - [Conversion & I/O](Conversion-and-IO)
 - [Geospatial](Geospatial)
+- [Visualization (viz)](Visualization)
 - [HTTP & Web](HTTP-and-Web)
 - [Get & Disk Cache](Get-and-Disk-Cache)
 - [Scripting (Luau / Python)](Scripting-Luau-Python)

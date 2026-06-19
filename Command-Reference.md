@@ -144,6 +144,12 @@ Move between formats: Parquet, Excel, ODS, JSON, JSONL, SQLite, Postgres, GeoJSO
 | [geocode](Geospatial#geocode) | ✨📇🧠🚀🌐🔣👆🌎 | Forward / reverse geocode — offline (Geonames + Maxmind), 360k/sec, or online via the OpenCage API | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md) |
 | [geoconvert](Geospatial#geoconvert) | ✨🌎 | Spatial format conversions | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/geoconvert.md) |
 
+## Visualization — [category page](Visualization)
+
+| Command | Symbols | One-liner | Help |
+|---|---|---|---|
+| [viz](Visualization) | ✨🪄👆 | Interactive Plotly charts (bar/line/scatter/histogram/box/pie/heatmap/candlestick/ohlc/sankey/radar) + a `smart` auto-dashboard | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/viz.md) |
+
 ## HTTP & Web — [category page](HTTP-and-Web)
 
 | Command | Symbols | One-liner | Help |
