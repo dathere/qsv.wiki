@@ -125,6 +125,7 @@ The `croissant` profile renders per-column descriptive statistics as Croissant a
 - [Validation & Schema](Validation-and-Schema) — `validate` / `schema` / `sniff`
 - [Aggregation & Statistics → stats](Aggregation-and-Statistics#stats) — the stats `profile` computes
 - [Aggregation & Statistics → frequency](Aggregation-and-Statistics#frequency) — the frequency pass `profile` runs
+- [Visualization (viz)](Visualization) — `viz smart` turns the same stats/frequency profile into an interactive dashboard
 - [Integrations (CKAN, DuckDB, Python, CI/CD)](Integrations) — CKAN / DataPusher+ context
 - [Binary Variants](Binary-Variants) — which builds include `profile`
 - [`tests/test_profile.rs`](https://github.com/dathere/qsv/blob/master/tests/test_profile.rs) — extensive worked examples

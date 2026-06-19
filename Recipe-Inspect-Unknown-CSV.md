@@ -1,7 +1,7 @@
 # Recipe: Inspect an Unknown CSV
 
 **Tier:** [Beginner](Tier-Legend)
-**Commands used:** `sniff`, `headers`, `count`, `stats`, `frequency`, `sample`, `table`, `flatten`
+**Commands used:** `sniff`, `headers`, `count`, `stats`, `frequency`, `sample`, `table`, `flatten`, `viz`
 **Anchor dataset:** `wcp.csv` (World Cities Population, 2.7M rows / 124 MB)
 
 ## Problem
@@ -159,6 +159,14 @@ qsv describegpt --all wcp.csv \
 
 This produces a Markdown data dictionary, description, and tags — using **stats / frequency cached above** as deterministic context. See [AI & Documentation](AI-and-Documentation#describegpt).
 
+### Visualize the whole dataset at a glance
+
+```bash
+qsv viz smart wcp.csv -o overview.html --open
+```
+
+`viz smart` reuses the **stats cache built above** to auto-assemble an interactive dashboard — a correlation heatmap over the numeric columns, box plots for continuous columns, and frequency bars for categoricals — skipping ID-like and high-cardinality text columns. A fast way to *see* the shape of an unknown file instead of reading numbers. See [Visualization](Visualization#viz-smart--the-auto-dashboard).
+
 ### Pretty-print the stats in a colorized terminal
 
 ```bash
@@ -181,5 +189,6 @@ Same as `qsv table` but with theme-detecting colors. See [`color`](Selection-and
 - [Validation & Schema](Validation-and-Schema) — for guaranteed (vs. sampled) schema inference
 - [`docs/whirlwind_tour.md`](https://github.com/dathere/qsv/blob/master/docs/whirlwind_tour.md) — longer-form walkthrough on the same dataset
 - [Recipe: Stats → Insights](Recipe-Stats-to-Insights) — what to do once you have stats
+- [Visualization (viz)](Visualization) — chart an unknown file with `viz smart`
 - [Performance Tuning](Performance-Tuning) — when to index, when to skip it
 - [Getting Started](Getting-Started) — overlaps significantly; this recipe is the "I have an unknown file" angle
