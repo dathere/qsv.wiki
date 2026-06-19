@@ -37,12 +37,15 @@ A single page rendering **every** chart type below, generated from the sample da
 | Plot OHLC price action | `viz candlestick` / `viz ohlc` | `--ohlc-open --high --low --close` |
 | Show flows between nodes | `viz sankey` | `--source --target [--value]` |
 | Compare entities across many axes | `viz radar` | `--cols a,b,c…` + optional `--series` |
+| Plot lat/lon points on a map | `viz map` | tile basemap; `--color`/`--size` encodings or `--density` heatmap |
 
 ## `viz smart` — the auto-dashboard
 
 `smart` profiles the dataset from qsv's [stats cache](Stats-Cache-and-Caching) (🪄) and lays out one panel per column in a grid:
 
-- **Correlation heatmap** — a Pearson matrix when there are 2+ continuous numeric columns.
+- **Correlation heatmap** — a Pearson matrix when there are 2+ continuous numeric columns, plus a **correlated-pair scatter** drill-down of the strongest pair beside it.
+- **Time-series trend** — a line of the first continuous numeric column over a detected date/datetime column.
+- **Geographic map** — when a latitude/longitude column pair is detected (by header name + numeric type + plausible coordinate ranges), a point map leads the dashboard. Because Mapbox panels can't share the typed subplot grid, a dashboard containing a map renders as a self-contained inline-div HTML page (so it's HTML-only — image export skips the map panel).
 - **Box plots** — for continuous numeric columns (quartiles drawn straight from the cache).
 - **Frequency bars** — for low-cardinality categoricals, booleans, and ratings.
 
@@ -67,6 +70,7 @@ curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/sales
 curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/stock_prices.csv
 curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/web_flows.csv
 curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/product_ratings.csv
+curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/quakes.csv
 ```
 
 ```bash
@@ -103,10 +107,27 @@ qsv viz sankey web_flows.csv --source source --target target --value sessions -o
 
 # radar — multi-axis brand comparison (one polygon per --series value, per-axis mean)
 qsv viz radar product_ratings.csv --cols battery,camera,performance,display,value,design --series brand -o radar.html
+
+# map — point map on token-free OpenStreetMap tiles; color by magnitude, size by depth
+qsv viz map quakes.csv --lat lat --lon lon --color magnitude --size depth_km -o map.html
+
+# map (density) — DensityMapbox heatmap of the same points, on a light Carto basemap
+qsv viz map quakes.csv --lat lat --lon lon --density --style carto-positron -o map_density.html
 ```
 
 > [!NOTE]
 > `--ohlc-open` is spelled out (not `--open`) because `--open` already means "open the result in a browser".
+
+### Maps in depth
+
+`viz map` plots `--lat`/`--lon` coordinates on a tile basemap and **auto-centers/zooms** to the data's bounding box (with antimeridian wrap, so clusters straddling the 180° line frame correctly).
+
+- **Encodings** (point maps): `--color <numeric>` for a continuous Viridis colorscale + colorbar, `--size <numeric>` for bubble sizes, or `--series <category>` for one trace per group. `--text <col>` adds per-point hover labels.
+- **`--density`** switches to a `DensityMapbox` heatmap, weighted by `--color`/`--size` (or uniform).
+- **`--style`** picks the basemap. **Token-free** (the default `open-street-map`, `carto-positron`, `carto-darkmatter`, `stamen-*`, `white-bg`) need no account. The Mapbox-hosted styles (`satellite`, `streets`, `dark`, …) require `--mapbox-token`.
+
+> [!TIP]
+> Pair this with [`geocode`](Geospatial) — turn city names or addresses into the `lat`/`lon` columns `viz map` plots.
 
 ## Static image export
 
@@ -123,4 +144,5 @@ qsv viz smart   sales_sample.csv -o overview.svg --width 1400 --height 900
 - [Metadata Profiling (profile)](Metadata-Profiling) — the stats profiling `viz smart` builds on
 - [Stats Cache & Caching](Stats-Cache-and-Caching) — why `viz smart` is fast
 - [Binary Variants](Binary-Variants) — which builds include the `viz` feature
+- [Geospatial](Geospatial) — `geocode` produces the lat/lon columns `viz map` plots
 - [Recipe: Inspect an Unknown CSV](Recipe-Inspect-Unknown-CSV) — pairs well with `viz smart`
