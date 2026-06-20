@@ -29,6 +29,8 @@ A single page rendering **every** chart type below, generated from the sample da
 | Compare a measure across categories | `viz bar` | `--agg sum\|mean\|count\|min\|max` when x repeats |
 | Show a trend over time / an ordered x | `viz line` | x is sorted numerically/temporally |
 | Relate two numeric columns | `viz scatter` | optional `--series` to color by group |
+| Relate three numeric columns | `viz scatter3d` | 3D scatter; `--color`/`--size` encodings |
+| See the 2D density of two numerics | `viz contour` | binned density grid; `--bins` |
 | See the distribution of one numeric column | `viz histogram` | `--bins` (default auto) |
 | Summarize spread (quartiles, outliers) | `viz box` | optional grouping x column |
 | Show parts of a whole | `viz pie` | `--donut` for a ring; `--y` value or counts |
@@ -38,15 +40,16 @@ A single page rendering **every** chart type below, generated from the sample da
 | Show flows between nodes | `viz sankey` | `--source --target [--value]` |
 | Compare entities across many axes | `viz radar` | `--cols a,b,c…` + optional `--series` |
 | Plot lat/lon points on a map | `viz map` | tile basemap; `--color`/`--size` encodings or `--density` heatmap |
+| Plot lat/lon on an offline projection map | `viz geo` | no tiles/token; `--projection`; same encodings as `map` |
 
 ## `viz smart` — the auto-dashboard
 
 `smart` profiles the dataset from qsv's [stats cache](Stats-Cache-and-Caching) (🪄) and lays out one panel per column in a grid:
 
-- **Correlation heatmap** — a Pearson matrix when there are 2+ continuous numeric columns, plus a **correlated-pair scatter** drill-down of the strongest pair beside it.
+- **Correlation heatmap** — a Pearson matrix when there are 2+ continuous numeric columns, plus a **correlated-pair drill-down** of the strongest pair beside it: a scatter, or — for large datasets where a scatter would overplot — a **2D density contour** (which embeds only a fixed bin grid). With 3+ numeric columns, a **3D scatter** of the strongest-correlation triple is added as well.
 - **Time-series trend** — a line of the first continuous numeric column over a detected date/datetime column.
-- **Geographic map** — when a latitude/longitude column pair is detected (by header name + numeric type + plausible coordinate ranges), a point map leads the dashboard. Because Mapbox panels can't share the typed subplot grid, a dashboard containing a map renders as a self-contained inline-div HTML page (so it's HTML-only — image export skips the map panel).
-- **Box plots** — for continuous numeric columns (quartiles drawn straight from the cache).
+- **Geographic map** — when a latitude/longitude column pair is detected (by header name + numeric type + plausible coordinate ranges), a map leads the dashboard: a **Mapbox tile map** for a local extent, or an offline **`ScatterGeo` projection world-overview** (no tiles or token) when the coordinates span a continental/global area. These non-cartesian panels (map/geo, and the 3D scatter) can't share the typed subplot grid, so a dashboard containing one renders as a self-contained inline-div HTML page — i.e. they're HTML-only, and static image export skips them.
+- **Box plots** — for continuous numeric columns (quartiles drawn straight from the cache). Sample points are overlaid by a **size heuristic**: every point for small data (≤ 1,000 rows), Tukey outliers for medium (≤ 10,000), and none above that (the box stays a fast cache-only quartile summary). Pass `--box-points outliers|all|suspected|none` to force a mode (now accepted by `smart`, not just `box`).
 - **Frequency bars** — for low-cardinality categoricals, booleans, and ratings.
 
 ID-like (near-unique) and high-cardinality text columns are reported and skipped. By default the dashboard **fits the data**: HTML output draws every eligible column (laid out as an inline grid beyond 8 panels), while static image export is capped at 8 panels.
@@ -100,6 +103,12 @@ qsv viz line stock_prices.csv --x date --y close -o line.html
 # scatter — units sold vs revenue
 qsv viz scatter sales_sample.csv --x units_sold --y revenue -o scatter.html
 
+# scatter3d — three numeric columns in 3D, colored by a fourth
+qsv viz scatter3d sales_sample.csv --x units_sold --y revenue --z shipping_cost --color profit_margin_pct -o scatter3d.html
+
+# contour — 2D density of two numeric columns (binned)
+qsv viz contour sales_sample.csv --x units_sold --y revenue --bins 20 -o contour.html
+
 # histogram — distribution of unit price
 qsv viz histogram sales_sample.csv --x unit_price -o histogram.html
 
@@ -130,6 +139,9 @@ qsv viz map quakes.csv --lat lat --lon lon --color magnitude --size depth_km -o 
 
 # map (density) — DensityMapbox heatmap of the same points, on a light Carto basemap
 qsv viz map quakes.csv --lat lat --lon lon --density --style carto-positron -o map_density.html
+
+# geo — offline projection map (no tiles/token); color by magnitude
+qsv viz geo quakes.csv --lat lat --lon lon --color magnitude --projection natural-earth -o geo.html
 ```
 
 > [!NOTE]
@@ -143,8 +155,10 @@ qsv viz map quakes.csv --lat lat --lon lon --density --style carto-positron -o m
 - **`--density`** switches to a `DensityMapbox` heatmap, weighted by `--color`/`--size` (or uniform).
 - **`--style`** picks the basemap. **Token-free** (the default `open-street-map`, `carto-positron`, `carto-darkmatter`, `stamen-*`, `white-bg`) need no account. The Mapbox-hosted styles (`satellite`, `streets`, `dark`, …) require `--mapbox-token`.
 
+**`viz geo`** is the tile-free alternative: it draws the same `--lat`/`--lon` points (and the same `--color`/`--size`/`--series`/`--text` encodings) on a `ScatterGeo` **projection** basemap — coastlines, land, and country borders rendered locally, so it works **fully offline with no tiles and no token**. Choose the projection with `--projection` (`natural-earth` default, plus `mercator`, `orthographic`, `equirectangular`, `albers-usa`, `robinson`, `winkel-tripel`, `mollweide`, `hammer`, `azimuthal-equal-area`). It's the better fit for continental/global data, which is exactly when `viz smart` auto-picks it over the tile map. There's no `--density` mode for `geo`.
+
 > [!TIP]
-> Pair this with [`geocode`](Geospatial) — turn city names or addresses into the `lat`/`lon` columns `viz map` plots.
+> Pair these with [`geocode`](Geospatial) — turn city names or addresses into the `lat`/`lon` columns `viz map` and `viz geo` plot.
 
 ## Static image export
 

@@ -24,6 +24,7 @@ Two commands, big footprint. `geocode` handles forward geocoding, reverse geocod
 | CSV → GeoJSON for QGIS / web maps | `geoconvert` | Specify `--geometry` for WKT or lat/lon |
 | GeoJSON / SHP → CSV | `geoconvert` | Drops to a flat tabular form |
 | Plot lat/lon points on an interactive map | [`viz map`](Visualization) | Tile basemap; point or `--density` heatmap |
+| Plot lat/lon on an offline projection map | [`viz geo`](Visualization) | `ScatterGeo` projection — no tiles or token; `--projection` |
 
 ## `geocode`
 
@@ -213,7 +214,7 @@ See also: [`/docs/help/geoconvert.md`](https://github.com/dathere/qsv/blob/maste
 ## See also
 
 - [Command Reference (index)](Command-Reference)
-- [Visualization (viz)](Visualization) — `viz map` plots lat/lon coordinates on an interactive map
+- [Visualization (viz)](Visualization) — `viz map` (tile basemap) and `viz geo` (offline projection) plot lat/lon coordinates on an interactive map
 - [Conversion & I/O](Conversion-and-IO) — broader I/O context
 - [HTTP & Web](HTTP-and-Web) — when you need API-based geocoding (e.g., Google, Mapbox) instead of local
 - [Cookbook → Geographic Enrichment](Recipe-Geographic-Enrichment)
