@@ -61,6 +61,23 @@ qsv viz smart sales_sample.csv --max-charts 6 --grid-cols 3 --limit 5 -o dashboa
 
 The sample above uses [`sales_sample.csv`](https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/sales_sample.csv) (500 e-commerce orders, designed so the correlation heatmap spans the full red→blue scale).
 
+### moarstats-informed dashboards 🪄
+
+If you run [`moarstats`](Aggregation-and-Statistics#moarstats) before `viz smart`, the dashboard reads the **extended statistics** it adds to the stats cache and makes better chart choices. Without a moarstats run the behavior is unchanged — the extra stats are simply absent, so `smart` falls back to its defaults.
+
+- **Bimodal → histogram.** A continuous column flagged bimodal/multimodal (high *bimodality coefficient*) renders as a **histogram** instead of a box plot — a box plot summarizes by quartiles and would hide the separate peaks. Needs `moarstats --advanced` (the bimodality coefficient derives from kurtosis).
+- **Box shape hints.** Box panels are annotated with the column's skew direction and outlier share — e.g. `account_age_days (right-skewed, 4.7% outliers)` — from the Pearson skewness and outlier-percentage stats. These work from a plain `qsv moarstats` run.
+- **Concentrated categoricals.** A high-cardinality categorical that would normally be skipped as ID-like noise is kept as a top-N bar when its *normalized entropy* is low (a few dominant categories rather than near-uniform noise).
+
+```bash
+# extend the stats cache, then let viz smart use it
+qsv moarstats --advanced customer_spend.csv
+qsv viz smart customer_spend.csv -o spend_dashboard.html
+# monthly_spend (bimodal) -> histogram; account_age_days (skewed) -> annotated box
+```
+
+The sample above uses [`customer_spend.csv`](https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/customer_spend.csv) (300 customers with a bimodal `monthly_spend` and a right-skewed `account_age_days`). Under the hood, `moarstats` regenerates the stats cache with the extra columns and `viz smart` reuses it — see [Stats Cache & Caching](Stats-Cache-and-Caching).
+
 ## Chart subcommands
 
 Grab the sample datasets first:

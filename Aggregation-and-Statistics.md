@@ -101,7 +101,9 @@ qsv stats --everything --stats-jsonl allegheny_property_sales.csv
 qsv moarstats allegheny_property_sales.csv
 ```
 
-See also: [`/docs/help/moarstats.md`](https://github.com/dathere/qsv/blob/master/docs/help/moarstats.md), [`stats`](#stats), [`pragmastat`](#pragmastat) — the robust-stats counterpart.
+**Feeds `viz smart`:** running `moarstats` before [`viz smart`](Visualization#moarstats-informed-dashboards) lets the auto-dashboard use the extended stats to pick better charts — bimodal columns (high bimodality coefficient, needs `--advanced`) render as histograms instead of box plots, and box panels are annotated with skew direction and outlier share.
+
+See also: [`/docs/help/moarstats.md`](https://github.com/dathere/qsv/blob/master/docs/help/moarstats.md), [`stats`](#stats), [`pragmastat`](#pragmastat) — the robust-stats counterpart, [Visualization](Visualization) — charting with `viz`.
 
 ## `frequency`
 
