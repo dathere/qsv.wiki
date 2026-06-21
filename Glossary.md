@@ -97,6 +97,10 @@ A hybrid AI approach that combines **symbolic** computation (deterministic algor
 
 A join where the matching predicate is not equality — typically a range comparison. `joinp --non-equi 'salary_left >= min_right AND salary_left <= max_right'` matches employees to salary bands. See [Joins & Set Ops → joinp](Joins-and-Set-Ops#joinp).
 
+### OKF (Open Knowledge Format)
+
+A vendor-neutral format for representing knowledge as plain markdown files with YAML frontmatter ([spec](https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf)). Available as the `okf` output format in `qsv describegpt`, which emits the Data Dictionary as an OKF document — a leaner, human-first sibling of [Semantic Markdown](#semantic-markdown). See [AI & Documentation → Open Knowledge Format output](AI-and-Documentation#open-knowledge-format-output---format-okf).
+
 ### Polars
 
 A vectorized DataFrame engine in Rust ([pola.rs](https://pola.rs)). Powers qsv's `sqlp`, `joinp`, `pivotp`, `scoresql`, plus reading capabilities in `count`, `lens`, `color`, `prompt`, `schema`. Polars supports larger-than-RAM and is highly multithreaded.

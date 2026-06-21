@@ -10,7 +10,7 @@ The flagship here is **`describegpt`** — a neuro-symbolic data dictionary gene
 
 Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0), `describegpt` can also tag each column with a **semantic Content Type** from a curated 47-token vocabulary (`email`, `phone`, `street_address`, `job_title`, `credit_card`, `ipv6_address`, …). Those tags then drive the new **[`synthesize`](#synthesize)** command, which generates a statistically-faithful *fake* CSV that mirrors the source's distributions and null rates while substituting realistic fakes for sensitive columns.
 
-For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/Describegpt.md) and the [output gallery](https://github.com/dathere/qsv/tree/master/docs/describegpt) (Markdown, JSON, TOON, Semantic Markdown, Spanish, Mandarin, and SQL-RAG examples).
+For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/Describegpt.md) and the [output gallery](https://github.com/dathere/qsv/tree/master/docs/describegpt) (Markdown, JSON, TOON, Semantic Markdown, OKF, Spanish, Mandarin, and SQL-RAG examples).
 
 > [!NOTE]
 > **Looking for `color` or `pro`?** `color` moved to [Selection & Inspection → color](Selection-and-Inspection#color) (it's the colorized cousin of `table`). `pro` moved to [Integrations → qsv pro bridge](Integrations#qsv-pro-bridge). Neither has an LLM/AI surface — they're listed here historically.
@@ -25,6 +25,7 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | Generate description + tags + dictionary | `describegpt --all` | The full "FAIRify" mode |
 | Emit the data dictionary as a JSON Schema | `describegpt --dictionary --format jsonschema` | Draft 2020-12; qsv/LLM extras under `x-qsv` |
 | Emit the data dictionary as Semantic Markdown | `describegpt --dictionary --format semanticmd` | Agent-parseable markdown ([semanticmd.org](https://semanticmd.org/)) a converter turns into JSON (20.2.0+) |
+| Emit the data dictionary as Open Knowledge Format | `describegpt --dictionary --format okf` | Leaner, vendor-neutral [OKF](https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf) markdown + YAML frontmatter |
 | Ask a natural-language question about a CSV | `describegpt --prompt "..."` | SQL-RAG sub-mode kicks in when needed |
 | Customize the Markdown layout | `describegpt --markdown-template my.toml` | MiniJinja TOML templates per inference kind (20.1.0+) |
 | Get multilingual descriptions (Spanish, Mandarin, …) | `describegpt --lang ...` | LLM-driven; quality varies by model |
@@ -108,7 +109,7 @@ qsv describegpt NYC_311.csv \
 
 ### Output formats
 
-`describegpt` emits **Markdown** (default), **JSON**, **TOON** ([Toon Format](https://toonformat.dev/) — a compact JSON encoding designed for LLM prompts), **JSONSchema**, and **SemanticMd** (both dictionary-centric — see below). See [`docs/describegpt/`](https://github.com/dathere/qsv/tree/master/docs/describegpt) for examples of each.
+`describegpt` emits **Markdown** (default), **JSON**, **TOON** ([Toon Format](https://toonformat.dev/) — a compact JSON encoding designed for LLM prompts), **JSONSchema**, **SemanticMd**, and **OKF** (the last three dictionary-centric — see below). See [`docs/describegpt/`](https://github.com/dathere/qsv/tree/master/docs/describegpt) for examples of each.
 
 ### JSON Schema output (`--format jsonschema`)
 
@@ -176,6 +177,37 @@ data = smd.to_json(smd.md_parse_body(body, schema), schema)   # -> the JSON obje
 A regenerate-and-verify check, [`check_semanticmd.py`](https://github.com/dathere/qsv/blob/master/docs/describegpt/check_semanticmd.py) (modeled on `qsv --generate-help-md`), converts the markdown in-process, asserts a few structural invariants, and diffs the result against the committed JSON artifact — so a behavior change in `datadict.yaml`, the `semantic-md` package, or the `semanticmd` template fails loudly instead of drifting unnoticed. Run `python3 check_semanticmd.py` to verify, or `--update` to refresh the artifact. The toolchain is fully version-pinned for reproducibility.
 
 > **Note:** `datadict.yaml` carries a small two-rule workaround for an upstream semantic-md quirk where a `{var|md}` run reaching end-of-document under-counts consumed tokens by one (dropping qsv's trailing attribution paragraph). The extra trailer rule can be removed once that is fixed upstream.
+
+### Open Knowledge Format output (`--format okf`)
+
+`describegpt --format okf` emits the Data Dictionary as an [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf) document — Google Cloud's vendor-neutral "knowledge as plain markdown + YAML frontmatter" format. It's a **leaner sibling of Semantic Markdown**: where `semanticmd` packs every column with Concept IDs, Roles, join keys, quality flags, and rich statistics for cross-dataset agents, OKF stays deliberately minimal and human-first, matching OKF's spec (a small required core plus arbitrary extensions). It reuses the exact same dictionary-inference pipeline — only the rendering template differs.
+
+The document has two parts:
+
+- **YAML frontmatter** — the required **`type`** key plus OKF's recommended `title`, `description` (a **single-sentence summary**), `resource`, `timestamp`, and `tags`. String scalars are quoted when needed so a `2020-12-31` value stays a string.
+- **`# <title>`** body — the full `--description` prose (when run), followed by a **`# Schema`** table:
+
+```
+| Column | Type | Content Type | Description | Enumeration |
+| --- | --- | --- | --- | --- |
+| `Unique Key` | integer | unique_id | A system-generated unique identifier for each record. |  |
+| `Status` | text | category | Current status of the complaint. | Assigned<br>Closed<br>…<br>Unspecified |
+```
+
+The columns are **Column** (name), **Type** (storage type — `integer`/`number`/`boolean`/`timestamp`/`text`), **Content Type** (the LLM-inferred semantic content type, e.g. `unique_id`, `date:%m/%d/%Y`, `category`), **Description** (the LLM column description), and **Enumeration** (low-cardinality choices joined with `<br>`; blank for high-cardinality columns).
+
+Two frontmatter mappings come from the shared dataset flags: **`--ds-source`** populates `resource` (the asset URI) and **`--ds-updated`** populates `timestamp`. The required `type` key is set with the OKF-only **`--okf-type`** flag (default `"CSV Table"`; set it to `"BigQuery Table"`, `"Snowflake Table"`, etc. to reflect the real source system).
+
+```bash
+# emit an OKF data dictionary, enriched with LLM labels, description & tags
+qsv describegpt customers.csv --all --format okf \
+  --okf-type "BigQuery Table" \
+  --ds-source "bq://acme/sales/customers" \
+  --ds-updated 2026-01-15 \
+  -o customers.okf.md
+```
+
+Like `jsonschema` and `semanticmd`, OKF **requires the dictionary phase** (`--dictionary` or `--all`), does not support the `--prompt` chat mode, and **implies `--infer-content-type`** (which populates the Content Type column). When the other phases run, the `--description` result feeds both the body prose and the single-sentence frontmatter `description`, and `--tags` are embedded in the frontmatter. Rendering goes through a user-overridable MiniJinja template (`okf_md_body_template`, see [`--markdown-template`](#--markdown-template-for-customizable-markdown-output-new-in-2010) below). See [`nyc311-describegpt-okf.md`](https://github.com/dathere/qsv/blob/master/docs/describegpt/nyc311-describegpt-okf.md) for a full example.
 
 ### Configurable prompts
 
