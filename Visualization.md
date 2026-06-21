@@ -63,7 +63,7 @@ To keep the self-contained HTML small and fast even on millions of rows, the poi
 | **Time-series trend** (line over a date/datetime) | > 50,000 points | **LTTB** (Largest-Triangle-Three-Buckets) |
 | Scatter drill-down pair, 3D scatter triple, map/geo lat-lon points, histogram source values | > 50,000 points | Uniform stride (every *n*-th row) |
 
-- **LTTB** is *shape-preserving*: it selects points by largest triangle area in (x, y) space, so brief **spikes and peaks survive** instead of being stepped over, and the **earliest and latest observation are always kept**. It applies only to the time-series panel, whose x-axis is chronologically sorted (LTTB requires monotonic x).
+- **LTTB** is *shape-preserving*: it selects points by largest triangle area in (x, y) space, so brief **spikes and peaks survive** instead of being stepped over, and the **earliest and latest observation are always kept**. It applies only to the time-series panel, whose x-axis is chronologically sorted (LTTB requires monotonic x). The algorithm is based on the paper [Downsampling Time Series for Visual Representation](https://skemman.is/bitstream/1946/15343/3/SS_MSthesis.pdf).
 - **Uniform stride** keeps every *n*-th row (endpoint-inclusive, so the first and last row are retained). It's used where x isn't ordered — a scatter cloud has no monotonic axis — and where two columns must share the same row indices (e.g. a bubble chart's color and size encodings).
 
 > [!NOTE]
