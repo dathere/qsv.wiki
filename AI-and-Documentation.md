@@ -30,7 +30,7 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | Customize the Markdown layout | `describegpt --markdown-template my.toml` | MiniJinja TOML templates per inference kind (20.1.0+) |
 | Get multilingual descriptions (Spanish, Mandarin, …) | `describegpt --lang ...` | LLM-driven; quality varies by model |
 | Use a local LLM (Ollama / Jan / LM Studio) | `describegpt -u http://localhost:11434/v1 --model ...` | Recommended for sensitive data; LLM timeout auto-disabled on localhost (21.1.0+) |
-| Feed describegpt extra dataset context | `describegpt --context-file notes.md ...` | Inlined into prompts as `{{ context }}` (21.1.0+) |
+| Feed describegpt extra dataset context | `describegpt --context-file notes.md ...` | Text/CSV/spreadsheet inlined as `{{ context }}`; PDF/image sent as a multimodal attachment (21.1.0+) |
 | Condense a text column into a summary | `apply summarize <column> -c summary` | Per-row LLM summarization; OpenAI-compatible (21.1.0+) |
 | Generate a statistically-faithful fake CSV | `synthesize` | Preserves distributions + null rates; substitutes realistic fakes (20.1.0+) |
 
@@ -215,12 +215,25 @@ The default prompt templates are in [`resources/describegpt_defaults.toml`](http
 
 ### `--context-file` for extra dataset context (new in 21.1.0)
 
-Pass `--context-file <file>` to feed the LLM additional context about the dataset — a Markdown (or plain text) file describing provenance, domain terms, column conventions, or anything the bare stats can't convey. The file's contents are inlined into the rendered prompts via the `{{ context }}` template variable, sharpening labels, descriptions, and tags without changing the deterministic symbolic half. The context is part of the cache key (keyed on file content), so editing it busts the describegpt cache; an empty context file collapses back to the no-context cache key.
+Pass `--context-file <file>` to feed the LLM additional context about the dataset — provenance, domain terms, variable/code labels, column conventions, or anything the bare stats can't convey. The context sharpens labels, descriptions, and tags without touching the deterministic symbolic half, and is part of the cache key (keyed on file content), so editing it busts the describegpt cache; an empty (or unset) context file collapses back to the no-context cache key and renders `{{ context }}` as an empty string.
+
+The file **type is sniffed from its contents, not its extension** (the same machinery the [`sniff`](Selection-and-Inspection#sniff) command uses), and is handled two ways depending on what it is:
+
+- **Text-extractable** — plain text, Markdown, CSV, and Excel/ODS spreadsheets (the latter extracted to CSV) are **inlined** into the rendered prompts via the `{{ context }}` template variable.
+- **Multimodal attachment** — PDF and image files (JPEG/PNG/WebP/GIF) are base64-encoded and sent to the LLM as a multimodal content block. This needs a **multimodal-capable model and endpoint** (e.g. a vision/PDF-aware model); plain text-only models will reject or ignore it.
+
+By default the context is injected into the **user** message, but a custom prompt-file template may reference `{{ context }}` anywhere to place it explicitly. Word/PowerPoint (`.docx`/`.pptx`) are **not** supported — convert them to PDF or text first. The whole attachment is capped at ~32 MB (the OpenAI per-request ceiling).
 
 ```bash
+# Markdown notes inlined as {{ context }}
 qsv describegpt sensor_readings.csv --all \
   --context-file dataset-notes.md \
   -u http://localhost:11434/v1 --model deepseek-r1:14b
+
+# a PDF data dictionary / codebook sent as a multimodal attachment
+qsv describegpt sensor_readings.csv --all \
+  --context-file codebook.pdf \
+  -u https://api.openai.com/v1 -m gpt-4o -k "$OPENAI_API_KEY"
 ```
 
 ### Content Types — semantic column labels (new in 20.1.0)
