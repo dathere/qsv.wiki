@@ -14,12 +14,12 @@
 
 A single page rendering **every** chart type below, generated from the sample datasets in [`examples/viz/`](https://github.com/dathere/qsv/tree/master/examples/viz):
 
-- **▶ View the gallery** (rendered): <https://raw.githack.com/dathere/qsv/master/examples/viz/gallery.html>
+- **▶ View the gallery** (rendered): <https://dathere.github.io/qsv/gallery.html>
 - Raw HTML (downloads / shows source): <https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/gallery.html>
 - The datasets + a copy-paste command per chart: [`examples/viz/README.md`](https://github.com/dathere/qsv/blob/master/examples/viz/README.md)
 
-> [!TIP]
-> `raw.githubusercontent.com` serves `.html` as `text/plain`, so a browser shows the source instead of rendering it. The **githack** link above serves it with the correct `text/html` type so the charts render (it shows a one-click "External Content Notice" the first time). Avoid `htmlpreview.github.io` for this page — it can't load Plotly, so the charts come up blank.
+> [!NOTE]
+> The gallery is served from **GitHub Pages**, published from [`examples/viz/`](https://github.com/dathere/qsv/tree/master/examples/viz) by a [workflow](https://github.com/dathere/qsv/blob/master/.github/workflows/viz-gallery-pages.yml) on every push to `master`. It renders with the correct `text/html` type, so the charts and the embedded smart-dashboard iframes load directly — no third-party proxy. The `raw.githubusercontent.com` link above serves `.html` as `text/plain` (shows source), so use it only to view or download the file.
 
 ## Quick decision table
 
