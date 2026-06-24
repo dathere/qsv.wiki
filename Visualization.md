@@ -48,13 +48,13 @@ A single page rendering **every** chart type below, generated from the sample da
 
 - **Correlation heatmap** — a Pearson matrix when there are 2+ continuous numeric columns, plus a **correlated-pair drill-down** of the strongest pair beside it: a scatter, or — for large datasets where a scatter would overplot — a **2D density contour** (which embeds only a fixed bin grid). With 3+ numeric columns, a **3D scatter** of the strongest-correlation triple is added as well.
 - **Time-series trend** — a line of the first continuous numeric column over a detected date/datetime column.
-- **Geographic map** — when a latitude/longitude column pair is detected (by header name + numeric type + plausible coordinate ranges), a map leads the dashboard: a **Mapbox tile map** for a local extent, or an offline **`ScatterGeo` projection world-overview** (no tiles or token) when the coordinates span a continental/global area. These non-cartesian panels (map/geo, and the 3D scatter) can't share the typed subplot grid, so a dashboard containing one renders as a self-contained inline-div HTML page — i.e. they're HTML-only, and static image export skips them.
+- **Geographic map** — when a latitude/longitude column pair is detected (by header name + numeric type + plausible coordinate ranges), a map **leads the dashboard on a full-width row**: a **Mapbox tile map** for a local extent, or an offline **`ScatterGeo` projection world-overview** (no tiles or token) when the coordinates span a continental/global area. Points far from the cluster centroid (beyond the Tukey far-out fence of all point-to-centroid distances) are flagged as **geographic outliers** — drawn with a distinct marker and excluded from the core extent, so a few strays don't inflate the zoom. With the [`geocode`](Geospatial) feature, the core extent's bounding box is **reverse-geocoded** against the local Geonames index and drawn as a labeled box plus a location summary (e.g. *"New York & New Jersey, United States"*); when outliers exist, a second dotted box marks the full extent and the HTML map gains **"Core extent" / "Full extent"** buttons to jump between views. In **static image export** the map renders as an offline `ScatterGeo` projection fit to the data extent (US-spanning data uses `albers-usa`) — only the **Mapbox tile map and 3D scatter stay HTML-only**.
 - **Box plots** — for continuous numeric columns (quartiles drawn straight from the cache). Sample points are overlaid by a **size heuristic**: every point for small data (≤ 1,000 rows), Tukey outliers for medium (≤ 10,000), and none above that (the box stays a fast cache-only quartile summary). Pass `--box-points outliers|all|suspected|none` to force a mode (now accepted by `smart`, not just `box`).
 - **Frequency bars** — for low-cardinality categoricals, booleans, and ratings. Each bar chart shows the **top-N categories** (`--limit`, default 10) plus two aggregate buckets that mirror [`qsv frequency`](Aggregation-and-Statistics#frequency): a **`(NULL)`** bar for empty cells and an **`Other (N)`** bar collecting the categories beyond the limit (N = how many distinct values were rolled up). Both are drawn in muted grey to read as summaries, set apart from the palette-colored real categories, and are shown by default — suppress them with `--no-nulls` / `--no-other`.
 
 When one bucket **dwarfs** the rest (e.g. a dominant `(NULL)` or `Other`), the panel switches its y-axis to a **logarithmic scale** so the small categories stay readable. This is controlled by `--log-scale auto|on|off` (default `auto`, which kicks in only on high-dynamic-range panels; `on` forces it on every frequency panel, `off` keeps everything linear). A log panel carries two redundant cues so it's never mistaken for linear: a **`count (log)`** y-axis title, and **diagonal hatching** on the muted-grey `(NULL)`/`Other` bars.
 
-ID-like (near-unique) and high-cardinality text columns are reported and skipped. By default the dashboard **fits the data**: HTML output draws every eligible column (laid out as an inline grid beyond 8 panels), while static image export is capped at 8 panels.
+ID-like (near-unique) and high-cardinality text columns are reported and skipped. By default the dashboard **fits the data** (up to 64 panels) for **both HTML and static image export**: up to 8 cartesian panels render as one typed subplot grid; beyond 8, HTML switches to an inline-div grid of independent plots and static export uses domain-positioned axes to fit them all in a single image. Cap the count with `--max-charts`.
 
 ### Data size & downsampling
 
@@ -85,12 +85,18 @@ The sample above uses [`sales_sample.csv`](https://raw.githubusercontent.com/dat
 
 If you run [`moarstats`](Aggregation-and-Statistics#moarstats) before `viz smart`, the dashboard reads the **extended statistics** it adds to the stats cache and makes better chart choices. Without a moarstats run the behavior is unchanged — the extra stats are simply absent, so `smart` falls back to its defaults.
 
+> [!TIP]
+> Pass **`--smarter`** to do this in one step — `viz smart` runs `moarstats --advanced` for you (one extra pass over the data, writing the `.stats.csv` sidecars + an `.idx` index) before building the dashboard.
+
 - **Bimodal → histogram.** A continuous column flagged bimodal/multimodal (high *bimodality coefficient*) renders as a **histogram** instead of a box plot — a box plot summarizes by quartiles and would hide the separate peaks. Needs `moarstats --advanced` (the bimodality coefficient derives from kurtosis).
 - **Box shape hints.** Box panels are annotated with the column's skew direction and outlier share — e.g. `account_age_days (right-skewed, 4.7% outliers)` — from the Pearson skewness and outlier-percentage stats. These work from a plain `qsv moarstats` run.
 - **Concentrated categoricals.** A high-cardinality categorical that would normally be skipped as ID-like noise is kept as a top-N bar when its *normalized entropy* is low (a few dominant categories rather than near-uniform noise).
 
 ```bash
-# extend the stats cache, then let viz smart use it
+# one step: --smarter runs moarstats --advanced for you first
+qsv viz smart customer_spend.csv --smarter -o spend_dashboard.html
+
+# or do it manually — extend the stats cache, then let viz smart reuse it
 qsv moarstats --advanced customer_spend.csv
 qsv viz smart customer_spend.csv -o spend_dashboard.html
 # monthly_spend (bimodal) -> histogram; account_age_days (skewed) -> annotated box
@@ -177,9 +183,22 @@ qsv viz geo quakes.csv --lat lat --lon lon --color magnitude --projection natura
 > [!TIP]
 > Pair these with [`geocode`](Geospatial) — turn city names or addresses into the `lat`/`lon` columns `viz map` and `viz geo` plot.
 
+## Theming
+
+`--theme` applies a built-in [Plotly theme](https://plotly.com/python/templates/) — background, fonts, and axis styling — to **any** chart type, including `viz smart`. Choose from `default`, `plotly_white`, `plotly_dark`, `seaborn`, `seaborn_whitegrid`, `seaborn_dark`, `matplotlib`, and `plotnine` (case-insensitive; hyphens accepted). When omitted, qsv's built-in look is used.
+
+```bash
+qsv viz smart sales_sample.csv --theme plotly_dark -o dashboard_dark.html
+qsv viz bar sales_sample.csv --x region --y revenue --agg sum --theme seaborn -o bar.html
+```
+
+> Don't confuse `--theme` (the chart's visual style, all chart types) with `--style` (the map **basemap**, `viz map` only).
+
 ## Static image export
 
 Any chart can be written as a static image instead of HTML — just change the extension. This needs a `viz_static` build (the prebuilt full binaries qualify) and a local Chrome/Firefox for Plotly's image renderer.
+
+`viz smart` dashboards export in full — **all eligible panels** (beyond 8, laid out with domain-positioned axes), including the offline `ScatterGeo` map fit to the data extent. Only the **Mapbox tile map** (it needs network tiles) and **3D scatter** panels stay HTML-only.
 
 ```bash
 qsv viz scatter sales_sample.csv --x units_sold --y revenue -o scatter.png
