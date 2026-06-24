@@ -44,6 +44,7 @@
 ### Tuning & Internals
 - [Performance Tuning](Performance-Tuning)
 - [Tuned csv Fork Benchmarks](Tuned-csv-Fork-Benchmarks)
+- [Security & Dependency Audits](Security-and-Dependencies)
 - [Environment Variables](Environment-Variables)
 - [Stats Cache & Caching](Stats-Cache-and-Caching)
 - [Lookup Tables](Lookup-Tables)

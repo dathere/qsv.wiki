@@ -1,0 +1,82 @@
+# Security & Dependency Audits
+
+**Tier:** [Advanced](Tier-Legend)
+
+qsv has a large dependency tree (~1,000 crates with `all_features`). To keep it
+healthy, qsv runs an automated security audit every day and deals with findings
+in one of two ways: **patch the dependency at the source** (via a fork) when qsv
+can fix it, or **record a vetted ignore** when the finding is a transitive
+dependency qsv cannot upgrade directly.
+
+To report a vulnerability, see the repo's
+[SECURITY.md](https://github.com/dathere/qsv/blob/master/SECURITY.md).
+
+## The daily audit
+
+The [`security-audit.yml`](https://github.com/dathere/qsv/blob/master/.github/workflows/security-audit.yml)
+GitHub Action runs [`cargo audit`](https://github.com/rustsec/rustsec/tree/main/cargo-audit)
+(via `rustsec/audit-check`) on a schedule, checking `Cargo.lock` against the
+[RustSec Advisory Database](https://rustsec.org/). New advisories are filed as
+issues automatically.
+
+`cargo audit` reads its configuration from
+[`.cargo/audit.toml`](https://github.com/dathere/qsv/blob/master/.cargo/audit.toml),
+which holds the vetted ignore list described below. The same file applies when
+you run `cargo audit` locally.
+
+## Two ways qsv handles a finding
+
+### 1. Patch the fork
+
+When the affected crate is one qsv can fix — or it's only a few lines away from
+dropping the bad dependency — qsv maintains a patched fork and wires it in via
+`[patch.crates-io]` in [`Cargo.toml`](https://github.com/dathere/qsv/blob/master/Cargo.toml).
+This removes the advisory at the source rather than suppressing it.
+
+Forks qsv currently patches in:
+
+| Crate(s) | Fork / source | Why |
+|---|---|---|
+| `csv`, `csv-core`, `csv-index` | [`dathere/rust-csv`](https://github.com/dathere/rust-csv) (`qsv-tuned`) | Performance tuning — see [Tuned csv Fork Benchmarks](Tuned-csv-Fork-Benchmarks) |
+| `sled` | [`dathere/sled`](https://github.com/dathere/sled) (`v0.34.7-drop-fxhash`) | Drops unmaintained `instant` (RUSTSEC-2024-0384) and unmaintained `fxhash` (RUSTSEC-2025-0057, replaced with `rustc-hash`) |
+| `object_store` | [`kdn36/arrow-rs-object-store`](https://github.com/kdn36/arrow-rs-object-store) (`feat_with_dns_resolver`) | Adds the `with_dns_resolver` method polars-io requires |
+| `csvlens` | [`jqnatividad/csvlens`](https://github.com/jqnatividad/csvlens) | Bump dependencies until upstream PR merges |
+| `csvs_convert` | [`jqnatividad/csvs_convert`](https://github.com/jqnatividad/csvs_convert) | Bump dependencies until upstream PR merges |
+| `whatlang` | [`jqnatividad/whatlang-rs`](https://github.com/jqnatividad/whatlang-rs) | Bump `hashbrown` until upstream PR merges |
+| `self_update` | [`jaemk/self_update`](https://github.com/jaemk/self_update) (pinned rev) | Use merged upstream fix while awaiting a release |
+| `polars` | [`pola-rs/polars`](https://github.com/pola-rs/polars) (pinned tag/rev) | Track latest upstream fixes ahead of crates.io releases |
+
+> **Note:** `[patch.crates-io]` forks are stripped on `cargo publish`, so they
+> only apply to git-checkout builds (CI, local dev, the release workflows).
+> `cargo install qsv` from crates.io is not currently supported.
+
+### 2. Vetted ignore
+
+Some advisories are **"unmaintained"** notices (not vulnerabilities) for crates
+that arrive deep in the tree through dependencies qsv does not control. When qsv
+cannot upgrade or fork its way out, the advisory is recorded in
+`.cargo/audit.toml` with a comment documenting the dependency chain and the
+upstream that must update before the entry can be removed. The list is
+re-evaluated periodically and pruned as upstreams migrate.
+
+Current ignores:
+
+| Advisory | Crate | Reaches qsv via | Notes |
+|---|---|---|---|
+| [RUSTSEC-2026-0173](https://rustsec.org/advisories/RUSTSEC-2026-0173) | `proc-macro-error2` | `jaq` → `jiff` → `defmt` (optional) → `defmt-macros` | jiff's `defmt` feature is never enabled, so it's in `Cargo.lock` but **never compiled or linked** ([#4072](https://github.com/dathere/qsv/issues/4072)) |
+| [RUSTSEC-2025-0141](https://rustsec.org/advisories/RUSTSEC-2025-0141) | `bincode` | `polars` → `polars-utils` | Clears when polars updates |
+| [RUSTSEC-2024-0436](https://rustsec.org/advisories/RUSTSEC-2024-0436) | `paste` | `tikv-jemalloc-ctl` | Clears when tikv-jemalloc-ctl updates |
+| [RUSTSEC-2025-0134](https://rustsec.org/advisories/RUSTSEC-2025-0134) | `rustls-pemfile` | `plotly` → `plotly_static` → `webdriver-downloader` → `reqwest 0.11` | Clears when plotly's deps move to `reqwest 0.12` |
+
+## Running the audit yourself
+
+```bash
+cargo install cargo-audit
+cargo audit          # honors .cargo/audit.toml
+```
+
+To see what a given ignored advisory actually pulls in:
+
+```bash
+cargo tree -i <crate> --target all --all-features
+```
