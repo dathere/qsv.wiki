@@ -18,6 +18,8 @@ A single page rendering **every** chart type below, generated from the sample da
 - Raw HTML (downloads / shows source): <https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/gallery.html>
 - The datasets + a copy-paste command per chart: [`examples/viz/README.md`](https://github.com/dathere/qsv/blob/master/examples/viz/README.md)
 
+_The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer, sunburst` dashboard) render their in-sector labels **radially** — running along each ring's spoke — a plotly.js 3.6 refinement that keeps deep-path labels legible instead of clipping them tangentially._
+
 > [!NOTE]
 > The gallery is served from **GitHub Pages**, published from [`examples/viz/`](https://github.com/dathere/qsv/tree/master/examples/viz) by a [workflow](https://github.com/dathere/qsv/blob/master/.github/workflows/viz-gallery-pages.yml) on every push to `master`. It renders with the correct `text/html` type, so the charts and the embedded smart-dashboard iframes load directly — no third-party proxy. The `raw.githubusercontent.com` link above serves `.html` as `text/plain` (shows source), so use it only to view or download the file.
 
@@ -197,7 +199,7 @@ qsv viz geo quakes.csv --lat lat --lon lon --color magnitude --projection natura
 `viz treemap` and `viz sunburst` both render a **part-to-whole hierarchy** from the `--cols` you list — each column is one nesting level, outermost first (e.g. `--cols region,product_category` nests categories inside regions). They differ only in shape, so pick by what you want to read:
 
 - **`viz treemap`** draws nested **rectangles** where **area encodes size** — best when you want to *compare magnitudes* across the hierarchy.
-- **`viz sunburst`** draws **concentric rings** that emphasize **parent-child structure** — best for *deeper* hierarchies (3+ levels) where ring lineage reads more clearly than nested boxes.
+- **`viz sunburst`** draws **concentric rings** that emphasize **parent-child structure** — best for *deeper* hierarchies (3+ levels) where ring lineage reads more clearly than nested boxes. In-sector labels orient **radially** (along each ring's spoke), so even a crowded deep-path ring stays legible rather than clipping tangential text.
 
 Sizing:
 
