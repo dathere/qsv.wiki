@@ -34,6 +34,8 @@ A single page rendering **every** chart type below, generated from the sample da
 | See the distribution of one numeric column | `viz histogram` | `--bins` (default auto) |
 | Summarize spread (quartiles, outliers) | `viz box` | optional grouping x column |
 | Show parts of a whole | `viz pie` | `--donut` for a ring; `--y` value or counts |
+| Show a nested part-to-whole as sized tiles | `viz treemap` | nested rectangles — area encodes size (best for size comparison); `--cols dim1,dim2…` (levels, outer first), optional `--value`/`--agg` |
+| Show a nested hierarchy as rings | `viz sunburst` | concentric rings — emphasize parent-child structure (best for deeper paths); same inputs as `treemap` |
 | Spot correlations across many numerics | `viz heatmap` | Pearson matrix (RdBu, −1…1) — no `--x/--y/--z` |
 | Cross-tabulate two categories by a measure | `viz heatmap` | give `--x`, `--y` **and** `--z` (pivot mode) |
 | Plot OHLC price action | `viz candlestick` / `viz ohlc` | `--ohlc-open --high --low --close` |
@@ -48,6 +50,7 @@ A single page rendering **every** chart type below, generated from the sample da
 
 - **Correlation heatmap** — a Pearson matrix when there are 2+ continuous numeric columns, plus a **correlated-pair drill-down** of the strongest pair beside it: a scatter, or — for large datasets where a scatter would overplot — a **2D density contour** (which embeds only a fixed bin grid). With 3+ numeric columns, a **3D scatter** of the strongest-correlation triple is added as well.
 - **Time-series trend** — a line of the first continuous numeric column over a detected date/datetime column.
+- **Part-to-whole hierarchy** — when 2+ low-cardinality dimensions are present, a full-width **treemap** (shallow 2-level hierarchy — area encodes size) or **sunburst** (deeper 3-level hierarchy — concentric rings) nesting them. `auto` follows best practice for the depth; override with `--hierarchy-style auto|treemap|sunburst`. A panel is only auto-built when the dimensions are **actually associated** (bias-corrected Cramér's V ≥ 0.10 across every pair) — nesting statistically independent categoricals just replicates each level's marginal at every branch and tells you nothing the separate frequency bars don't, so that case is skipped with a note on stderr. An explicit `--hierarchy-style treemap|sunburst` bypasses the screen and forces the panel.
 - **Geographic map** — when a latitude/longitude column pair is detected (by header name + numeric type + plausible coordinate ranges), a map **leads the dashboard on a full-width row**: a **Mapbox tile map** for a local extent, or an offline **`ScatterGeo` projection world-overview** (no tiles or token) when the coordinates span a continental/global area. Points far from the cluster centroid (beyond the Tukey far-out fence of all point-to-centroid distances) are flagged as **geographic outliers** — drawn with a distinct marker and excluded from the core extent, so a few strays don't inflate the zoom. With the [`geocode`](Geospatial) feature, the core extent's bounding box is **reverse-geocoded** against the local Geonames index and drawn as a labeled box plus a location summary (e.g. *"New York & New Jersey, United States"*); when outliers exist, a second dotted box marks the full extent and the HTML map gains **"Core extent" / "Full extent"** buttons to jump between views. In **static image export** the map renders as an offline `ScatterGeo` projection fit to the data extent (US-spanning data uses `albers-usa`) — only the **Mapbox tile map and 3D scatter stay HTML-only**.
 - **Box plots** — for continuous numeric columns (quartiles drawn straight from the cache). Sample points are overlaid by a **size heuristic**: every point for small data (≤ 1,000 rows), Tukey outliers for medium (≤ 10,000), and none above that (the box stays a fast cache-only quartile summary). Pass `--box-points outliers|all|suspected|none` to force a mode (now accepted by `smart`, not just `box`).
 - **Frequency bars** — for low-cardinality categoricals, booleans, and ratings. Each bar chart shows the **top-N categories** (`--limit`, default 10) plus two aggregate buckets that mirror [`qsv frequency`](Aggregation-and-Statistics#frequency): a **`(NULL)`** bar for empty cells and an **`Other (N)`** bar collecting the categories beyond the limit (N = how many distinct values were rolled up). Both are drawn in muted grey to read as summaries, set apart from the palette-colored real categories, and are shown by default — suppress them with `--no-nulls` / `--no-other`.
@@ -141,6 +144,12 @@ qsv viz box sales_sample.csv --y revenue -o box.html
 # pie (donut) — revenue share by product category
 qsv viz pie sales_sample.csv --x product_category --y revenue --donut -o pie.html
 
+# treemap — nested part-to-whole as sized tiles (--cols are the levels, outer first), sized by a --value sum
+qsv viz treemap sales_sample.csv --cols region,product_category --value revenue --agg sum -o treemap.html
+
+# sunburst — deeper hierarchy as concentric rings; sized by row count when --value is omitted
+qsv viz sunburst sales_sample.csv --cols region,product_category,payment_method -o sunburst.html
+
 # heatmap (correlation) — Pearson matrix over all numeric columns
 qsv viz heatmap sales_sample.csv -o heatmap_corr.html
 
@@ -182,6 +191,28 @@ qsv viz geo quakes.csv --lat lat --lon lon --color magnitude --projection natura
 
 > [!TIP]
 > Pair these with [`geocode`](Geospatial) — turn city names or addresses into the `lat`/`lon` columns `viz map` and `viz geo` plot.
+
+### Hierarchy charts in depth
+
+`viz treemap` and `viz sunburst` both render a **part-to-whole hierarchy** from the `--cols` you list — each column is one nesting level, outermost first (e.g. `--cols region,product_category` nests categories inside regions). They differ only in shape, so pick by what you want to read:
+
+- **`viz treemap`** draws nested **rectangles** where **area encodes size** — best when you want to *compare magnitudes* across the hierarchy.
+- **`viz sunburst`** draws **concentric rings** that emphasize **parent-child structure** — best for *deeper* hierarchies (3+ levels) where ring lineage reads more clearly than nested boxes.
+
+Sizing:
+
+- By default each leaf is sized by its **row count** (how many rows fall under that path).
+- Add **`--value <numeric>`** to size by a measure instead, and **`--agg sum|count`** to choose how repeated paths roll up (`sum` is the default when `--value` is given). Unlike `viz bar`, these charts accept **only the additive aggregations** `sum` and `count` — `mean`/`min`/`max` would break the part-to-whole invariant (a parent must equal the sum of its children) and are rejected.
+
+In `viz smart`, the same hierarchy appears as an auto-built panel governed by the association screen described above; the standalone subcommands have no such screen — they always build the chart you ask for.
+
+```bash
+# treemap — revenue by region then product category, summed
+qsv viz treemap sales_sample.csv --cols region,product_category --value revenue --agg sum -o treemap.html
+
+# sunburst — a deeper 3-level hierarchy, sized by row count (no --value)
+qsv viz sunburst sales_sample.csv --cols region,product_category,payment_method -o sunburst.html
+```
 
 ## Theming
 
