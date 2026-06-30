@@ -6,7 +6,7 @@
 > [!NOTE]
 > Per-command flag reference lives in [`/docs/help/viz.md`](https://github.com/dathere/qsv/blob/master/docs/help/viz.md). This page is the *workflow* layer — when to reach for each chart and how `viz smart` builds a dashboard for you.
 
-`viz` turns a CSV/TSV straight into interactive [Plotly](https://plotly.com/javascript/) charts — no notebook, no spreadsheet round-trip. Output is a **self-contained HTML file** (the Plotly runtime is embedded, so it works offline) written to `--output` or stdout. With a `viz_static` build you can export **PNG / SVG / PDF / JPEG / WebP** instead (needs a local Chrome/Firefox for Plotly's renderer). Pass `--open` to pop the result straight into your browser.
+`viz` turns a CSV/TSV straight into interactive [Plotly](https://plotly.com/javascript/) charts — no notebook, no spreadsheet round-trip. Output is a **self-contained HTML file** (the Plotly runtime is embedded, so it works offline) written to `--output` or stdout. With a `viz_static` build you can export **PNG / SVG / PDF / JPEG / WebP** instead (needs a local Chrome/Firefox for Plotly's renderer). Pass `--open` to pop the result straight into your browser. Interactive HTML charts carry a **⛶ fullscreen** button in the Plotly modebar.
 
 `viz` is behind the `viz` feature flag (✨) — it ships in the prebuilt `qsv` binaries but **not** in `qsvlite` or `qsvdp`. See [Binary Variants](Binary-Variants).
 
@@ -45,6 +45,8 @@ _The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer
 | Compare entities across many axes | `viz radar` | `--cols a,b,c…` + optional `--series` |
 | Plot lat/lon points on a map | `viz map` | tile basemap; `--color`/`--size` encodings or `--density` heatmap |
 | Plot lat/lon on an offline projection map | `viz geo` | no tiles/token; `--projection`; same encodings as `map` |
+| Fill whole regions by a value | `viz choropleth` | countries (ISO-3) / US states built-in, or custom `--geojson`; `--geocode` derives codes from lat/lon |
+| Bin lat/lon points into custom regions | `viz choropleth` | point-in-polygon into a `--geojson`, colored by count or a `--value` measure |
 
 ## `viz smart` — the auto-dashboard
 
@@ -54,6 +56,7 @@ _The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer
 - **Time-series trend** — a line of the first continuous numeric column over a detected date/datetime column.
 - **Part-to-whole hierarchy** — when 2+ low-cardinality dimensions are present, a full-width **treemap** (shallow 2-level hierarchy — area encodes size) or **sunburst** (deeper 3-level hierarchy — concentric rings) nesting them. `auto` follows best practice for the depth; override with `--hierarchy-style auto|treemap|sunburst`. A panel is only auto-built when the dimensions are **actually associated** (bias-corrected Cramér's V ≥ 0.10 across every pair) — nesting statistically independent categoricals just replicates each level's marginal at every branch and tells you nothing the separate frequency bars don't, so that case is skipped with a note on stderr. An explicit `--hierarchy-style treemap|sunburst` bypasses the screen and forces the panel.
 - **Geographic map** — when a latitude/longitude column pair is detected (by header name + numeric type + plausible coordinate ranges), a map **leads the dashboard on a full-width row**: a **Mapbox tile map** for a local extent, or an offline **`ScatterGeo` projection world-overview** (no tiles or token) when the coordinates span a continental/global area. Points far from the cluster centroid (beyond the Tukey far-out fence of all point-to-centroid distances) are flagged as **geographic outliers** — drawn with a distinct marker and excluded from the core extent, so a few strays don't inflate the zoom. With the [`geocode`](Geospatial) feature, the core extent's bounding box is **reverse-geocoded** against the local Geonames index and drawn as a labeled box plus a location summary (e.g. *"New York & New Jersey, United States"*); when outliers exist, a second dotted box marks the full extent and the HTML map gains **"Core extent" / "Full extent"** buttons to jump between views. In **static image export** the map renders as an offline `ScatterGeo` projection fit to the data extent (US-spanning data uses `albers-usa`) — only the **Mapbox tile map and 3D scatter stay HTML-only**.
+- **Geographic choropleth** — a companion panel to the point map. When the lat/lon points reverse-geocode to **two or more regions**, `smart` adds a filled-region panel: a per-**US-state** fill when every point lands in the United States, otherwise a per-**country** (ISO-3) fill, framed to the filled geometries via Plotly `fitbounds` so regions are never clipped. This panel needs the [`geocode`](Geospatial) feature (bundled in the prebuilt `qsv`/`qsvpy` binaries and any `all_features` build); a minimal `viz`-only build shows just the point map. Supply a custom **`--geojson`** (with **`--feature-id-key`**) to instead bin each point into the polygon that contains it — **point-in-polygon**, exact, no geocoding — colored by row count or a `--value`/`--agg` measure. Points falling outside every region snap to the nearest one within `--snap-max-dist` (10 km default) or are dropped (`--no-snap`); the dropped-point count is reported in the panel title. Metro-scale region sets render on a token-free MapLibre tile basemap; country/continental sets use the offline projection.
 - **Box plots** — for continuous numeric columns (quartiles drawn straight from the cache). Sample points are overlaid by a **size heuristic**: every point for small data (≤ 1,000 rows), Tukey outliers for medium (≤ 10,000), and none above that (the box stays a fast cache-only quartile summary). Pass `--box-points outliers|all|suspected|none` to force a mode (now accepted by `smart`, not just `box`).
 - **Frequency bars** — for low-cardinality categoricals, booleans, and ratings. Each bar chart shows the **top-N categories** (`--limit`, default 10) plus two aggregate buckets that mirror [`qsv frequency`](Aggregation-and-Statistics#frequency): a **`(NULL)`** bar for empty cells and an **`Other (N)`** bar collecting the categories beyond the limit (N = how many distinct values were rolled up). Both are drawn in muted grey to read as summaries, set apart from the palette-colored real categories, and are shown by default — suppress them with `--no-nulls` / `--no-other`.
 
@@ -109,6 +112,25 @@ qsv viz smart customer_spend.csv -o spend_dashboard.html
 
 The sample above uses [`customer_spend.csv`](https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/customer_spend.csv) (300 customers with a bimodal `monthly_spend` and a right-skewed `account_age_days`). Under the hood, `moarstats` regenerates the stats cache with the extra columns and `viz smart` reuses it — see [Stats Cache & Caching](Stats-Cache-and-Caching).
 
+### Dictionary-guided panel selection (EXPERIMENTAL)
+
+By default `viz smart` routes each column to a panel from its **statistics** alone. Passing **`--dictionary`** layers in a [`describegpt`](AI-and-Documentation#describegpt) **data dictionary** so panels are chosen from each field's *semantic role* instead of (just) its stats: dimensions and numeric codes (`ward`, `census_tract`, `zone`) become bars, measures get box / correlation / trend panels, date & datetime columns feed the time-series (not noisy frequency bars), identifiers / PII / free-text are skipped, and lat/lon feed the map. The dictionary's field **labels become panel titles**. Columns the dictionary can't classify still fall back to the statistical heuristic.
+
+`--dictionary <src>` takes either:
+
+- **`infer`** — run `describegpt` on the input now and use its output. Needs a reachable LLM (set `QSV_LLM_MODEL`, and `QSV_LLM_BASE_URL` / `QSV_LLM_APIKEY` as needed). Add **`--dictionary-context <file>`** (a glossary, README, data dictionary, or PDF) to feed `describegpt` extra context — better context yields better role/label tags, hence a better dashboard.
+- a **path** to an existing describegpt dictionary file (jsonschema or json) — reused as-is, no LLM call.
+
+Dictionary generation or read failures **soft-fall back** to the stats-only dashboard, so it's safe to leave on.
+
+```bash
+# infer a data dictionary with a local LLM, then build a semantics-guided dashboard
+qsv viz smart customer_spend.csv --dictionary infer -o spend_dashboard.html
+
+# reuse an existing dictionary file (no LLM call)
+qsv viz smart customer_spend.csv --dictionary customer_spend.schema.json -o spend_dashboard.html
+```
+
 ## Chart subcommands
 
 Grab the sample datasets first:
@@ -119,6 +141,10 @@ curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/stock
 curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/web_flows.csv
 curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/product_ratings.csv
 curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/quakes.csv
+curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/country_stats.csv
+curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/us_state_stats.csv
+curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/western_states.csv
+curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/western_states.geojson
 ```
 
 ```bash
@@ -176,6 +202,18 @@ qsv viz map quakes.csv --lat lat --lon lon --density --style carto-positron -o m
 
 # geo — offline projection map (no tiles/token); color by magnitude
 qsv viz geo quakes.csv --lat lat --lon lon --color magnitude --projection natural-earth -o geo.html
+
+# choropleth — fill countries by GDP, matched by ISO-3 code (token-free projection basemap)
+qsv viz choropleth country_stats.csv --locations iso3 --value gdp_usd_tn --color-scale viridis -o choropleth.html
+
+# choropleth (US states) — built-in state geometry on the albers-usa projection, no GeoJSON needed
+qsv viz choropleth us_state_stats.csv --locations state --value renewable_electricity_pct \
+    --location-mode usa-states -o choropleth_states.html
+
+# choropleth (--map) — filled custom regions on a MapLibre tile basemap, matched by --feature-id-key
+qsv viz choropleth western_states.csv --locations state --value wind_capacity_gw \
+    --geojson western_states.geojson --feature-id-key id --map --style carto-positron \
+    -o choropleth_map.html
 ```
 
 > [!NOTE]
@@ -193,6 +231,41 @@ qsv viz geo quakes.csv --lat lat --lon lon --color magnitude --projection natura
 
 > [!TIP]
 > Pair these with [`geocode`](Geospatial) — turn city names or addresses into the `lat`/`lon` columns `viz map` and `viz geo` plot.
+
+### Choropleths in depth
+
+Where `viz map`/`viz geo` plot **points**, `viz choropleth` **fills whole regions** — countries, US states, or your own polygons — coloring each by a value (`--value`/`--agg`, or row counts when omitted). How a row finds its region is set by `--location-mode`:
+
+- **`iso3`** (the default) — `--locations` holds an ISO-3166-1 alpha-3 country code.
+- **`usa-states`** — 2-letter US state codes, drawn on built-in state geometry (`albers-usa`); no GeoJSON needed.
+- **`country-names`** — full country names.
+- **`geojson-id`** — match a feature id in a custom **`--geojson`** (point the matcher at it with **`--feature-id-key`**, e.g. `id` or `properties.fips`).
+
+By default the fill is drawn on a **token-free projection basemap** (no tiles, no token); add **`--map`** to render a custom `--geojson` on a token-free **MapLibre tile** basemap instead (reuses `--style`). Recolor with `--color-scale` (`viridis` default, plus `cividis`, `blues`, `reds`, `rdbu`, …).
+
+Two ways to get region codes without a code column of your own:
+
+- **`--geocode`** (needs the [`geocode`](Geospatial) feature) — reverse-geocode the `--lat`/`--lon` points into ISO-3 or US-state codes, or forward-geocode a place-name column, then count/aggregate per region.
+- **Point-in-polygon binning** — give a custom `--geojson` (with `--feature-id-key`) **and** `--lat`/`--lon` but *no* `--geocode`: each point is binned into the polygon that contains it (exact, no geocoding). Points landing outside every region snap to the nearest within **`--snap-max-dist`** (10 km default) or are dropped with **`--no-snap`**; a stderr note and the map's caption report coverage either way.
+
+```bash
+# fill countries by GDP, matched by ISO-3 code
+qsv viz choropleth country_stats.csv --locations iso3 --value gdp_usd_tn -o choropleth.html
+
+# US-state fill from built-in geometry — no GeoJSON
+qsv viz choropleth us_state_stats.csv --locations state --location-mode usa-states \
+    --value renewable_electricity_pct -o choropleth_states.html
+
+# custom GeoJSON regions on a MapLibre tile basemap, matched by --feature-id-key
+qsv viz choropleth western_states.csv --locations state --value wind_capacity_gw \
+    --geojson western_states.geojson --feature-id-key id --map -o choropleth_map.html
+
+# point-in-polygon: bin lat/lon points into custom regions by count (no geocoding)
+qsv viz choropleth quakes.csv --lat lat --lon lon \
+    --geojson prefectures.geojson --feature-id-key properties.id -o by_pref.html
+```
+
+The same choropleth shows up automatically in `viz smart` whenever lat/lon columns are present — see [the smart auto-dashboard](#viz-smart--the-auto-dashboard) above.
 
 ### Hierarchy charts in depth
 
