@@ -60,32 +60,32 @@ qsv datefmt 'Created Date' --formatstr '%A' --new-column Weekday step3.csv > ste
 
 ```lua
 -- getquarter.lua (also at docs/cookbook/lua/getquarter.lua)
-local month = tonumber(string.sub(_['Created Date'], 6, 7))  -- ISO YYYY-MM
+local month = tonumber(string.sub(col['Created Date'], 6, 7))  -- ISO YYYY-MM
 local q = math.ceil(month / 3)
 return "Q" .. q
 ```
 
 ```bash
-qsv luau map Quarter -x -f getquarter.lua step4.csv > step5.csv
+qsv luau map Quarter getquarter.lua step4.csv > step5.csv
 ```
 
-The `-x` flag enables global column variables (so `_['Created Date']` works).
+Column values are exposed as globals by default — access them with `col['Created Date']` (or `col.Amount` / `col[1]`, or the bare column name). Pass `--no-globals` to turn that off. The script file is just a positional argument (there is no `-x` or `-f` flag).
 
 ### 4. Compute `Turnaround Time` (TAT)
 
-```bash
-# turnaroundtime.lua: returns TAT in days, or "" if Closed Date is blank
-local fmt = "!yyyy-MM-dd'T'HH:mm:ssX"   -- qsv's normalized ISO
-local opened = _['Created Date']
-local closed = _['Closed Date']
-if closed == "" then return "" end
-return tostring(
-  (qsv_parse_date(closed, fmt) - qsv_parse_date(opened, fmt)) / 86400
-)
+```lua
+-- turnaroundtime.lua (also at docs/cookbook/lua/turnaroundtime.lua)
+-- needs date.lua from https://github.com/Tieske/date
+local date = require "date"
+if string.len(col['Created Date']) == 0 or string.len(col['Closed Date']) == 0 then
+  return ""
+end
+local diff = date.diff(date(col['Closed Date']), date(col['Created Date']))
+return diff:spandays()   -- fractional days
 ```
 
 ```bash
-qsv luau map TAT -x -f turnaroundtime.lua step5.csv > step6.csv
+qsv luau map TAT turnaroundtime.lua step5.csv > step6.csv
 ```
 
 Both scripts are bundled at [`docs/cookbook/lua/`](https://github.com/dathere/qsv/tree/master/docs/cookbook/lua) — use them as starting points.
@@ -107,8 +107,8 @@ qsv datefmt 'Created Date' nyc311samp.csv \
   | qsv datefmt 'Created Date' --formatstr '%Y' --new-column Year \
   | qsv datefmt 'Created Date' --formatstr '%Y-%m' --new-column YearMonth \
   | qsv datefmt 'Created Date' --formatstr '%A' --new-column Weekday \
-  | qsv luau map Quarter -x -f getquarter.lua \
-  | qsv luau map TAT -x -f turnaroundtime.lua \
+  | qsv luau map Quarter getquarter.lua \
+  | qsv luau map TAT turnaroundtime.lua \
   > nyc311_enriched.csv
 
 # Then partition

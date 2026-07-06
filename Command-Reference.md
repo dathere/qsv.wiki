@@ -174,6 +174,7 @@ Performance primitives.
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
 | [index](Indexing-Compression-Diff#index) | | Build an index for instant random access | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/index.md) |
+| [clean](Indexing-Compression-Diff) | | Remove qsv-generated cache files (index/stats/frequency; `--stale`, `--dry-run` default) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/clean.md) |
 | [diff](Indexing-Compression-Diff#diff) | 🚀 | Diff two CSVs (1M × 9 in <600 ms); `--drop-equal-columns` to focus on what changed | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/diff.md) |
 | [blake3](Indexing-Compression-Diff#blake3) | 🚀 | BLAKE3 hash for cache keys / pipeline gating | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/blake3.md) |
 | [extsort](Indexing-Compression-Diff#extsort) | 📇🚀👆 | External merge sort (see Aggregation category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/extsort.md) |

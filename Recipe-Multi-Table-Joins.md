@@ -89,7 +89,7 @@ Both sides must be sorted by the asof key — Polars enforces it.
 
 ```bash
 qsv joinp \
-  --strategy backward \
+  --asof --strategy backward \
   day nyc311_by_day.csv DATE nyc_weather.csv \
   --coalesce > nyc311_weather.csv
 ```

@@ -122,9 +122,9 @@ A MiniJinja template that renders the per-year summary as Markdown:
 
 ```bash
 qsv template --template-file report.j2 \
-  reports_outdir/ \
   --outfilename '{{ year }}_{{ property_class }}.md' \
-  stage4_summary.csv
+  stage4_summary.csv \
+  reports_outdir/
 ls reports_outdir/
 # 2024_Residential.md  2024_Commercial.md  2023_Residential.md ...
 ```
@@ -132,7 +132,7 @@ ls reports_outdir/
 Or render everything into one combined Markdown report:
 
 ```bash
-qsv template --template-file report.j2 - stage4_summary.csv > full_report.md
+qsv template --template-file report.j2 stage4_summary.csv > full_report.md
 ```
 
 ### Stage 6 — publish

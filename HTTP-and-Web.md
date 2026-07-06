@@ -80,17 +80,22 @@ qsv fetch URL data.csv --rate-limit 10 --new-column response > with_response.csv
 **Example: use Redis as the cache (shared across machines / CI runs)**
 
 ```bash
-qsv fetch URL data.csv \
+# the Redis connection string is set via the QSV_REDIS_CONNSTR env var, not a flag
+QSV_REDIS_CONNSTR=redis://my-redis-host:6379/1 \
+  qsv fetch URL data.csv \
   --redis-cache \
-  --redis-cache-conn redis://my-redis-host:6379 \
   --new-column response > out.csv
 ```
 
-**Example: report mode — write a per-row HTTP status / timing TSV instead of merging into output**
+**Example: report mode — write a per-row HTTP status / timing TSV sidecar alongside the merged output**
 
 ```bash
-qsv fetch URL data.csv --report > report.tsv
-# Columns: row,url,status,response_time_ms,...
+qsv fetch URL data.csv --report d --new-column response > out.csv
+# --report takes d (detailed) or s (short). It does NOT go to stdout — it writes a
+# sidecar named after the input with a ".fetch-report.tsv" suffix (e.g. data.csv.fetch-report.tsv).
+# Detailed columns: qsv_fetch_url, qsv_fetch_status, qsv_fetch_cache_hit,
+#                   qsv_fetch_retries, qsv_fetch_elapsed_ms, qsv_fetch_response
+# Short (s) has the same six columns without the "qsv_fetch_" prefix.
 ```
 
 See also: [`/docs/help/fetch.md`](https://github.com/dathere/qsv/blob/master/docs/help/fetch.md), [`docs/Fetch.md`](https://github.com/dathere/qsv/blob/master/docs/Fetch.md), [jaq](https://github.com/01mf02/jaq), [Recipe: Fetch & Cache](Recipe-Fetch-and-Cache).

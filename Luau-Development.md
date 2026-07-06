@@ -31,28 +31,31 @@ Scripts can have three sections:
 ## Helper Functions
 ### Cumulative Calculations
 ```
+-- The value comes first; "name" is an OPTIONAL trailing identifier
+-- (only needed to run several independent accumulators in parallel).
+
 -- Running sum
-qsv_cumsum("name", value)  -- Returns cumulative sum
+qsv_cumsum(value, "name")  -- Returns cumulative sum
 
 -- Running product
-qsv_cumprod("name", value)  -- Returns cumulative product
+qsv_cumprod(value, "name")  -- Returns cumulative product
 
 -- Running min/max
-qsv_cummin("name", value)  -- Returns running minimum
-qsv_cummax("name", value)  -- Returns running maximum
+qsv_cummin(value, "name")  -- Returns running minimum
+qsv_cummax(value, "name")  -- Returns running maximum
 
 -- Boolean operations
-qsv_cumany("name", condition)  -- Returns true if any value was true
-qsv_cumall("name", condition)  -- Returns true if all values were true
+qsv_cumany(condition, "name")  -- Returns true if any value was true
+qsv_cumall(condition, "name")  -- Returns true if all values were true
 ```
 
 ### Window Functions
 ```
--- Access previous values
-qsv_lag("name", value, lag_periods, default)
+-- Access previous values: value, lag periods, default, then optional name
+qsv_lag(value, lag_periods, default, "name")
 
--- Calculate differences
-qsv_diff("name", value, periods)
+-- Calculate differences: value, periods, then optional name
+qsv_diff(value, periods, "name")
 ```
 
 ### Data Loading & Lookup Tables

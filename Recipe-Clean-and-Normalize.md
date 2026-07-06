@@ -120,11 +120,10 @@ qsv input --auto-skip --trim-headers --trim-fields boston311-100.csv \
 
 ### Use `applydp` instead inside DataPusher+
 
-If you're cleaning CSVs as part of a CKAN / DataPusher+ pipeline, use the `qsvdp` variant with `applydp` — it has the same trim/safen/cast operations but in a tiny binary:
+If you're cleaning CSVs as part of a CKAN / DataPusher+ pipeline, use the `qsvdp` variant with `applydp` — it has the same string/format/regex operations but in a tiny binary:
 
 ```bash
 qsvdp applydp operations trim,lower 'email' input.csv \
-  | qsvdp applydp operations cast 'amount' --comparand integer \
   | qsvdp safenames - > cleaned.csv
 ```
 

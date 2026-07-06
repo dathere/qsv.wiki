@@ -64,19 +64,19 @@ qsv sort --select case_id last_week.csv > last_sorted.csv
 ### 4. Diff
 
 ```bash
-qsv diff --select case_id last_sorted.csv this_sorted.csv > delta.csv
+qsv diff --key case_id last_sorted.csv this_sorted.csv > delta.csv
 qsv count delta.csv
 # 142 rows of changes
 ```
 
-The output CSV has a `diffresult` column with values `Add`, `Remove`, or `Modify`, plus a side-by-side view of changed fields.
+The output CSV has a `diffresult` column whose values are `+` (added) and `-` (removed). A **modified** record shows up as a matched pair — a `-` row (the old values) and a `+` row (the new values) sharing the same key.
 
 ### 5. Split the diff by type for human review
 
 ```bash
-qsv search --select diffresult '^Add$' delta.csv > added.csv
-qsv search --select diffresult '^Remove$' delta.csv > removed.csv
-qsv search --select diffresult '^Modify$' delta.csv > modified.csv
+qsv search --select diffresult '^\+$' delta.csv > added.csv
+qsv search --select diffresult '^-$' delta.csv > removed.csv
+# modifications are a matched -/+ pair sharing the same key (no separate "Modify" value)
 
 wc -l added.csv removed.csv modified.csv
 # Sign-off-ready triple
@@ -97,7 +97,7 @@ Short BLAKE3 hashes (8 bytes hex = 16 chars) are great as cache keys and lineage
 
 ```bash
 qsv diff --delimiter-left $'\t' --delimiter-right ',' \
-  --select id \
+  --key id \
   vendor_export.tsv our_canonical.csv
 ```
 
@@ -105,14 +105,14 @@ qsv diff --delimiter-left $'\t' --delimiter-right ',' \
 
 ```bash
 qsv diff --no-headers-right \
-  --select 1 \
+  --key 1 \
   with_header.csv legacy_no_headers.csv
 ```
 
 ### Composite primary key
 
 ```bash
-qsv diff --select 'case_id,fiscal_year' last.csv this.csv > delta.csv
+qsv diff --key 'case_id,fiscal_year' last.csv this.csv > delta.csv
 ```
 
 ### Validate schema as part of the audit
@@ -133,7 +133,7 @@ See [Recipe: JSON Schema Validation](Recipe-JSON-Schema-Validate).
 # Files > RAM: use ext-* commands
 qsv extsort --select case_id this_week.csv > this_sorted.csv   # multithreaded
 qsv extdedup --select case_id this_sorted.csv > this_unique.csv  # on-disk hash
-qsv diff --select case_id last_unique.csv this_unique.csv > delta.csv
+qsv diff --key case_id last_unique.csv this_unique.csv > delta.csv
 ```
 
 See [Recipe: Larger-than-RAM CSV](Recipe-Larger-than-RAM).

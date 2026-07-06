@@ -8,7 +8,7 @@
 
 The flagship here is **`describegpt`** — a neuro-symbolic data dictionary generator and SQL-RAG chat assistant. "Neuro-symbolic" means the heavy lifting (column types, ranges, cardinalities) is done **deterministically** by qsv's stats and frequency caches; the LLM only fills in human-friendly labels and descriptions. The result: hallucination-resistant data documentation, often produced against a **local** LLM (Ollama / Jan / LM Studio).
 
-Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0), `describegpt` can also tag each column with a **semantic Content Type** from a curated 47-token vocabulary (`email`, `phone`, `street_address`, `job_title`, `credit_card`, `ipv6_address`, …). Those tags then drive the new **[`synthesize`](#synthesize)** command, which generates a statistically-faithful *fake* CSV that mirrors the source's distributions and null rates while substituting realistic fakes for sensitive columns.
+Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0), `describegpt` can also tag each column with a **semantic Content Type** from a curated 49-token vocabulary (`email`, `phone`, `street_address`, `job_title`, `credit_card`, `ipv6_address`, …). Those tags then drive the new **[`synthesize`](#synthesize)** command, which generates a statistically-faithful *fake* CSV that mirrors the source's distributions and null rates while substituting realistic fakes for sensitive columns.
 
 For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/Describegpt.md) and the [output gallery](https://github.com/dathere/qsv/tree/master/docs/describegpt) (Markdown, JSON, TOON, Semantic Markdown, OKF, Spanish, Mandarin, and SQL-RAG examples).
 
@@ -20,7 +20,7 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | If you want to… | Use | Notes |
 |---|---|---|
 | Generate a data dictionary for a CSV | `describegpt --dictionary` | Outputs deterministic stats + LLM-written labels |
-| Tag each column with a semantic Content Type | `describegpt --dictionary --infer-content-type` | 47-token vocabulary; `unique_id` deterministic for ALL-UNIQUE cols (20.1.0+) |
+| Tag each column with a semantic Content Type | `describegpt --dictionary --infer-content-type` | 49-token vocabulary; `unique_id` deterministic for ALL-UNIQUE cols (20.1.0+) |
 | Sharpen labels with cross-field awareness | `describegpt --all --two-pass` | Second LLM pass relates fields (e.g. `street_no + street_name + city + zip` → mailing address) (20.1.0+) |
 | Generate description + tags + dictionary | `describegpt --all` | The full "FAIRify" mode |
 | Emit the data dictionary as a JSON Schema | `describegpt --dictionary --format jsonschema` | Draft 2020-12; qsv/LLM extras under `x-qsv` |
@@ -238,7 +238,7 @@ qsv describegpt sensor_readings.csv --all \
 
 ### Content Types — semantic column labels (new in 20.1.0)
 
-Pass `--infer-content-type` and `describegpt` asks the LLM to tag each column with a **semantic Content Type** from a curated 47-token vocabulary that covers people (`first_name`, `last_name`, `full_name`, `job_title`, …), addresses (`street_no`, `street_name`, `street_address`, `city`, `state`, `state_abbr`, `zip_code`, `country`, …), contact info (`email`, `phone`, `username`), technical identifiers (`ipv4_address`, `ipv6_address`, `mac_address`, `uuid`, `domain`, `url`), payment (`credit_card`, `iban`, `currency_code`), and more (`industry`, `profession`, `license_plate`, …). The full token list and the faker each token maps to lives in [`src/cmd/synthesize/faker_map.rs`](https://github.com/dathere/qsv/blob/master/src/cmd/synthesize/faker_map.rs).
+Pass `--infer-content-type` and `describegpt` asks the LLM to tag each column with a **semantic Content Type** from a curated 49-token vocabulary that covers people (`first_name`, `last_name`, `full_name`, `job_title`, …), addresses (`building_number`, `street_name`, `street_address`, `city`, `state`, `state_abbr`, `zip_code`, `country`, `country_code`, …), contact info (`email`, `phone`, `username`), technical identifiers (`ip_address`, `ipv6_address`, `mac_address`, `uuid`, `url`), payment (`credit_card`, `currency_code`, `isbn`), and more (`industry`, `profession`, `license_plate`, …). The full token list and the faker each token maps to lives in [`src/cmd/synthesize/faker_map.rs`](https://github.com/dathere/qsv/blob/master/src/cmd/synthesize/faker_map.rs).
 
 A `Content Type` column is appended to the emitted Data Dictionary. Those tags drive [`synthesize`](#synthesize)'s realistic-fake generation but they're also useful on their own as auto-generated documentation.
 

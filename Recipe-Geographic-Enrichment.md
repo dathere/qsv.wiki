@@ -74,16 +74,16 @@ BEGIN {
   qsv_register_lookup("nta_by_zip", "https://raw.githubusercontent.com/dathere/qsv-lookup-tables/main/nyc_zip_to_nta.csv")
 }!
 
-local zip = string.match(_['Incident Address'] or '', "%d%d%d%d%d")
+local zip = string.match(col['Incident Address'] or '', "%d%d%d%d%d")
 if zip and nta_by_zip[zip] then
   return nta_by_zip[zip].nta_name
 else
-  return _['county'] or "Unknown"   -- fallback
+  return col['county'] or "Unknown"   -- fallback
 end
 ```
 
 ```bash
-qsv luau map nta -x -f nta_enrich.lua step2.csv > step3.csv
+qsv luau map nta nta_enrich.lua step2.csv > step3.csv
 ```
 
 If the lookup misses (small towns, rural ZIPs), the fallback returns `county` from step 1.
@@ -141,13 +141,16 @@ qsv geocode countryinfonow US
 qsv geocode iplookup --new-column country ip_col logs.csv > with_country.csv
 ```
 
-### Convert lat/lon to WKT geometry for GeoJSON export
+### Convert lat/lon points to GeoJSON export
+
+`geoconvert` builds point geometries straight from latitude/longitude columns — no intermediate WKT column needed:
 
 ```bash
-qsv apply operations wkt_point Latitude Longitude --new-column geometry step3.csv > step4.csv
-qsv geoconvert step4.csv csv geojson --geometry geometry > nyc311.geojson
+qsv geoconvert step3.csv csv geojson --latitude Latitude --longitude Longitude > nyc311.geojson
 # Open in QGIS or upload to https://geojson.io
 ```
+
+(If your geometry is already a WKT/GeoJSON column, use `--geometry <col>` instead of `--latitude`/`--longitude`.)
 
 ### Use a *different* Geonames city set (smaller cities)
 

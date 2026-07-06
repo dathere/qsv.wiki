@@ -8,7 +8,7 @@
 
 Two commands, big footprint. `geocode` handles forward geocoding, reverse geocoding, city suggestions, IP geolocation, and country info — all against a **local** Geonames index plus an optional MaxMind GeoLite2 database. No network round-trip per row, **360,000 records / sec** with caching and multithreading. It can *also* geocode **online** via the [OpenCage](https://opencagedata.com) API (the `opencage` / `opencagenow` subcommands) when you need true street-address geocoding that the local city index can't do.
 
-`geoconvert` flips between CSV and spatial formats (GeoJSON, SHP, KML, GPX, …).
+`geoconvert` flips between CSV/SVG and spatial formats (GeoJSON, GeoJSONL, SHP).
 
 ## Quick decision table
 
@@ -168,7 +168,7 @@ See also: [`/docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/d
 
 ## `geoconvert`
 
-Convert between CSV/SVG and spatial formats. Available formats include `geojson`, `shp` (Shapefile), `kml`, `gpx`, `geojsonl`, and more — check `qsv geoconvert --help` for the full list in your build.
+Convert between CSV/SVG and spatial formats. Input formats: `geojson`, `shp` (Shapefile), `csv`. Output formats: `csv`, `svg`, `geojson`, `geojsonl` — the exact set depends on the input format (see `qsv geoconvert --help`).
 
 **Example: GeoJSON → CSV (for SQL analysis)**
 

@@ -83,7 +83,7 @@ A robust measure of variability — median of `|x - median(x)|`. Tolerates outli
 
 ### MCP (Model Context Protocol)
 
-An [open protocol](https://modelcontextprotocol.io) for exposing tools to LLMs. qsv ships an MCP server (`qsvmcp` binary + `.mcpb` bundle) that turns ~60 qsv commands into tools any MCP-aware client can call. See [MCP Server](MCP-Server).
+An [open protocol](https://modelcontextprotocol.io) for exposing tools to LLMs. qsv ships an MCP server (`qsvmcp` binary + `.mcpb` bundle) that turns ~55 qsv commands into tools any MCP-aware client can call. See [MCP Server](MCP-Server).
 
 ### MiniJinja
 

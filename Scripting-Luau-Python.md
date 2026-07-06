@@ -8,8 +8,8 @@
 
 When SQL, joins, and `apply` aren't enough, drop into a scripting language. qsv ships **two embedded DSLs** plus a shell-out command and a templating engine:
 
-- **`luau`** — qsv's flagship DSL, a Luau 0.722 interpreter with BEGIN/MAIN/END blocks, random-access mode, lookup-table helpers, and ~30 qsv-specific helper functions. Available in feature-capable and `qsvdp` builds.
-- **`py`** — Python expressions per row, including f-strings. Requires Python 3.10+ and the `qsvpy311/312/313` binary variant.
+- **`luau`** — qsv's flagship DSL, a Luau 0.728 interpreter with BEGIN/MAIN/END blocks, random-access mode, lookup-table helpers, and ~30 qsv-specific helper functions. Available in feature-capable and `qsvdp` builds.
+- **`py`** — Python expressions per row, including f-strings. Requires Python 3.11+ and the `qsvpy311/312/313` binary variant.
 - **`foreach`** — shell out a command per row. The escape hatch when neither DSL fits.
 - **`template`** — MiniJinja render CSV rows into any text shape (HTML, Markdown, SQL, prompts, …).
 
@@ -26,7 +26,7 @@ For deep-dives: [`docs/INTERPRETERS.md`](https://github.com/dathere/qsv/blob/mas
 
 ## `luau`
 
-qsv's flagship DSL — a [Luau 0.722](https://luau-lang.org) interpreter that runs a script for every (or any) row. It's fast (millions of rows/sec on simple expressions) and ships in `feature_capable` **and** `qsvdp` builds. Two subcommands:
+qsv's flagship DSL — a [Luau 0.728](https://luau-lang.org) interpreter that runs a script for every (or any) row. It's fast (millions of rows/sec on simple expressions) and ships in `feature_capable` **and** `qsvdp` builds. Two subcommands:
 
 - **`map`** — add one or more computed columns
 - **`filter`** — keep rows where the script returns a truthy value
@@ -249,7 +249,7 @@ See also: [`/docs/help/luau.md`](https://github.com/dathere/qsv/blob/master/docs
 
 ## `py`
 
-Python expression per row. Requires Python 3.10+ (matching the `qsvpy311/312/313` binary you installed). The Python interpreter is dynamically linked — there's a 3-50× overhead vs Luau due to the GIL and call-per-row Python frame setup, but it's worth it when you need pandas-style expressions or a library only available in Python.
+Python expression per row. Requires Python 3.11+ (matching the `qsvpy311/312/313` binary you installed). The Python interpreter is dynamically linked — there's a 3-50× overhead vs Luau due to the GIL and call-per-row Python frame setup, but it's worth it when you need pandas-style expressions or a library only available in Python.
 
 Column values are accessible four ways: as a local variable (spaces replaced with `_`), as `col.colname`, as `col["colname"]`, or as `col[N]`.
 

@@ -96,18 +96,16 @@ qsv safenames --mode V raw_export.csv     # audit mode, no rewrite
 If you're inside the `qsvdp` variant (the slim DataPusher+ build):
 
 ```bash
-qsvdp applydp operations trim,lower email step1.csv \
-  | qsvdp applydp operations cast amount --comparand integer \
-  > step2.csv
+qsvdp applydp operations trim,lower email step1.csv > step2.csv
 ```
 
 If you're using the full `qsv` binary, use `apply` with the same operations:
 
 ```bash
-qsv apply operations trim,lower email step1.csv \
-  | qsv apply operations cast amount --comparand integer \
-  > step2.csv
+qsv apply operations trim,lower email step1.csv > step2.csv
 ```
+
+> There is no `cast` operation in `apply`/`applydp`. To coerce a column's type, use [`schema`](Validation-and-Schema)/[`validate`](Validation-and-Schema) or an [`sqlp`](SQL-and-Polars) `CAST(...)` expression.
 
 ### 7. Load into Postgres for DataPusher+
 

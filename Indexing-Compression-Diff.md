@@ -75,7 +75,7 @@ Primary-key uniqueness is required. Use `qsv extdedup --select keycol data.csv -
 **Example: weekly regulatory CSV diff**
 
 ```bash
-qsv diff --select id last_week.csv this_week.csv > delta.csv
+qsv diff --key id last_week.csv this_week.csv > delta.csv
 ```
 
 Output columns include `diffresult` (`Add` / `Remove` / `Modify`), the primary key, and a side-by-side view of changed fields.
@@ -83,7 +83,7 @@ Output columns include `diffresult` (`Add` / `Remove` / `Modify`), the primary k
 **Example: focus the diff on only the columns that actually changed**
 
 ```bash
-qsv diff --select id --drop-equal-columns last_week.csv this_week.csv > delta.csv
+qsv diff --key id --drop-equal-columns last_week.csv this_week.csv > delta.csv
 ```
 
 `--drop-equal-columns` drops entire columns from the diff result that have no differences anywhere. A column is kept if it is a key column, if it differs in any modified row, or if it has a non-empty value in any added or deleted row — otherwise it is dropped. It pairs with `--drop-equal-fields` (which blanks out equal field *values* within modified rows): combine the two to keep only differing columns and, within them, only differing values.
@@ -92,7 +92,7 @@ qsv diff --select id --drop-equal-columns last_week.csv this_week.csv > delta.cs
 
 ```bash
 qsv diff --delimiter-left '\t' --delimiter-right ',' \
-  --select 'BBL' \
+  --key 'BBL' \
   last.tsv this.csv
 ```
 
@@ -100,14 +100,14 @@ qsv diff --delimiter-left '\t' --delimiter-right ',' \
 
 ```bash
 qsv diff --no-headers-right \
-  --select 1 \
+  --key 1 \
   last.csv right_no_headers.csv
 ```
 
 **Example: gate a CI job on no-changes**
 
 ```bash
-qsv diff --select id reference.csv candidate.csv \
+qsv diff --key id reference.csv candidate.csv \
   | qsv count
 # Exits with non-zero count = the diff is non-empty
 ```

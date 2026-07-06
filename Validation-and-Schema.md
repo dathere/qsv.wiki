@@ -32,11 +32,11 @@ With a schema, three output files are produced:
 - `<input>.invalid.csv` — rows that failed
 - `<input>.validation-errors.tsv` — `row_number, field, error` for every failure
 
-Three custom keywords beyond stock JSON Schema 2020-12:
+One custom **format** and two custom **keywords** beyond stock JSON Schema 2020-12:
 
-- **`currency`** — ISO 4217 currency validation (`USD`, `€`, `¥`, `$1,000.00`, `(€100,00)`, `-USD100.00`, …)
-- **`dynamicEnum`** — `enum` whose values come from a CSV (local, HTTP/HTTPS, `dathere://`, or `ckan://`). Use this when the valid-value set is too large to hardcode or it changes over time.
-- **`uniqueCombinedWith`** — composite-key uniqueness check across columns.
+- **`"format": "currency"`** — ISO 4217 currency validation (`USD`, `€`, `¥`, `$1,000.00`, `(€100,00)`, `-USD100.00`, …). A custom *format*, not a keyword.
+- **`dynamicEnum`** (keyword) — `enum` whose values come from a CSV (local, HTTP/HTTPS, `dathere://`, or `ckan://`). Use this when the valid-value set is too large to hardcode or it changes over time.
+- **`uniqueCombinedWith`** (keyword) — composite-key uniqueness check across columns.
 
 **Example: cheap RFC 4180 + UTF-8 sanity check**
 

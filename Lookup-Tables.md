@@ -30,7 +30,9 @@ All remote URLs are cached at `$QSV_CACHE_DIR` (default `~/.qsv-cache/`). The ca
 To invalidate:
 
 ```bash
-rm -rf ~/.qsv-cache/lookup-tables/
+# lookup tables are cached directly in the cache dir as <name>.<ext>
+rm -f ~/.qsv-cache/<name>.csv     # remove one lookup table
+rm -rf ~/.qsv-cache/              # or clear the whole cache
 ```
 
 See [Stats Cache & Caching → Luau lookup-table cache](Stats-Cache-and-Caching#the-luau-lookup-table-cache).

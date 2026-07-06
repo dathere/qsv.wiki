@@ -3,7 +3,7 @@
 **Tier:** [Advanced](Tier-Legend)
 
 > [!NOTE]
-> Canonical reference: [`docs/ENVIRONMENT_VARIABLES.md`](https://github.com/dathere/qsv/blob/master/docs/ENVIRONMENT_VARIABLES.md). 50+ variables total — this page groups them by purpose and links the canonical reference for definitions.
+> Canonical reference: [`docs/ENVIRONMENT_VARIABLES.md`](https://github.com/dathere/qsv/blob/master/docs/ENVIRONMENT_VARIABLES.md). 85+ variables total — this page groups them by purpose and links the canonical reference for definitions.
 
 Run **`qsv --envlist`** to see all active qsv-relevant env vars in your environment.
 
@@ -16,7 +16,6 @@ qsv also supports `.env` files. See [`docs/ENVIRONMENT_VARIABLES.md#env-file-sup
 | `QSV_AUTOINDEX_SIZE` | Auto-create `.idx` for files > N bytes (and auto-refresh stale ones) |
 | `QSV_STATSCACHE_MODE` | `auto` (default), `force` (auto-create cache), or `none` |
 | `QSV_MAX_JOBS` | Cap the number of parallel jobs |
-| `QSV_TMPDIR` | Spill directory for `extsort` / `extdedup` |
 | `QSV_LLM_BASE_URL`, `QSV_LLM_APIKEY`, `QSV_LLM_MODEL` | `describegpt` LLM config |
 | `QSV_DEFAULT_DELIMITER` | Override the input delimiter |
 | `QSV_SNIFF_DELIMITER` | Auto-detect the input delimiter |

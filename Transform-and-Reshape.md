@@ -25,7 +25,7 @@ These are the **pre-analysis** commands. Most data pipelines start by cleaning c
 | Add row numbers / UUIDs / a constant column | `enum` | Supports uuid4 and uuid7 |
 | Split a multi-valued column into rows | `explode` | E.g., `"red\|blue\|green"` → 3 rows |
 | Collapse rows by key, joining a column | `implode` | The inverse of `explode` |
-| Reshape: long ↔ wide | `transpose` | `--long N` flips wide to long |
+| Reshape: long ↔ wide | `transpose` | `--long <cols>` flips wide to long |
 | Concatenate CSVs (rows or columns) | `cat` | Supports directory & `.infile-list` input |
 | Repair ragged rows | `fixlengths` | Pads short rows; truncates long ones |
 | Strip the header row | `behead` | For piping headerless data |
@@ -156,7 +156,7 @@ See also: [`/docs/help/rename.md`](https://github.com/dathere/qsv/blob/master/do
 
 ## `apply`
 
-The big toolbox: run a chain of operations (`trim`, `upper`, `lower`, `len`, `replace`, `mtrim`, `regex_replace`, …) against one or more columns. Has NLP submodules for sentiment, profanity, similarity, eudex phonetic hashing, language detection, and name-gender inference. Has a `dateadd` and `datesub` for date arithmetic. Has a `geocode` submodule that complements the dedicated [`geocode`](Geospatial#geocode) command.
+The big toolbox: run a chain of operations (`trim`, `upper`, `lower`, `len`, `replace`, `mtrim`, `regex_replace`, …) against one or more columns. Its `operations` subcommand runs NLP operations for sentiment, similarity, eudex phonetic hashing, and name-gender inference (`gender_guess`), among ~40 others. For date arithmetic use [`datefmt`](#datefmt) or `apply calcconv`; for geocoding use the dedicated [`geocode`](Geospatial#geocode) command (`apply` has no geocode submodule).
 
 **Example: clean a name column — trim, title-case, drop parentheticals**
 
@@ -168,7 +168,7 @@ qsv apply operations trim,titlecase 'Full Name' contacts.csv \
 **Example: sentiment analysis on NYC 311 complaint descriptors**
 
 ```bash
-qsv apply sentiment 'Descriptor' \
+qsv apply operations sentiment 'Descriptor' \
   --new-column sentiment_score \
   NYC_311_SR_2010-2020-sample-1M.csv > with_sentiment.csv
 ```
@@ -176,7 +176,7 @@ qsv apply sentiment 'Descriptor' \
 **Example: phonetic hash for fuzzy name matching**
 
 ```bash
-qsv apply eudex 'Last Name' --new-column phonetic_key voters.csv > voters_keyed.csv
+qsv apply operations eudex 'Last Name' --new-column phonetic_key voters.csv > voters_keyed.csv
 ```
 
 **Example: censor profanity in a feedback column**
@@ -188,7 +188,7 @@ qsv apply operations censor 'Feedback' feedback.csv > clean_feedback.csv
 **Example: name-gender inference for demographic reporting (with disclaimers — see [`genai-disclaimer`](Claude-Cowork-Plugin))**
 
 ```bash
-qsv apply gender 'First Name' --new-column inferred_gender voters.csv
+qsv apply operations gender_guess 'First Name' --new-column inferred_gender voters.csv
 ```
 
 See also: [`/docs/help/apply.md`](https://github.com/dathere/qsv/blob/master/docs/help/apply.md), [`applydp`](#applydp) — slimmed-down for CKAN, [`luau`](Scripting-Luau-Python#luau), [`py`](Scripting-Luau-Python#py).
@@ -381,7 +381,7 @@ See also: [`/docs/help/implode.md`](https://github.com/dathere/qsv/blob/master/d
 
 ## `transpose`
 
-Swap rows and columns. Use `--multipass` for large datasets that don't fit in memory. Use `--long N` to convert wide-format data into long-format with column-name identifiers.
+Swap rows and columns. Use `--multipass` for large datasets that don't fit in memory. Use `--long <cols>` (a column selection) to convert wide-format data into long-format with column-name identifiers.
 
 **Example: convert a quarterly pivot (Region × Quarter columns) into long format**
 

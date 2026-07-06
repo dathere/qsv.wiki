@@ -72,7 +72,7 @@ Stats writes a sidecar cache (`wcp.stats.csv` and `wcp.stats.csv.data.jsonl`) th
 qsv sample --seed 42 10 wcp.csv | qsv table
 ```
 
-`--seed` makes the sample reproducible. `sample` supports seven sampling methods including stratified, weighted, and cluster — see [Selection & Inspection](Selection-and-Inspection).
+`--seed` makes the sample reproducible. `sample` supports ten sampling methods including stratified, weighted, and cluster — see [Selection & Inspection](Selection-and-Inspection).
 
 ## Filter rows
 

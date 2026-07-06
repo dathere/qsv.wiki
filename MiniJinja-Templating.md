@@ -6,7 +6,7 @@
 > [!NOTE]
 > This page is the cross-cutting *templating* layer. Per-command flags live in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). For the full template language, see the [MiniJinja docs](https://docs.rs/minijinja/latest/minijinja/) and the [Jinja2 template syntax reference](https://jinja.palletsprojects.com/en/stable/templates/).
 
-Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) (currently **v2.20**), a Rust implementation of Jinja2. Wherever you see the ⛩️ symbol in the [Command Reference](Command-Reference), that command renders text from your data with the same template language — so a filter you learn for `template` works the same in a `fetchpost` payload, a `describegpt` prompt, or a `profile` formula.
+Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) (currently **v2.21**), a Rust implementation of Jinja2. Wherever you see the ⛩️ symbol in the [Command Reference](Command-Reference), that command renders text from your data with the same template language — so a filter you learn for `template` works the same in a `fetchpost` payload, a `describegpt` prompt, or a `profile` formula.
 
 ## Where MiniJinja shows up
 

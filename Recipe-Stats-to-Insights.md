@@ -127,8 +127,8 @@ Sessions let you refine. See [`docs/describegpt/allegheny_discussion3.md`](https
 ### Multilingual data dictionaries
 
 ```bash
-qsv describegpt NYC_311.csv --all --lang es > nyc311-es.md
-qsv describegpt NYC_311.csv --all --lang zh > nyc311-zh.md
+qsv describegpt NYC_311.csv --all --language es > nyc311-es.md
+qsv describegpt NYC_311.csv --all --language zh > nyc311-zh.md
 ```
 
 ### Controlled tag vocabulary (CKAN-compatible)

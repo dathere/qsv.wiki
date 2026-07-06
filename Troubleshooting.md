@@ -202,8 +202,9 @@ QSV_REGEX_UNICODE=1 qsv search 'café' data.csv
 Likely a rate limit. Check the report:
 
 ```bash
-qsv fetch URL data.csv --report > report.tsv
-qsv frequency --select status report.tsv
+# --report takes d|s and writes a sidecar (data.csv.fetch-report.tsv), not stdout
+qsv fetch URL data.csv --report d --new-column response > out.csv
+qsv frequency --select qsv_fetch_status data.csv.fetch-report.tsv
 ```
 
 Add `--rate-limit N` to throttle, or `--disk-cache` to dedupe repeated calls. See [Recipe: Fetch & Cache](Recipe-Fetch-and-Cache).

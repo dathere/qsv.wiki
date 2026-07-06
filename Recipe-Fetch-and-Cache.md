@@ -114,10 +114,11 @@ qsv fetch \
 ### 5. Redis cache for cross-machine / CI runs
 
 ```bash
+# the Redis connection string comes from the QSV_REDIS_CONNSTR env var, not a flag
+QSV_REDIS_CONNSTR='redis://my-redis:6379' \
 qsv fetch \
   --url-template 'https://api.example.com/{id}' \
   --redis-cache \
-  --redis-cache-conn 'redis://my-redis:6379' \
   --new-column response \
   data.csv > enriched.csv
 ```
@@ -129,12 +130,16 @@ Two CI runners hitting the same API will share cache hits via Redis — saves AP
 ```bash
 qsv fetch \
   --url-template 'https://api.example.com/{id}' \
-  --report \
-  data.csv > report.tsv
-# report.tsv has: row, url, status, elapsed_ms, ...
+  --report d \
+  --new-column response \
+  data.csv > enriched.csv
+# --report takes d (detailed) or s (short). It does NOT go to stdout — it writes a
+# sidecar named after the input with a ".fetch-report.tsv" suffix (e.g. data.csv.fetch-report.tsv).
+# Detailed columns: qsv_fetch_url, qsv_fetch_status, qsv_fetch_cache_hit,
+#                   qsv_fetch_retries, qsv_fetch_elapsed_ms, qsv_fetch_response
 ```
 
-`--report` mode skips the main output and writes a per-call audit TSV. Useful for diagnostics.
+`--report d` writes a per-call audit TSV sidecar alongside the normal merged output. Useful for diagnostics.
 
 ### 7. fetchpost — POST per row
 

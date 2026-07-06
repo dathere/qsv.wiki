@@ -226,7 +226,7 @@ The single biggest Polars optimization is the **Polars schema** (`qsv schema --p
 - [ ] For huge files: `--sketch-method frequent_items` in `frequency`
 - [ ] Set `QSV_MAX_JOBS` to share CPU; `QSV_MEMORY_CHECK=1` for safety
 - [ ] Build with `target-cpu=native` if compiling from source
-- [ ] Set `QSV_TMPDIR` to a fast spill location (NVMe preferred)
+- [ ] Point `extsort`/`extdedup` at a fast spill location (NVMe preferred) with their tmp-dir flag (`extsort --tmp-dir`, `extdedup --temp-dir`), or the OS `TMPDIR`/`TEMP` env var
 - [ ] If on x86_64 and getting SIGILL, switch to the portable `qsvp` variant
 
 ## See also

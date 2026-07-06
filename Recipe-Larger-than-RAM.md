@@ -75,7 +75,7 @@ export QSV_STATS_CHUNK_MEMORY_MB=2048    # max 2 GB per chunk
 qsv extsort --select 'Created Date' nyc311-full.csv > nyc311-by-date.csv
 ```
 
-`extsort` is a multithreaded external merge sort. It uses `$QSV_TMPDIR` (or `/tmp`) for spill files — make sure you have ~2× the input size free there.
+`extsort` is a multithreaded external merge sort. It spills to the directory given by `--tmp-dir` (falling back to the OS temp dir, e.g. `$TMPDIR`) — make sure you have ~2× the input size free there.
 
 ### 4. Dedup with extdedup
 
@@ -154,13 +154,13 @@ qsv cat rows enriched/*.csv > nyc311-enriched.csv
 | Variable | Default | Purpose |
 |---|---|---|
 | `QSV_AUTOINDEX_SIZE` | unset | Auto-create / refresh index for files > N bytes |
-| `QSV_TMPDIR` | `/tmp` | Spill directory for `extsort` / `extdedup` |
+| `TMPDIR` / `TEMP` (OS) | system temp | Spill directory — `extsort` also takes `--tmp-dir`, `extdedup` takes `--temp-dir` (there is no `QSV_TMPDIR`) |
 | `QSV_STATS_CHUNK_MEMORY_MB` | dynamic | Max memory per chunk in `stats` |
 | `QSV_FREQ_CHUNK_MEMORY_MB` | dynamic | Same for `frequency` |
 | `QSV_MEMORY_CHECK` | unset (1 to enable) | Pre-check available RAM for in-memory commands |
-| `QSV_MEMORY_HEADROOM_MB` | `100` | Reserve N MB above the qsv working set |
+| `QSV_FREEMEMORY_HEADROOM_PCT` | `20` | Percent of free memory to reserve for in-memory commands |
 
-For the full list (23+ vars), see [`docs/ENVIRONMENT_VARIABLES.md`](https://github.com/dathere/qsv/blob/master/docs/ENVIRONMENT_VARIABLES.md) and the [Environment Variables](Environment-Variables) wiki page.
+For the full list (80+ vars), see [`docs/ENVIRONMENT_VARIABLES.md`](https://github.com/dathere/qsv/blob/master/docs/ENVIRONMENT_VARIABLES.md) and the [Environment Variables](Environment-Variables) wiki page.
 
 ## Variations
 

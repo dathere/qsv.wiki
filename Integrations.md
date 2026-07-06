@@ -74,8 +74,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install qsv
         run: |
+          # release asset filenames embed the version tag, so resolve the latest tag first
+          TAG=$(curl -sSL https://api.github.com/repos/dathere/qsv/releases/latest | jq -r .tag_name)
           curl -L -o qsv.zip \
-            https://github.com/dathere/qsv/releases/latest/download/qsv-1.0.0-x86_64-unknown-linux-gnu.zip
+            "https://github.com/dathere/qsv/releases/download/${TAG}/qsv-${TAG}-x86_64-unknown-linux-gnu.zip"
           unzip qsv.zip
           sudo install qsv /usr/local/bin/
       - name: Validate

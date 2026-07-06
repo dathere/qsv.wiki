@@ -11,7 +11,7 @@ A short, honest comparison of qsv against neighboring tools. The deep numbers li
 
 [xsv](https://github.com/BurntSushi/xsv) is the original Rust CSV tool from [BurntSushi](https://github.com/BurntSushi). qsv is a **maintained, multithreaded fork** that adds many commands and features. xsv has been on minimal-maintenance status since ~2019.
 
-| | xsv 0.13 | qsv 20+ |
+| | xsv 0.13 | qsv 21+ |
 |---|---|---|
 | Commands | ~13 | 70+ |
 | Multithreaded | No | Many commands (🚀 / 🏎️) |
@@ -23,7 +23,7 @@ A short, honest comparison of qsv against neighboring tools. The deep numbers li
 | Embedded scripting DSL | No | Luau and Python |
 | External-* commands | No | `extsort`, `extdedup` |
 | Apache DataSketches | No | `--cardinality-method approx`, `--quantile-method approx`, `frequency --sketch-method frequent_items` |
-| `stats` output columns | 12 (default), 14 (`--everything`) | 37 (default), 47 (`--everything`) — see [legacy wiki page](xsv-0.13.0-%60stats%60-compared-with-qsv-1.0.0-%60stats%60) |
+| `stats` output columns | 12 (default), 14 (`--everything`) | 27 (default), 48 (`--everything`) — see [legacy wiki page](xsv-0.13.0-%60stats%60-compared-with-qsv-1.0.0-%60stats%60) |
 | Ongoing Development | Archived | Active |
 
 **Migration path:** install `qsvlite` — it's the xsv-compatible subset, with the same flags and command set. Or install full `qsv` for everything.

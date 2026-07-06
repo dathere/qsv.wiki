@@ -170,7 +170,7 @@ qsv get cache-set-policy data.csv --refresh=never
 ### Other options
 
 - `--sample <n>` / `--offset <mb>` / `--random` — preview a single source without caching (see [Sampling preview](#sampling-preview---sample) above).
-- `--timeout <secs>` — HTTP request timeout (default `30`).
+- `--timeout <secs>` — request timeout (default `60`; `0` = no timeout). For cache downloads it's an inactivity timeout; for preview mode (`--sample`/`--offset`/`--random`) a total-request timeout.
 - `--cache-dir <dir>` — cache directory (default `~/.qsv-cache`; overrides `QSV_CACHE_DIR`).
 - `-o, --output <file>` — for a single source, also write the fetched (decompressed) data to `<file>` (use `-` for stdout).
 - `-q, --quiet` — suppress progress/summary output on stderr.

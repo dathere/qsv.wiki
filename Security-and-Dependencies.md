@@ -40,10 +40,12 @@ Forks qsv currently patches in:
 | `csv`, `csv-core`, `csv-index` | [`dathere/rust-csv`](https://github.com/dathere/rust-csv) (`qsv-tuned`) | Performance tuning — see [Tuned csv Fork Benchmarks](Tuned-csv-Fork-Benchmarks) |
 | `sled` | [`dathere/sled`](https://github.com/dathere/sled) (`v0.34.7-drop-fxhash`) | Drops unmaintained `instant` (RUSTSEC-2024-0384) and unmaintained `fxhash` (RUSTSEC-2025-0057, replaced with `rustc-hash`) |
 | `object_store` | [`kdn36/arrow-rs-object-store`](https://github.com/kdn36/arrow-rs-object-store) (`feat_with_dns_resolver`) | Adds the `with_dns_resolver` method polars-io requires |
-| `csvlens` | [`jqnatividad/csvlens`](https://github.com/jqnatividad/csvlens) | Bump dependencies until upstream PR merges |
+| `csvlens` | [`YS-L/csvlens`](https://github.com/YS-L/csvlens) (pinned rev `6acf060`) | Track upstream rev ahead of a crates.io release |
 | `csvs_convert` | [`jqnatividad/csvs_convert`](https://github.com/jqnatividad/csvs_convert) | Bump dependencies until upstream PR merges |
 | `whatlang` | [`jqnatividad/whatlang-rs`](https://github.com/jqnatividad/whatlang-rs) | Bump `hashbrown` until upstream PR merges |
-| `self_update` | [`jaemk/self_update`](https://github.com/jaemk/self_update) (pinned rev) | Use merged upstream fix while awaiting a release |
+| `calamine` | [`tafia/calamine`](https://github.com/tafia/calamine) (pinned rev `058cb50`) | Track upstream rev ahead of a crates.io release |
+| `plotly` | [`dathere/plotly`](https://github.com/dathere/plotly) (pinned rev `8d56b22`) | `viz` charting fixes ahead of an upstream release |
+| `spreadsheet-ods` | [`jqnatividad/spreadsheet-ods`](https://github.com/jqnatividad/spreadsheet-ods) (`deps-bump-202607`) | Bump dependencies until upstream PR merges |
 | `polars` | [`pola-rs/polars`](https://github.com/pola-rs/polars) (pinned tag/rev) | Track latest upstream fixes ahead of crates.io releases |
 
 > **Note:** `[patch.crates-io]` forks are stripped on `cargo publish`, so they
