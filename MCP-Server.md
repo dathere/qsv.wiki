@@ -39,7 +39,7 @@ See [Environment Variables → MCP server](Environment-Variables#mcp-server-qsvm
 
 ## Tool surface
 
-The MCP server exposes the entire qsv command catalog as MCP tools. Key tools (~60 in total in `qsvmcp`):
+The MCP server exposes the entire qsv command catalog as MCP tools. Key tools (~65 in total in `qsvmcp`):
 
 - **Inspection:** `qsv_count`, `qsv_headers`, `qsv_sniff`, `qsv_sample`, `qsv_slice`, `qsv_select`, `qsv_search`
 - **Stats & profiling:** `qsv_stats`, `qsv_moarstats`, `qsv_frequency`, `qsv_pragmastat`, `qsv_describegpt`
