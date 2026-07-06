@@ -13,7 +13,7 @@ qsv ships five binary variants. They share most code but differ in feature set, 
 |---|---|---|---|
 | **`qsv`** | full | All feature flags applicable to prebuilt builds (except Python) | Day-to-day workstation use; the default |
 | **`qsvpy311/312/313`** | full + Python | Same as `qsv` plus the Python feature (dynamically linked) | When you need `qsv py` or Python expressions for transformations |
-| **`qsvmcp`** | smaller | `geocode`, `luau`, `mcp`, `polars`, `self_update`, `to` | Running qsv as a Model Context Protocol server for Claude / other MCP clients |
+| **`qsvmcp`** | smaller | `feature_capable`, `geocode`, `get`, `get_cloud`, `mcp`, `polars`, `profile`, `self_update`, `synthesize`, `to`, `viz_static` | Running qsv as a Model Context Protocol server for Claude / other MCP clients |
 | **`qsvlite`** | ~16 % of `qsv` | None of the optional features | xsv migrants; minimal CI installs; low-memory environments |
 | **`qsvdp`** | ~16 % of `qsv` | DataPusher+ optimized: embedded `luau`, slim `applydp`, no progress bar, `--update`-gated self-update | [DataPusher+](https://github.com/dathere/datapusher-plus) CKAN pipelines |
 
@@ -91,7 +91,7 @@ A few commands are variant-specific by design:
 
 | Command | Available in | Why |
 |---|---|---|
-| `apply` | `qsv`, `qsvpy*`, `qsvmcp` | Full NLP / date / currency suite |
+| `apply` | `qsv`, `qsvpy*` | Full NLP / date / currency suite (the standalone `apply` feature; **not** in `qsvmcp`, which ships `feature_capable` but not `apply`) |
 | `applydp` | `qsvdp` only | Slim version of `apply` for CKAN; trim, safen, cast |
 | `lens`, `clipboard`, `prompt` | UI feature group: `qsv`, `qsvpy*` | Interactive / desktop-only |
 | `mcp` | `qsvmcp` only | MCP server entry point |
