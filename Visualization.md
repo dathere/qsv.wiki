@@ -149,6 +149,113 @@ qsv viz smart customer_spend.csv --dictionary infer --dict-info \
   --dataset-pid https://doi.org/10.1234/customer-spend -o spend_dashboard.html
 ```
 
+### Hand-tuning the Data Dictionary
+
+The dictionary `--dictionary` feeds `viz smart` is not a black box — it's an ordinary **JSON Schema file you can edit by hand**. Every column is a property carrying an **`x-qsv`** object, and a few of its keys decide *which chart* the column gets and *which measures headline the KPI row*. Edit them, re-run, and the dashboard changes — no LLM, no code.
+
+**1. Get an editable schema.** Two ways to land a `<stem>.schema.json` you can edit:
+
+```bash
+# A) let viz smart infer one — it's saved beside the input as customer_spend.schema.json
+qsv viz smart customer_spend.csv --dictionary infer --dict-info -o dash.html
+#    re-running REUSES that file as-is (edit it to tune; delete it to re-infer)
+
+# B) or generate it directly with describegpt
+qsv describegpt customer_spend.csv --dictionary --format jsonschema -o customer_spend.schema.json
+```
+
+Open the result with **`--dict-info`** to *see* how each column was classified (a "Data Dictionary" link plus a per-panel info icon), then edit the schema and re-run with `--dictionary customer_spend.schema.json`.
+
+**2. Know the precedence.** `viz smart` picks each column's panel from the **first** signal that resolves, in this order:
+
+> **`concept` → `role` → `content_type` → column statistics**
+
+So to override a column, set its **most specific** signal — usually `concept`, else `role`. All three live in that column's `x-qsv`:
+
+```json
+"properties": {
+  "monthly_spend": {
+    "type": "number",
+    "x-qsv": {
+      "role": "measure",
+      "concept": "measure.amount",
+      "target": 175
+    }
+  }
+}
+```
+
+#### `role` — the coarse classifier
+
+A closed set of four values:
+
+| `role` | Panel |
+|:---|:---|
+| `dimension` | frequency **bar** |
+| `measure` | **box / violin / histogram** — and KPI-eligible (see below) |
+| `identifier` | **skipped** |
+| `timestamp` | **time-series** line |
+
+#### `concept` — the specific classifier (wins over `role`)
+
+A namespaced catalog token (`geo.zip_code`, `measure.amount`, …). `viz smart` routes on the **namespace** before the first `.`:
+
+| `concept` | Routes to | Notes |
+|:---|:---|:---|
+| `geo.latitude` / `geo.longitude` / `geo.coordinate_pair` | **map** | lat/lon point map |
+| other `geo.*` (`zip_code`, `census_tract`, `county`, `state`, …) | **bar** | forces a numeric admin code onto a bar, not a measure |
+| `time.*` | **time-series** | |
+| `id.*` / `pii.*` | **skipped** | |
+| `org.*` / `category.*` / `nyc.*` | **bar** | |
+| `measure.*` | **measure** | `measure.ratio` averages; the others sum |
+| `unknown` / unrecognized | falls through to `role` | |
+
+The exact leaf tokens per namespace are the `CONCEPT_VOCAB` list; see [describegpt](AI-and-Documentation#describegpt). A value outside it isn't an error on reuse — it just falls through to `role`.
+
+#### `content_type` — the fallback classifier
+
+The 49-token semantic label ([full list](AI-and-Documentation#content-types--semantic-column-labels-new-in-2010)), used only when `concept` and `role` are absent/unrecognized. It routes by bucket:
+
+| `content_type` | Routes to |
+|:---|:---|
+| `category`, `state`, `country`, `currency_code`, `industry`, `job_title`, `time_zone`, … | **bar** |
+| `latitude` / `longitude` | **map** |
+| `date` / `datetime` / `time` / `duration` | **time-series** |
+| `unknown` / empty | falls through to statistics |
+| everything else (IDs, PII, addresses, technical, free-text) | **skipped** |
+
+> [!NOTE]
+> `unique_id`, `date`, and `datetime` are **reserved** — qsv stamps them from the data itself (cardinality and stats type), so setting them by hand has no effect; describegpt only adds the optional strftime suffix (e.g. `datetime:%m/%d/%Y`).
+
+#### Tuning the KPI overview row
+
+The [KPI overview row](#viz-smart--the-auto-dashboard) is **derived from the panels**, so the three classifiers above steer it *indirectly*:
+
+- A column becomes a **KPI tile only if** it was routed to a **measure** panel (box/violin/histogram) **and** its type is Integer/Float. So to **promote** a number to a headline KPI, give it `role: measure` (or a `measure.*` concept); to **drop** one, set `role: dimension` or `identifier`. At most **6** tiles are shown.
+
+Two `x-qsv` keys then shape the tile itself:
+
+- **`gauge_range: [min, max]`** — renders the tile as a **gauge** on that canonical scale (e.g. `[0, 5]` for a rating, `[0, 100]` for a percent). describegpt **auto-emits** this for measures it recognizes as canonical-scale, but keeps it only when the observed value falls inside the range (so a mis-scaled range can't draw a misleading dial). A gauged tile shows the **mean**, not the sum.
+- **`target: <number>`** — adds a **"vs target" delta** (value − target) to the tile. This is a goal *you* set, so describegpt **never emits it** — hand-author it. See the [KPI overview row](#viz-smart--the-auto-dashboard) for how both render.
+
+**Worked example** (`customer_spend.csv` — columns `plan`, `region`, `monthly_spend`, `account_age_days`):
+
+```bash
+# 1. save an editable dictionary
+qsv describegpt customer_spend.csv --dictionary --format jsonschema -o customer_spend.schema.json
+
+# 2. edit customer_spend.schema.json (each column's x-qsv object):
+#    monthly_spend     -> add  "target": 175         # KPI tile gains a "vs target" delta
+#    account_age_days  -> set  "role": "dimension"   # drop from the KPI row; chart it as a bar
+#    a 0-100 percent   -> add  "gauge_range": [0,100] # that KPI tile becomes a gauge
+
+# 3. rebuild — reuses the edited file as-is (no LLM); --dict-info to eyeball the result
+qsv viz smart customer_spend.csv --dictionary customer_spend.schema.json --dict-info -o dash.html
+```
+
+> [!NOTE]
+> Hand-edits are consumed **as-is and not re-validated** — a mistyped `concept`/`role` silently falls through to the next signal instead of erroring. Two guardrails still apply: a `measure` is downgraded to a **bar** when the column is a zero-padded code or a low-cardinality integer code, and both `--dict-info` and this tuning are **HTML-only** and **`smart`-only**.
+
 ## Chart subcommands
 
 Grab the sample datasets first:
