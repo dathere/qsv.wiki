@@ -22,6 +22,7 @@ These are the **pre-analysis** commands. Most data pipelines start by cleaning c
 | Regex replace across fields | `replace` | Multithreaded with an index |
 | Pseudonymize a column (stable mapping) | `pseudo` | Same input value always maps to the same ID |
 | Forward-fill missing values | `fill` | With `--groupby` to scope to groups |
+| Detect / blank null sentinels (`NULL`, `N/A`) | `denull` | Frees a numeric column mis-typed as String; `--apply` blanks per-column |
 | Add row numbers / UUIDs / a constant column | `enum` | Supports uuid4 and uuid7 |
 | Split a multi-valued column into rows | `explode` | E.g., `"red\|blue\|green"` → 3 rows |
 | Collapse rows by key, joining a column | `implode` | The inverse of `explode` |
@@ -312,6 +313,36 @@ qsv fill --backfill 'Open Date' events.csv > backfilled.csv
 ```
 
 See also: [`/docs/help/fill.md`](https://github.com/dathere/qsv/blob/master/docs/help/fill.md), [`apply`](#apply), [Recipe: Clean & Normalize](Recipe-Clean-and-Normalize).
+
+## `denull`
+
+Detect **null sentinels** — literal text like `NULL` or `N/A` standing in for a missing value. Because the cell holds a *value*, [`stats`](Aggregation-and-Statistics#stats) types the whole column as `String`: its `nullcount` stays 0, no quartiles are computed, and everything downstream degrades quietly — `viz smart` drops the column, `schema` calls it a string, and `describegpt` describes a category that isn't one.
+
+`denull` scans each column **once, in bounded memory** (a 434 MB, 86-column file peaks at ~40 MB), and CONFIRMS a column only when every non-numeric value it holds is a known sentinel and at least two distinct numeric values remain. Columns are REJECTED — with the reason — when they can't be promoted anyway (an off-vocabulary value like `OK`, zero-padded codes like `007`, or more than `--max-distinct` distinct non-numeric values). Numeric sentinels (`-999`, `9999`) are deliberately **not** detected: they parse as valid numbers, so no scan can tell them from real data.
+
+By default `denull` only **reports**; pass `--apply` to rewrite the data, blanking sentinels **per column** in the columns it confirmed — something a single [`replace`](#replace) pass can't do, since it applies one regex across all selected columns.
+
+**Example: report sentinels (report to stdout, data untouched)**
+
+```bash
+qsv denull data.csv
+```
+
+**Example: scan specific columns and emit a JSON report**
+
+```bash
+qsv denull -s HoleDepth,WellDepth,CasingDepth --json data.csv
+```
+
+**Example: teach it a site-specific marker, then blank sentinels into a clean file**
+
+```bash
+qsv denull --add-vocab "no reading,not recorded" --apply data.csv -o clean.csv
+```
+
+Once blanked, `stats` treats those cells as genuinely missing (excluded from mean/stddev/quartiles, counted in `nullcount`/`sparsity`). `denull` is the detect-and-blank complement to [`describegpt --infer-null-values`](AI-and-Documentation#describegpt), which has an LLM *propose* sentinels (including numeric/categorical ones) for human confirmation without ever rewriting the data.
+
+See also: [`/docs/help/denull.md`](https://github.com/dathere/qsv/blob/master/docs/help/denull.md), [`fill`](#fill), [`stats`](Aggregation-and-Statistics#stats), [Recipe: Clean & Normalize](Recipe-Clean-and-Normalize).
 
 ## `enum`
 

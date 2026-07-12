@@ -56,6 +56,7 @@ Clean, rename, sort, reshape — the pre-analysis layer.
 | [behead](Transform-and-Reshape#behead) | | Drop the header row | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/behead.md) |
 | [cat](Transform-and-Reshape#cat) | 🗄️ | Concatenate CSVs by row or column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/cat.md) |
 | [datefmt](Transform-and-Reshape#datefmt) | 📇🚀👆 | Reformat dates (19 input formats recognized) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/datefmt.md) |
+| [denull](Transform-and-Reshape#denull) | 👆 | Detect null sentinels (`NULL`/`N/A`) that block numeric typing; `--apply` blanks them per-column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/denull.md) |
 | [edit](Transform-and-Reshape#edit) | | Update a single cell at row × column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/edit.md) |
 | [enum](Transform-and-Reshape#enum) | 👆 | Add a row-number / UUID / constant column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/enum.md) |
 | [explode](Transform-and-Reshape#explode) | 🔣👆 | Split a multi-valued column into multiple rows | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/explode.md) |

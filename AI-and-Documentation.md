@@ -31,6 +31,7 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | Get multilingual descriptions (Spanish, Mandarin, …) | `describegpt --lang ...` | LLM-driven; quality varies by model |
 | Use a local LLM (Ollama / Jan / LM Studio) | `describegpt -u http://localhost:11434/v1 --model ...` | Recommended for sensitive data; LLM timeout auto-disabled on localhost (21.1.0+) |
 | Feed describegpt extra dataset context | `describegpt --context-file notes.md ...` | Text/CSV/spreadsheet inlined as `{{ context }}`; PDF/image sent as a multimodal attachment (21.1.0+) |
+| Have the LLM propose each column's null sentinels | `describegpt --dictionary --infer-null-values ...` | Emits `null_values` (confirmed) + `null_candidates` (needs confirmation) into `x-qsv`; reported, never applied |
 | Condense a text column into a summary | `apply summarize <column> -c summary` | Per-row LLM summarization; OpenAI-compatible (21.1.0+) |
 | Generate a statistically-faithful fake CSV | `synthesize` | Preserves distributions + null rates; substitutes realistic fakes (20.1.0+) |
 
@@ -208,6 +209,17 @@ qsv describegpt customers.csv --all --format okf \
 ```
 
 Like `jsonschema` and `semanticmd`, OKF **requires the dictionary phase** (`--dictionary` or `--all`), does not support the `--prompt` chat mode, and **implies `--infer-content-type`** (which populates the Content Type column). When the other phases run, the `--description` result feeds both the body prose and the single-sentence frontmatter `description`, and `--tags` are embedded in the frontmatter. Rendering goes through a user-overridable MiniJinja template (`okf_md_body_template`, see [`--markdown-template`](#--markdown-template-for-customizable-markdown-output-new-in-2010) below). See [`nyc311-describegpt-okf.md`](https://github.com/dathere/qsv/blob/master/docs/describegpt/nyc311-describegpt-okf.md) for a full example.
+
+### `--infer-null-values` — LLM-proposed null sentinels
+
+Pass `--infer-null-values` (with `--dictionary`/`--all`) to have the LLM propose each field's **null sentinels** — the literal tokens (`N/A`, `unknown`, `-`, `refused`, …) that stand in for a missing value. The results land in each property's **`x-qsv`** object in the dictionary, split by qsv — **not** the model — into two lists:
+
+- **`null_values`** — tokens independently confirmed to occur as a literal value in a `String` column, spelled exactly as found (every observed casing listed).
+- **`null_candidates`** — everything else the LLM proposed, each stamped `confirm_required: true`.
+
+A numeric or date placeholder (`-999`, `9999`, `1900-01-01`) can only ever be a *candidate*: it parses as a valid value, so no scan can distinguish it from real data — an LLM is the only thing that can propose one, and a human the only thing that can confirm it. Sentinels are **reported, never applied**.
+
+This is the complement of [`denull`](Transform-and-Reshape#denull): `denull` deterministically detects and (with `--apply`) blanks sentinels in columns that would promote to a numeric type once cleaned, while `--infer-null-values` also surfaces sentinels in purely categorical columns (`status` = ok/pending/NULL) that `denull` intentionally ignores.
 
 ### Configurable prompts
 
