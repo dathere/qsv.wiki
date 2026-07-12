@@ -118,6 +118,13 @@ qsv describegpt NYC_311.csv \
 
 qsv- and LLM-specific metadata that JSON Schema has no native slot for — cardinality, null_count, weighted example counts, semantic Content Type, and the extra stats columns — is preserved under a single **`x-qsv`** annotation object per property. Unknown `x-` keywords are ignored by conforming validators (per the 2020-12 spec), so the schema still validates real data while keeping qsv's richer context for tooling that knows to look.
 
+Two `x-qsv` hints on a numeric measure drive the [`viz smart` **KPI overview row**](Visualization#viz-smart--the-auto-dashboard) (edit them in the saved schema to fine-tune the dial):
+
+- **`x-qsv.gauge_range`** — a `[min, max]` canonical scale (e.g. `[0, 1]` for a ratio, `[0, 100]` for a percent) that renders the measure's KPI tile as a **gauge**. `describegpt --dictionary` **emits this automatically** for measures on a recognizable canonical scale, but only keeps it when the observed data falls within the range, so a mis-scaled range can't draw a misleading dial.
+- **`x-qsv.target`** — a goal value that adds a **"vs target" delta** (value − target) to the tile. This is a target *you* supply, never a fabricated prior-period baseline, so `describegpt` **never emits it** — hand-author it in the schema.
+
+Also written here when their inferences run: **`x-qsv.role`** / **`x-qsv.concept`** (the analytical role and catalog concept that also drive semantic `viz smart` panel selection and the SemanticMd/OKF dictionaries), and, with [`--infer-null-values`](#--infer-null-values--llm-proposed-null-sentinels), the **`null_values`** / **`null_candidates`** sentinel lists.
+
 ```bash
 # emit a JSON Schema for customers.csv, enriched with LLM labels & descriptions
 qsv describegpt customers.csv --dictionary --format jsonschema -o customers.schema.json
