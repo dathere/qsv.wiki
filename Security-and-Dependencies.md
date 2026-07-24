@@ -38,19 +38,25 @@ Forks qsv currently patches in:
 | Crate(s) | Fork / source | Why |
 |---|---|---|
 | `csv`, `csv-core`, `csv-index` | [`dathere/rust-csv`](https://github.com/dathere/rust-csv) (`qsv-tuned`) | Performance tuning — see [Tuned csv Fork Benchmarks](Tuned-csv-Fork-Benchmarks) |
-| `sled` | [`dathere/sled`](https://github.com/dathere/sled) (`v0.34.7-drop-fxhash`) | Drops unmaintained `instant` (RUSTSEC-2024-0384) and unmaintained `fxhash` (RUSTSEC-2025-0057, replaced with `rustc-hash`) |
-| `object_store` | [`kdn36/arrow-rs-object-store`](https://github.com/kdn36/arrow-rs-object-store) (`feat_with_dns_resolver`) | Adds the `with_dns_resolver` method polars-io requires |
+| `object_store` | [`kdn36/arrow-rs-object-store`](https://github.com/kdn36/arrow-rs-object-store) (pinned rev `f50a6e5c`) | Adds the `with_dns_resolver` method polars-io requires |
 | `csvlens` | [`YS-L/csvlens`](https://github.com/YS-L/csvlens) (pinned rev `6acf060`) | Track upstream rev ahead of a crates.io release |
-| `csvs_convert` | [`jqnatividad/csvs_convert`](https://github.com/jqnatividad/csvs_convert) | Bump dependencies until upstream PR merges |
-| `whatlang` | [`jqnatividad/whatlang-rs`](https://github.com/jqnatividad/whatlang-rs) | Bump `hashbrown` until upstream PR merges |
-| `calamine` | [`tafia/calamine`](https://github.com/tafia/calamine) (pinned rev `058cb50`) | Track upstream rev ahead of a crates.io release |
-| `plotly` | [`dathere/plotly`](https://github.com/dathere/plotly) (pinned rev `8d56b22`) | `viz` charting fixes ahead of an upstream release |
+| `csvs_convert` | [`jqnatividad/csvs_convert`](https://github.com/jqnatividad/csvs_convert) (`replace-streaming-stats-redux`) | Bump dependencies until upstream PR merges |
+| `whatlang` | [`jqnatividad/whatlang-rs`](https://github.com/jqnatividad/whatlang-rs) (`bump-hashbrown-to-16`) | Bump `hashbrown` until upstream PR merges |
+| `plotly` | [`dathere/plotly`](https://github.com/dathere/plotly) (`deps/webdriver-downloader-0.17`) | `viz` charting fixes plus `webdriver-downloader` 0.17 for `viz_static`, ahead of an upstream release |
+| `self_update` | [`jaemk/self_update`](https://github.com/jaemk/self_update) (pinned rev `91b0531a`) | Fixes ahead of a crates.io release |
 | `spreadsheet-ods` | [`jqnatividad/spreadsheet-ods`](https://github.com/jqnatividad/spreadsheet-ods) (`deps-bump-202607`) | Bump dependencies until upstream PR merges |
 | `polars` | [`pola-rs/polars`](https://github.com/pola-rs/polars) (pinned tag/rev) | Track latest upstream fixes ahead of crates.io releases |
 
 > **Note:** `[patch.crates-io]` forks are stripped on `cargo publish`, so they
 > only apply to git-checkout builds (CI, local dev, the release workflows).
 > `cargo install qsv` from crates.io is not currently supported.
+
+A fork is a holding action, though — the better outcome is to stop depending on
+the problem crate at all. qsv did exactly that with **`sled`**, which it had
+forked to drop the unmaintained `instant` (RUSTSEC-2024-0384) and `fxhash`
+(RUSTSEC-2025-0057). Migrating the `cached` crate to `3.0` swapped its on-disk
+backend from **sled to [redb](https://github.com/cberner/redb)**, so `sled` and
+its fork left the tree entirely rather than being carried indefinitely.
 
 ### 2. Vetted ignore
 

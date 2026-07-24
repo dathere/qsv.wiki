@@ -45,6 +45,25 @@ qsv validate NYC_311_SR_2010-2020-sample-1M.csv
 # Exit code 0 = valid; non-zero = problem; details to stderr.
 ```
 
+**Example: quarantine ragged rows instead of aborting**
+
+Without a schema, `validate` normally **aborts on the first "ragged" row** — one with the wrong number of columns. `--split-ragged` is an opt-in mode that keeps going and separates the file instead:
+
+```bash
+qsv validate --split-ragged data.csv
+# data.csv.valid    — the well-formed rows
+# data.csv.invalid  — the ragged rows
+# data.csv.validation-errors.tsv — a report, appended
+```
+
+It returns a **non-zero exit code** when any ragged row is found, so it still fails a pipeline while handing you both halves of the file. Only column-count mismatches are diverted — malformed quoting and non-UTF-8 data still abort.
+
+`validate` has no parser-config options of its own, but it honors the global `QSV_COMMENT_CHAR` in **both** modes. Commented lines (including a commented header) are skipped and are *not* written to the `.valid` file:
+
+```bash
+QSV_COMMENT_CHAR='#' qsv validate --split-ragged data.tsv
+```
+
 **Example: validate NYC 311 against the bundled schema**
 
 ```bash

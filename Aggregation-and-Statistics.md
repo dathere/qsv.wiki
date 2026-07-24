@@ -50,6 +50,20 @@ qsv stats --cardinality --stats-jsonl NYC_311_SR_2010-2020-sample-1M.csv
 ls NYC_311_SR_2010-2020-sample-1M.{stats.csv,stats.csv.data.jsonl}
 ```
 
+**Example: get the stats as JSON on stdout**
+
+`stats` writes CSV by default. `--jsonl` emits the same per-column stats as **JSON Lines** (one object per column) on stdout, and `--pretty-json` emits them as a single pretty-printed JSON array — handy for piping into `jq` or an LLM without touching the sidecar files.
+
+```bash
+# NDJSON on stdout — one object per column
+qsv stats --everything --jsonl data.csv | jq 'select(.type == "Integer") | .field'
+
+# a single pretty-printed JSON array
+qsv stats --pretty-json data.csv -o stats.json
+```
+
+This is the same per-column shape the `--stats-jsonl` sidecar uses; the difference is where it goes. `--jsonl` and `--pretty-json` are mutually exclusive, and neither can be combined with `--stats-jsonl`.
+
 **Example: custom percentiles for a population study**
 
 ```bash

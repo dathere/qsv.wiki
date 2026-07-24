@@ -41,6 +41,8 @@ _The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer
 | Show a nested hierarchy as rings | `viz sunburst` | concentric rings — emphasize parent-child structure (best for deeper paths); same inputs as `treemap` |
 | Show a nested hierarchy as level-aligned bars | `viz icicle` | stacked bars per level — level-aligned, good for deep, wide hierarchies; same inputs as `treemap` |
 | Spot correlations across many numerics | `viz heatmap` | Pearson matrix (RdBu, −1…1) — no `--x/--y/--z` |
+| See every pairwise scatter at once | `viz splom` | scatter-plot matrix over `--cols` (default: all numeric) in an N×N grid with shared axes |
+| Trace how categories co-occur | `viz parcats` | parallel-categories flow — ribbons sized by row count; `--cols dim1,dim2…` (best with 3-4) |
 | Cross-tabulate two categories by a measure | `viz heatmap` | give `--x`, `--y` **and** `--z` (pivot mode) |
 | Plot OHLC price action | `viz candlestick` / `viz ohlc` | `--ohlc-open --high --low --close` |
 | Show flows between nodes | `viz sankey` | `--source --target [--value]` |
@@ -69,14 +71,36 @@ When one bucket **dwarfs** the rest (e.g. a dominant `(NULL)` or `Other`), the p
 
 ID-like (near-unique) and high-cardinality text columns are reported and skipped. By default the dashboard **fits the data** (up to 64 panels) for **both HTML and static image export**: up to 8 cartesian panels render as one typed subplot grid; beyond 8, HTML switches to an inline-div grid of independent plots and static export uses domain-positioned axes to fit them all in a single image. Cap the count with `--max-charts`.
 
+### Skew-aware encoding 🪄
+
+With `--smarter` (see **moarstats-informed dashboards** below, or a pre-extended stats cache), `smart` reacts to a measure's **skew** rather than plotting it flat:
+
+- **Inequality panels** — for a heavily concentrated additive measure (spend, payments, population), `smart` adds a **Lorenz curve** with its **Gini coefficient**, which says "how unequally is this distributed?" in a way a box plot can't.
+- **Log-scale boxes** — a right-skewed money-like column draws its distribution panel on a **log axis** so the bulk of the data isn't crushed against zero by a long tail, with an explicit on-chart cue that the axis is logarithmic.
+
+`examples/viz/cms_medicare_providers.csv` (30,007 Medicare practitioners) is the worked example — see the [gallery](https://dathere.github.io/qsv/gallery.html).
+
+### Judicious animated panels
+
+`smart` may add **at most one** animated panel per dashboard, and only when the motion is genuinely informative. When several qualify, the priority is: a **Gapminder-style entity-bubble** chart, then an **animated geo reveal** of dated global-extent points, then a **pair-drift** scatter (the numeric pair whose per-time-bucket centroid path bends the most, colored by time bucket).
+
+Control it with `--slider auto|on|off` — `auto` (the default) requires a strong signal (a date column and enough time buckets), `on` lowers the bar to as few as two buckets but still requires a genuinely drifting relationship, and `off` never animates. Axis ranges are pinned across frames so nothing jumps.
+
+### Photo hovers on the map panel
+
+When a column holds **image URLs** (detected from the stats cache — an `http(s)` value ending in a common image extension), **`--photos`** turns the `smart` map panel into a visual browse of the underlying records: dwell on a point for 2 seconds and that row's photo opens in a small preview card beside the pointer. Arrow keys page through a row with several photos, Escape dismisses the card, and points that have photos say so in their hover label. Where the image host allows cross-origin reads, fetched images are cached in the browser's IndexedDB so re-dwelling or reloading serves them locally; otherwise the preview falls back to an ordinary image load.
+
+> [!WARNING]
+> `--photos` is **off by default, deliberately.** Images load from whatever third-party host the *data* names, so enabling it makes everyone who opens the dashboard request those URLs directly — revealing their IP address to that host. Nothing is fetched until a viewer dwells on a point. Embedding every mapped point's URLs also grows the HTML. Applies to HTML output only (static exports are unaffected), and only on the tile-basemap map panel.
+
 ### Data size & downsampling
 
-To keep the self-contained HTML small and fast even on millions of rows, the point-heavy `viz smart` panels embed **at most 50,000 points** per series. Panels that summarize rather than plot raw points are unaffected: **box plots** read quartiles straight from the [stats cache](Stats-Cache-and-Caching) (the point overlay follows its own size heuristic — see above), **frequency bars** embed category counts, the **correlation heatmap** embeds a fixed coefficient matrix, and the **density contour** embeds a fixed bin grid. Two algorithms do the thinning, picked by panel:
+To keep the self-contained HTML small and fast even on millions of rows, the point-heavy `viz smart` panels embed **at most 150,000 points** per series (tunable with [`QSV_VIZ_MAX_POINTS`](Environment-Variables)). Panels that summarize rather than plot raw points are unaffected: **box plots** read quartiles straight from the [stats cache](Stats-Cache-and-Caching) (the point overlay follows its own size heuristic — see above), **frequency bars** embed category counts, the **correlation heatmap** embeds a fixed coefficient matrix, and the **density contour** embeds a fixed bin grid. Two algorithms do the thinning, picked by panel:
 
 | Panel | When it downsamples | Algorithm |
 |---|---|---|
-| **Time-series trend** (line over a date/datetime) | > 50,000 points | **LTTB** (Largest-Triangle-Three-Buckets) |
-| Scatter drill-down pair, 3D scatter triple, map/geo lat-lon points, histogram source values | > 50,000 points | Uniform stride (every *n*-th row) |
+| **Time-series trend** (line over a date/datetime) | > 150,000 points | **LTTB** (Largest-Triangle-Three-Buckets) |
+| Scatter drill-down pair, 3D scatter triple, map/geo lat-lon points, histogram source values | > 150,000 points | Uniform stride (every *n*-th row) |
 | **Violin** distribution panel | > 10,000 non-null values | Uniform stride to ≤ 10,000 values (silhouette + inner box only, **no point overlay**, panel titled **"(sampled)"**) |
 
 Unlike a cache-only box, a **violin needs the raw values** to estimate its KDE, so it embeds them: a column with ≤ 10,000 non-null values draws an exact violin; a larger one draws its silhouette and inner box from a deterministic stride sample of at most 10,000 values (≈ 70 KB/panel, bounded memory). Because a strided sample misses the true extremes, a sampled violin carries no point overlay and is titled `(sampled)`.
@@ -140,6 +164,8 @@ qsv viz smart customer_spend.csv --dictionary customer_spend.schema.json -o spen
 ```
 
 When a dictionary is in play, **`--dict-info`** surfaces it in the dashboard: it adds a **"Data Dictionary"** link beneath the title that opens a human-friendly rendering of the dictionary in its own tab (embedded in the HTML — no extra file), plus an **info icon** beside each panel title (hover shows that column's description, click jumps to its entry). Descriptions are rendered as **Markdown**. HTML output only; ignored with a note when no dictionary is available or when exporting an image.
+
+The dictionary page also carries a **download row** bundling *every sidecar the run consumed* — not just the dictionary. The JSON Schema data dictionary, the frequency table and the stats cache that drove panel selection all download straight from the page, so a dashboard you hand someone travels with the inputs it was built from and its choices stay auditable offline.
 
 **`--dataset-pid <value>`** records a persistent identifier for the dataset — typically a DOI (`https://doi.org/10.1234/abc`) or other citable URL. When set, a clickable **"PID"** row is added to the **dataset metadata table** at the top of the `viz smart` dashboard, using the value verbatim as the link target. HTML output only.
 
@@ -270,6 +296,7 @@ curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/count
 curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/us_state_stats.csv
 curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/western_states.csv
 curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/western_states.geojson
+curl -LO https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/world_events_dated.csv
 ```
 
 ```bash
@@ -312,6 +339,12 @@ qsv viz icicle sales_sample.csv --cols region,product_category,payment_method -o
 # heatmap (correlation) — Pearson matrix over all numeric columns
 qsv viz heatmap sales_sample.csv -o heatmap_corr.html
 
+# splom — scatter-plot matrix: every pairwise scatter of --cols in an N x N grid with shared axes
+qsv viz splom sales_sample.csv --cols units_sold,revenue,discount_pct,profit_margin_pct -o splom.html
+
+# parcats — parallel-categories flow; each ribbon is a category combination, sized by row count
+qsv viz parcats sales_sample.csv --cols region,product_category,payment_method -o parcats.html
+
 # heatmap (pivot) — region x category grid of revenue (give --x, --y AND --z)
 qsv viz heatmap sales_sample.csv --x region --y product_category --z revenue -o heatmap_pivot.html
 
@@ -349,6 +382,32 @@ qsv viz choropleth western_states.csv --locations state --value wind_capacity_gw
 
 > [!NOTE]
 > `--ohlc-open` is spelled out (not `--open`) because `--open` already means "open the result in a browser".
+
+### Animation, range & annotation
+
+| Option | What it does |
+|---|---|
+| `--slider <col>` | Animates the chart over a column — each distinct value becomes a frame, with Play/Pause and a scrub slider (Gapminder-style). Works on `bar`/`line`/`scatter` and `geo`, and can be split into animated traces with `--series`. Axis ranges are pinned across frames so nothing jumps. |
+| `--slider-speed <ms>` | Milliseconds each frame is shown while playing (default `800`). |
+| `--slider-cumulative` | Frame N includes every row at or below the Nth `--slider` value, so the animation *builds up* instead of replacing each step. |
+| `--rangeslider` | Adds a draggable navigator strip under the x-axis for panning/zooming. Best on an ordered x-axis; applies to the cartesian charts. Off by default. |
+| `--y-range <min:max>` | Pins the y-axis to an explicit range instead of auto-fitting. |
+| `--annotation <s>` | A caption note drawn at the bottom of the plot — handy for noting a clipped outlier. Cartesian charts only. |
+
+```bash
+# animate revenue by category over the satisfaction rating
+qsv viz bar sales_sample.csv --x product_category --y revenue --agg sum \
+    --slider satisfaction -o bar_animated.html
+
+# an animated point map — use `geo`, not `map` (a MapLibre basemap can't animate)
+qsv viz geo world_events_dated.csv --lat lat --lon lon --slider event_date \
+    --slider-cumulative --series place -o geo_animated.html
+```
+
+> [!NOTE]
+> `--slider` is **not** supported for `viz map` — the MapLibre basemap can't animate. Use `viz geo` for an animated point map.
+
+On `viz smart`, `--slider` instead means "should the dashboard get *one* animated panel?" — `auto` (the default) adds one only on a strong signal, `on` lowers the bar, `off` never does. See [animated panels](#judicious-animated-panels) below.
 
 ### Maps in depth
 

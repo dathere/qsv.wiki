@@ -149,7 +149,7 @@ Move between formats: Parquet, Excel, ODS, JSON, JSONL, SQLite, Postgres, GeoJSO
 
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
-| [viz](Visualization) | ✨🪄👆 | Interactive Plotly charts (bar/line/scatter/scatter3d/histogram/box/pie/heatmap/contour/candlestick/ohlc/sankey/ radar/map/geo) + a `smart` auto-dashboard | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/viz.md) |
+| [viz](Visualization) | ✨🪄👆 | Interactive Plotly charts (bar/line/scatter/scatter3d/histogram/box/violin/pie/heatmap/contour/candlestick/ohlc/sankey/ radar/treemap/sunburst/icicle/splom/parcats/map/geo/choropleth) + a `smart` auto-dashboard | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/viz.md) |
 
 ## HTTP & Web — [category page](HTTP-and-Web)
 

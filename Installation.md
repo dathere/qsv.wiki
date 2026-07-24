@@ -72,6 +72,8 @@ qsv --update
 
 `self_update` fetches only from [the official releases page](https://github.com/dathere/qsv/releases) and verifies the zipsign signature automatically.
 
+Running bare `qsv` with no command also does a **background check** for a newer release. That check is **throttled to twice a month** — a timestamp in the qsv cache directory (`QSV_CACHE_DIR`, else `~/.qsv-cache`) records the last check, so day-to-day use doesn't hit the network. Set [`QSV_NO_UPDATE=1`](Environment-Variables) to opt out entirely; the opt-out is honored before the cache directory is even touched.
+
 ## Option 2 — Package managers
 
 [![Packaging status](https://repology.org/badge/vertical-allrepos/qsv.svg)](https://repology.org/project/qsv/versions)
