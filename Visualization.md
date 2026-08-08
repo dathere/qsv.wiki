@@ -32,7 +32,7 @@ _The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer
 
 | If you want to… | Use | Notes |
 |---|---|---|
-| A one-shot overview of an unfamiliar dataset | `viz smart` | Auto-picks a panel per column from the stats cache |
+| A one-shot overview of an unfamiliar dataset | `viz smart` | Builds a neuro-symbolic **Data Schematic** |
 | Compare a measure across categories | `viz bar` | `--agg sum\|mean\|count\|min\|max` when x repeats |
 | Show a trend over time / an ordered x | `viz line` | x is sorted numerically/temporally |
 | Relate two numeric columns | `viz scatter` | optional `--series` to color by group |
