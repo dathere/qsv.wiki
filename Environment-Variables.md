@@ -97,6 +97,7 @@ All require the `viz` feature (bundled in the prebuilt `qsv`/`qsvpy` binaries an
 - **`QSV_VIZ_MAX_POINTS`** — max data points `viz smart` embeds per panel before uniform downsampling (default `150000`)
 - **`QSV_VIZ_CDN`** — load the plotly.js runtime from its CDN (pinned to the embedded version) instead of inlining it; shrinks a `smart` dashboard by ~1.9 MB but requires network access **when the page is viewed** — intended for web-published charts. Governs only the plotly.js bundle; figure payloads still follow `QSV_VIZ_NO_COMPRESS`
 - **`QSV_VIZ_NO_COMPRESS`** — emit fully plain-text HTML (inline plotly.js and figures, decimal map arrays) instead of the default gzip+base64 payloads; larger output, but works on pre-2023 browsers and strict-CSP embeds and is greppable
+- **`QSV_VIZ_DICT_FRESH`** — set to `1` to force `viz smart --dictionary infer` to re-run the LLM: ignores an existing `<stem>.schema.json` sidecar **and** bypasses describegpt's completion cache, overwriting the sidecar on success. Without it, an existing sidecar is reused as-is (no LLM call) — which is what makes hand-tuning a dictionary stick
 - **`QSV_GEOJSON_SHORTCUTS`** — a JSON map of shortcut name → `{path, id}` so `viz --geojson <name>` resolves by name instead of a full path/URL; the shortcut's `id` sets `--feature-id-key` when you don't pass one. Used for region maps and point-in-polygon binning
 
 See [Visualization](Visualization).

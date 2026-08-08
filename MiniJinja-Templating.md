@@ -1,12 +1,54 @@
 # MiniJinja Templating
 
 **Tier:** [Intermediate](Tier-Legend)
-**Commands that use it:** `template`, `fetchpost`, `describegpt`, `profile`
+**Commands that use it:** `template`, `apply`, `fetchpost`, `describegpt`, `profile`
 
 > [!NOTE]
 > This page is the cross-cutting *templating* layer. Per-command flags live in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). For the full template language, see the [MiniJinja docs](https://docs.rs/minijinja/latest/minijinja/) and the [Jinja2 template syntax reference](https://jinja.palletsprojects.com/en/stable/templates/).
 
-Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) (currently **v2.21**), a Rust implementation of Jinja2. Wherever you see the ⛩️ symbol in the [Command Reference](Command-Reference), that command renders text from your data with the same template language — so a filter you learn for `template` works the same in a `fetchpost` payload, a `describegpt` prompt, or a `profile` formula.
+Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) (currently **v2.23**), a Rust implementation of Jinja2. Wherever you see the ⛩️ symbol in the [Command Reference](Command-Reference), that command renders text from your data with the same template language — so a filter you learn for `template` works the same in a `fetchpost` payload, a `describegpt` prompt, or a `profile` formula.
+
+## Breaking: minijinja 2.23 output changes (22.0.1)
+
+> [!WARNING]
+> **[22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1) bumped minijinja 2.21 → 2.23, which changes rendered template output.** This affects `template`, `apply`, `fetchpost`, `describegpt` and `profile`. Nothing errors — the output just *differs*, so a pipeline that writes files can silently start emitting different text.
+
+Upstream [minijinja #913](https://github.com/mitsuhiko/minijinja/issues/913) aligned scalar rendering with Jinja2:
+
+| Expression | Was (≤ 2.21) | Now (2.23) |
+|---|---|---|
+| A boolean, interpolated directly | `true` / `false` | **`True`** / **`False`** |
+| A none-valued expression | *(empty string)* | **`None`** |
+
+This reaches any template that interpolates a boolean directly — **including qsv's own `to_bool` and `regex_match` filters**, e.g. `{{ active|to_bool }}` — and any none-valued expression, most notably a JSON `null` reached through `fromjson`:
+
+```jinja
+{{ (meta|fromjson).author }}   {# was: nothing. now: None #}
+```
+
+Templates that only **test** booleans are unaffected — `{% if active|to_bool %}` behaves exactly as before.
+
+### Restoring the old rendering
+
+```jinja
+{# none → empty string #}
+{{ value or "" }}
+{{ value|default("", true) }}
+
+{# booleans → lowercase #}
+{% if b %}true{% else %}false{% endif %}
+```
+
+> [!CAUTION]
+> A bare `{{ value|default("") }}` does **not** help. `default` substitutes only for *undefined*, not for **none** — you need the second argument (`default("", true)`) or the `or ""` form.
+
+### A bug fix in the same bump
+
+Upstream [minijinja #909](https://github.com/mitsuhiko/minijinja/issues/909) fixed the `split` filter to return a **sequence** rather than a lazy unsized iterator, so `loop.last` (and negative indexing/slicing) now work over `split` results. A separator idiom like this no longer emits a spurious **trailing** separator:
+
+```jinja
+{% for x in col|split(',') %}{{ x }}{% if not loop.last %}, {% endif %}{% endfor %}
+```
 
 ## Where MiniJinja shows up
 

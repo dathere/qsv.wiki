@@ -20,6 +20,7 @@ These are the **performance primitives**. None of them transform data — they m
 | Sort a file > RAM | `extsort` | See [Aggregation & Statistics](Aggregation-and-Statistics#extsort) |
 | Dedup a file > RAM | `extdedup` | See [Aggregation & Statistics](Aggregation-and-Statistics#extdedup) |
 | Stream-compress / decompress Snappy | `snappy` | Most qsv commands auto-handle `.sz`; this is the explicit interface |
+| Remove qsv-generated cache files | `clean` | Dry-run by default; `--stale` for changed/orphaned caches only |
 
 ## `index`
 
@@ -65,6 +66,50 @@ export QSV_AUTOINDEX_SIZE=50000000
 ```
 
 See also: [`/docs/help/index.md`](https://github.com/dathere/qsv/blob/master/docs/help/index.md), [Environment Variables](Environment-Variables) — `QSV_AUTOINDEX_SIZE`, [Performance Tuning](Performance-Tuning), [Stats Cache & Caching](Stats-Cache-and-Caching).
+
+## `clean`
+
+**New in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1).** qsv scatters auto-regenerable **caches** next to your source files — a `.idx` index, a [stats cache](Stats-Cache-and-Caching#the-stats-cache), a [frequency cache](Stats-Cache-and-Caching#the-frequency-cache). That's exactly what makes the "smart" commands fast, and exactly what you don't want to ship inside a data package. `clean` removes them.
+
+**`clean` is a dry-run by default.** It lists what it *would* remove and the bytes it would reclaim, and deletes nothing until you pass `--force`:
+
+```bash
+# preview (default) — nothing is deleted
+qsv clean
+
+# actually delete
+qsv clean --force
+```
+
+`--dry-run`/`-n` **wins over `--force`** if you pass both, so a preview flag can never be defeated by a stale `--force` left in a script.
+
+### What it will and won't touch
+
+Only files that are **verifiably qsv-generated** are removed — never matched on filename alone:
+
+| Family | Removed | How it's verified |
+|---|---|---|
+| Index | `<file>.idx` | Must pass a csv-index size-multiple-of-8 magic check **and** have a sibling source file |
+| Stats cache | `<stem>.stats.csv`, `.stats.weighted.csv`, `.stats.csv.json`, `.stats.csv.data.jsonl` | Anchored on the `.stats.csv.json` args sidecar — so your own hand-written `report.stats.csv` **survives** |
+| Frequency cache | `<stem>.freq.csv.data.jsonl` | Validated by its first-line `qsv_version`/`arg_input` metadata |
+
+Outputs from [`schema`](Validation-and-Schema#schema), [`validate`](Validation-and-Schema#validate) and [`moarstats`](Aggregation-and-Statistics#moarstats) are **your results, not caches** — they are never touched unless you name them explicitly with `--schema`, `--validate`, `--moarstats`, or `--all`.
+
+**Example: clear only what's gone stale, across a tree**
+
+`--stale` narrows the sweep to caches whose source file is *newer* than the cache, or whose source is gone entirely — the orphans that accumulate after a pipeline rerun:
+
+```bash
+qsv clean --stale --recursive --force ./data
+```
+
+**Example: strip everything associated with one file before packaging**
+
+```bash
+qsv clean --all --force data.csv
+```
+
+See also: [`/docs/help/clean.md`](https://github.com/dathere/qsv/blob/master/docs/help/clean.md), [Stats Cache & Caching → Cache-busting cheatsheet](Stats-Cache-and-Caching#cache-busting-cheatsheet), [`index`](#index).
 
 ## `diff`
 

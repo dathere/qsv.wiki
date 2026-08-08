@@ -29,6 +29,7 @@ These are the **pre-analysis** commands. Most data pipelines start by cleaning c
 | Reshape: long ↔ wide | `transpose` | `--long <cols>` flips wide to long |
 | Concatenate CSVs (rows or columns) | `cat` | Supports directory & `.infile-list` input |
 | Repair ragged rows | `fixlengths` | Pads short rows; truncates long ones |
+| Convert fixed-width text (no delimiters) → CSV | `fixedwidth` | Auto-detects a `#1,10,15` position comment; round-trips `table --align leftfwf` |
 | Strip the header row | `behead` | For piping headerless data |
 | Change delimiter / line endings / quoting | `fmt` | RFC 4180 by default; supports ASCII RS/US delimited |
 | Edit a single cell at row × column | `edit` | Surgical fix |
@@ -473,6 +474,38 @@ qsv fixlengths legacy-erp.csv > fixed.csv
 By default it pads up to the widest row. Use `--length N` to force a specific width.
 
 See also: [`/docs/help/fixlengths.md`](https://github.com/dathere/qsv/blob/master/docs/help/fixlengths.md), [`input`](#input).
+
+## `fixedwidth`
+
+**New in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1).** Convert **fixed-width text** — fields at fixed byte-column positions, with no delimiters at all — to CSV. This is the format mainframe and legacy-system extracts still arrive in, where a "column" is defined by where it *starts*, not by a comma.
+
+By default `fixedwidth` expects the first line to be a **comment enumerating each column's 1-based starting byte position**, comma-separated and prefixed with `#` (e.g. `#1,10,15`). That is exactly the format [`table --align leftfwf`](Selection-and-Inspection#table) emits — so fixed-width output **round-trips** back to CSV with no manual measuring:
+
+```bash
+qsv table --align leftfwf data.csv | qsv fixedwidth > roundtrip.csv
+```
+
+Each field runs from its starting position up to (but not including) the next column's starting position — or to end-of-line for the last column. Trailing whitespace in each field is trimmed.
+
+**Example: an extract from an external system, with no header comment**
+
+When the input comes from somewhere that doesn't emit qsv's `#...` comment, state the layout explicitly. Give 1-based **start positions**:
+
+```bash
+qsv fixedwidth --positions 1,10,15 mainframe_extract.txt
+```
+
+…or give **widths** instead — the two are mutually exclusive:
+
+```bash
+qsv fixedwidth --widths 9,5,20 mainframe_extract.txt
+```
+
+`--positions` also **overrides** a `#...` header comment when the input has one but you know it's wrong.
+
+> **Tip:** positions and widths are counted in **bytes**, not characters. For non-ASCII fixed-width data, make sure the byte offsets match what the producing system actually wrote.
+
+See also: [`/docs/help/fixedwidth.md`](https://github.com/dathere/qsv/blob/master/docs/help/fixedwidth.md), [`fixlengths`](#fixlengths), [`fmt`](#fmt).
 
 ## `fmt`
 

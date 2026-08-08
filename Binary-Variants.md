@@ -9,18 +9,23 @@ qsv ships five binary variants. They share most code but differ in feature set, 
 
 ## The matrix
 
-| Variant | Approx. size | Features | Use case |
-|---|---|---|---|
-| **`qsv`** | full | All feature flags applicable to prebuilt builds (except Python) | Day-to-day workstation use; the default |
-| **`qsvpy311/312/313`** | full + Python | Same as `qsv` plus the Python feature (dynamically linked) | When you need `qsv py` or Python expressions for transformations |
-| **`qsvmcp`** | smaller | `feature_capable`, `geocode`, `get`, `get_cloud`, `mcp`, `polars`, `profile`, `self_update`, `synthesize`, `to`, `viz_static` | Running qsv as a Model Context Protocol server for Claude / other MCP clients |
-| **`qsvlite`** | ~16 % of `qsv` | None of the optional features | xsv migrants; minimal CI installs; low-memory environments |
-| **`qsvdp`** | ~16 % of `qsv` | DataPusher+ optimized: embedded `luau`, slim `applydp`, no progress bar, `--update`-gated self-update | [DataPusher+](https://github.com/dathere/datapusher-plus) CKAN pipelines |
+| Variant | Commands | Approx. size | Features | Use case |
+|---|---|---|---|---|
+| **`qsv`** | **78** | full | All feature flags applicable to prebuilt builds (except Python) | Day-to-day workstation use; the default |
+| **`qsvpy311/312/313`** | **79** | full + Python | Same as `qsv` plus the Python feature (dynamically linked) — adds `py` | When you need `qsv py` or Python expressions for transformations |
+| **`qsvmcp`** | **69** | smaller | `feature_capable`, `geocode`, `get`, `get_cloud`, `mcp`, `polars`, `profile`, `self_update`, `synthesize`, `to`, `viz_static` | Running qsv as a Model Context Protocol server for Claude / other MCP clients |
+| **`qsvlite`** | **51** | ~16 % of `qsv` | None of the optional features | xsv migrants; minimal CI installs; low-memory environments |
+| **`qsvdp`** | **44** | ~16 % of `qsv` | DataPusher+ optimized: embedded `luau`, slim `applydp`, no progress bar, `--update`-gated self-update | [DataPusher+](https://github.com/dathere/datapusher-plus) CKAN pipelines |
+
+_Counts verified against qsv **22.0.1**. `qsvmcp` omits the 9 commands MCP doesn't need — `apply`, `clipboard`, `color`, `fetch`, `fetchpost`, `foreach`, `lens`, `luau` and `prompt`._
 
 The `feature_capable`, `qsvmcp`, `lite`, and `datapusher_plus` features are **mutually exclusive** at compile time. You build one binary variant per build.
 
 > [!NOTE]
 > As of **21.1.0**, `qsvlite` no longer bundles the `describegpt` command — removing it trims the binary by ~4 MB. Use the full `qsv` variant if you need `describegpt`.
+
+> [!NOTE]
+> **`viz` first ships in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1)** — it's in `qsv`, `qsvpy*` and `qsvmcp` (as `viz_static`, which adds PNG/SVG/PDF/JPEG/WebP export), but **not** in `qsvlite` or `qsvdp`. It is enabled across the **little-endian** publish targets only: `viz` is unsupported on **big-endian** (s390x, ppc64 BE) and is a hard `compile_error!` there rather than a silently broken binary. See [Visualization](Visualization).
 
 ## Portable subvariants (SIGILL fix)
 
@@ -33,6 +38,9 @@ Each variant has a "p for portable" subvariant compiled without CPU-specific opt
 | `qsvpdp` | `qsvdp` |
 
 Use a portable subvariant if you get `Illegal instruction (SIGILL)` errors on older x86_64 CPUs. ARM64 / IBM Power / s390x always have CPU optimizations enabled (no SIGILL risk).
+
+> [!NOTE]
+> As of **22.0.1**, the portable and `qsvpy` builds carry the **same feature set** as their parent variant (including [`viz`](Visualization)). Previously they were built from a narrower feature list, so a `qsvp`/`qsvpy` binary could quietly lack features the release notes advertised.
 
 ## Choosing a variant — decision tree
 

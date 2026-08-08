@@ -28,7 +28,7 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | Emit the data dictionary as Open Knowledge Format | `describegpt --dictionary --format okf` | Leaner, vendor-neutral [OKF](https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf) markdown + YAML frontmatter |
 | Ask a natural-language question about a CSV | `describegpt --prompt "..."` | SQL-RAG sub-mode kicks in when needed |
 | Customize the Markdown layout | `describegpt --markdown-template my.toml` | MiniJinja TOML templates per inference kind (20.1.0+) |
-| Get multilingual descriptions (Spanish, Mandarin, …) | `describegpt --lang ...` | LLM-driven; quality varies by model |
+| Get multilingual descriptions (Spanish, Mandarin, …) | `describegpt --language ...` | LLM-driven; quality varies by model. Omit it and the dataset's language is auto-detected locally (22.0.1+) |
 | Use a local LLM (Ollama / Jan / LM Studio) | `describegpt -u http://localhost:11434/v1 --model ...` | Recommended for sensitive data; LLM timeout auto-disabled on localhost (21.1.0+) |
 | Feed describegpt extra dataset context | `describegpt --context-file notes.md ...` | Text/CSV/spreadsheet inlined as `{{ context }}`; PDF/image sent as a multimodal attachment (21.1.0+) |
 | Have the LLM propose each column's null sentinels | `describegpt --dictionary --infer-null-values ...` | Emits `null_values` (confirmed) + `null_candidates` (needs confirmation) into `x-qsv`; reported, never applied |
@@ -92,11 +92,32 @@ The [Allegheny property sales session](https://github.com/dathere/qsv/blob/maste
 ### Example: multilingual output
 
 ```bash
-qsv describegpt NYC_311.csv --all --lang es > nyc311-describegpt-spanish.md
-qsv describegpt NYC_311.csv --all --lang zh > nyc311-describegpt-mandarin.md
+qsv describegpt NYC_311.csv --all --language Spanish  > nyc311-describegpt-spanish.md
+qsv describegpt NYC_311.csv --all --language Mandarin > nyc311-describegpt-mandarin.md
 ```
 
 (See [`docs/describegpt/`](https://github.com/dathere/qsv/tree/master/docs/describegpt) for actual Spanish and Mandarin outputs.)
+
+`--language` is not limited to languages — it takes a **language, dialect or tone**: `"Castilian"`, `"Franglais"`, `"Taglish"`, `"Chavacano"`, `"Gen Z"`, `"Pirate"`, `"Shakespearean English"`, `"Yoda"`.
+
+### Automatic content-language detection (new in 22.0.1)
+
+With `--dictionary`, describegpt **detects the dataset's own content language** before it asks the LLM anything — locally, from sampled values of the text columns, using [whatlang](https://github.com/greyblake/whatlang-rs). It is deterministic and costs **zero tokens** (no LLM round trip).
+
+When detection clears the confidence threshold, three fields are emitted — `detected_language`, `detected_language_code` (**ISO 639-3**) and `detected_language_confidence` — at the top level of JSON output, or in the `x-qsv` object of [JSON Schema](#json-schema-output---format-jsonschema) output. When detection is *not* confident, the fields are simply **omitted** rather than guessed.
+
+Detection then **drives the LLM's output language**, so a Spanish dataset gets a Spanish dictionary without being asked. Downstream, [`viz smart`](Visualization#localized-schematics) reads `detected_language_code` to render the whole Data Schematic in that language.
+
+> [!IMPORTANT]
+> **`--language` is dual-typed** — what it does depends on whether you pass a string or a number:
+>
+> | You pass | Meaning |
+> |---|---|
+> | *(nothing)* | Auto-detect, at an **80%** confidence threshold |
+> | A **float** `0.0`–`1.0` (e.g. `--language 0.6`) | Auto-detect, but with **your** confidence threshold |
+> | A **string** (e.g. `--language Spanish`) | **Always** use that language — auto-detection is overridden |
+>
+> There is no `--lang` short form; the flag is spelled out in full.
 
 ### Example: controlled tag vocabulary (avoid LLM tag drift)
 
@@ -231,6 +252,13 @@ This is the complement of [`denull`](Transform-and-Reshape#denull): `denull` det
 ### Configurable prompts
 
 The default prompt templates are in [`resources/describegpt_defaults.toml`](https://github.com/dathere/qsv/blob/master/resources/describegpt_defaults.toml). Copy and edit to fit your organization's documentation style — `describegpt --prompt-file my-prompts.toml ...`.
+
+### Bundled prompt file versioning
+
+The bundled prompt file carries a version. **[22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1) bumped it 8.0.0 → 9.0.0**: `dictionary_prompt` now asks for the `grain` sentence *in the target language*, plus a new top-level **`grain_unit`** string (the bare entity noun), emitted as `x-qsv.grain_unit` in JSON Schema output.
+
+> [!NOTE]
+> **This only bites if you pin your own `--prompt-file`.** A custom prompt file won't request `grain_unit`, so the field is simply absent and [`viz smart`](Visualization) falls back to its previous grain-parsing behavior — **nothing breaks**. The visible symptom is narrow: localized chart titles keep the old English-leak issue until you update your prompt ([#4321](https://github.com/dathere/qsv/issues/4321)). If you don't pin a prompt file, there is nothing to do.
 
 ### `--context-file` for extra dataset context (new in 21.1.0)
 

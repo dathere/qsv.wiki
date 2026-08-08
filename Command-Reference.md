@@ -61,6 +61,7 @@ Clean, rename, sort, reshape — the pre-analysis layer.
 | [enum](Transform-and-Reshape#enum) | 👆 | Add a row-number / UUID / constant column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/enum.md) |
 | [explode](Transform-and-Reshape#explode) | 🔣👆 | Split a multi-valued column into multiple rows | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/explode.md) |
 | [fill](Transform-and-Reshape#fill) | 👆 | Fill missing values (forward, backward, constant) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fill.md) |
+| [fixedwidth](Transform-and-Reshape#fixedwidth) | | Fixed-width text → CSV; positions auto-detected from a `#1,10,15` header comment | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fixedwidth.md) |
 | [fixlengths](Transform-and-Reshape#fixlengths) | | Pad or truncate ragged rows | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fixlengths.md) |
 | [fmt](Transform-and-Reshape#fmt) | | Reformat delimiters / terminators / quoting | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/fmt.md) |
 | [implode](Transform-and-Reshape#implode) | 😣👆 | Inverse of explode — collapse rows by key | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/implode.md) |
@@ -107,7 +108,7 @@ Polars LazyFrame, SQL, pivots, score-before-run.
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
 | [sqlp](SQL-and-Polars#sqlp) | ✨📇🗄️🐻‍❄️🚀🪄 | Polars SQL across CSVs/Parquet/JSONL/Arrow | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/sqlp.md) |
-| [joinp](SQL-and-Polars#joinp) | ✨🐻‍❄️🚀🪄 | Polars joins (see Joins category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/joinp.md) |
+| [joinp](SQL-and-Polars#joinp-cross-reference) | ✨🐻‍❄️🚀🪄 | Polars joins (see Joins category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/joinp.md) |
 | [pivotp](SQL-and-Polars#pivotp) | ✨🐻‍❄️🚀🪄 | Pivot with smart aggregation auto-selection | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pivotp.md) |
 | [scoresql](SQL-and-Polars#scoresql) | ✨🐻‍❄️🪄 | Score a SQL query BEFORE running it (Polars / DuckDB modes) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/scoresql.md) |
 
@@ -136,7 +137,7 @@ Move between formats: Parquet, Excel, ODS, JSON, JSONL, SQLite, Postgres, GeoJSO
 | [snappy](Conversion-and-IO#snappy) | 🚀🌐 | Streaming Snappy compress/decompress | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/snappy.md) |
 | [geoconvert](Conversion-and-IO#geoconvert) | ✨🌎 | Spatial formats ↔ CSV (GeoJSON, SHP, SVG…) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/geoconvert.md) |
 | [prompt](Conversion-and-IO#prompt) | ✨🐻‍❄️🖥️ | OS file-picker dialog | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/prompt.md) |
-| [clipboard](Conversion-and-IO#clipboard) | ✨🖥️ | OS clipboard I/O (see Selection category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/clipboard.md) |
+| [clipboard](Conversion-and-IO#clipboard-cross-reference) | ✨🖥️ | OS clipboard I/O (see Selection category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/clipboard.md) |
 
 ## Geospatial — [category page](Geospatial)
 
@@ -149,7 +150,7 @@ Move between formats: Parquet, Excel, ODS, JSON, JSONL, SQLite, Postgres, GeoJSO
 
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
-| [viz](Visualization) | ✨🪄👆 | Interactive Plotly charts (bar/line/scatter/scatter3d/histogram/box/violin/pie/heatmap/contour/candlestick/ohlc/sankey/ radar/treemap/sunburst/icicle/splom/parcats/map/geo/choropleth) + a `smart` auto-dashboard | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/viz.md) |
+| [viz](Visualization) | ✨🪄👆 | Interactive Plotly charts (bar/line/scatter/scatter3d/histogram/box/violin/pie/heatmap/contour/candlestick/ohlc/sankey/ radar/treemap/sunburst/icicle/splom/parcats/funnel/map/geo/choropleth) + a `smart` auto-dashboard that produces a [Data Schematic](Visualization#viz-smart--the-auto-dashboard) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/viz.md) |
 
 ## HTTP & Web — [category page](HTTP-and-Web)
 
@@ -175,12 +176,12 @@ Performance primitives.
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
 | [index](Indexing-Compression-Diff#index) | | Build an index for instant random access | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/index.md) |
-| [clean](Indexing-Compression-Diff) | | Remove qsv-generated cache files (index/stats/frequency; `--stale`, `--dry-run` default) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/clean.md) |
+| [clean](Indexing-Compression-Diff#clean) | | Remove qsv-generated cache files (index/stats/frequency; `--stale`, `--dry-run` default) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/clean.md) |
 | [diff](Indexing-Compression-Diff#diff) | 🚀 | Diff two CSVs (1M × 9 in <600 ms); `--drop-equal-columns` to focus on what changed | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/diff.md) |
 | [blake3](Indexing-Compression-Diff#blake3) | 🚀 | BLAKE3 hash for cache keys / pipeline gating | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/blake3.md) |
-| [extsort](Indexing-Compression-Diff#extsort) | 📇🚀👆 | External merge sort (see Aggregation category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/extsort.md) |
-| [extdedup](Indexing-Compression-Diff#extdedup) | 👆 | On-disk dedup (see Aggregation category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/extdedup.md) |
-| [snappy](Indexing-Compression-Diff#snappy) | 🚀🌐 | Streaming Snappy compression (see Conversion category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/snappy.md) |
+| [extsort](Indexing-Compression-Diff#extsort-cross-reference) | 📇🚀👆 | External merge sort (see Aggregation category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/extsort.md) |
+| [extdedup](Indexing-Compression-Diff#extdedup-cross-reference) | 👆 | On-disk dedup (see Aggregation category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/extdedup.md) |
+| [snappy](Indexing-Compression-Diff#snappy-cross-reference) | 🚀🌐 | Streaming Snappy compression (see Conversion category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/snappy.md) |
 
 ## AI & Documentation — [category page](AI-and-Documentation)
 

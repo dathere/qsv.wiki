@@ -17,6 +17,8 @@ Full-featured prebuilt binaries for Linux, macOS, and Windows ship with every re
 
 As of **21.1.0**, prebuilt binaries on native targets are **Profile-Guided-Optimization (PGO)** tuned for extra performance out of the box — no action required. See [Performance Tuning → PGO-optimized prebuilt binaries](Performance-Tuning#pgo-optimized-prebuilt-binaries).
 
+As of **22.0.1**, the prebuilt binaries also include the new [`viz`](Visualization) command (with static PNG/SVG/PDF export), across the little-endian targets — including the portable and `qsvpy*` builds, which previously shipped a narrower feature set than their release notes implied. See [Binary Variants](Binary-Variants).
+
 Download from the [latest release](https://github.com/dathere/qsv/releases/latest), or browse by platform at [qsv.dathere.com/download](https://qsv.dathere.com/download).
 
 ### Platform-specific notes

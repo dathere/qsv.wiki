@@ -138,6 +138,33 @@ If the file's columns change, regenerate:
 qsv schema --polars --force my_file.csv
 ```
 
+## Breaking: on-disk cache backend sled → redb (22.0.1)
+
+> [!WARNING]
+> **[22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1) migrated the `cached` crate 2.0.2 → 3.0.0, swapping the on-disk cache backend from [sled](https://github.com/spacejam/sled) to [redb](https://github.com/cberner/redb).** Two things change for you — one is a one-time cost, the other **silently inverts a setting you may already have set**.
+
+**Affected caches:** `fetch`/`fetchpost` (`--disk-cache` & Redis), [`geocode`](Geospatial#geocode) (the OpenCage result cache), [`apply summarize`](AI-and-Documentation), and [`describegpt`](AI-and-Documentation#describegpt).
+
+### 1. Existing on-disk caches are invalidated (one-time)
+
+redb cannot read sled's format, so entries are **recomputed on first run after upgrading**. Expect one slow run, then normal speed. Redis caches self-heal; nothing to do.
+
+### 2. ⚠️ A TTL of `0` now means the opposite of what it did
+
+| Setting | Under sled (≤ 21.1.0) | Under redb (22.0.1+) |
+|---|---|---|
+| TTL of `0` | Every entry **immediately stale** (effectively no caching) | **Cache indefinitely** — time-based expiration disabled |
+
+This applies to `QSV_DISKCACHE_TTL_SECS`, `QSV_REDIS_TTL_SECS`, `geocode --cache-ttl`, and `apply summarize`. `cached` v3 rejects a zero TTL at build time, so `0` had to be given a meaning — and it got the opposite one.
+
+> [!CAUTION]
+> If you used `TTL=0` as a way to **disable** caching, it now does the reverse and caches **forever**. Use `--no-cache` (geocode/apply), or simply omit the cache-enable flags, to actually turn caching off.
+
+### Smaller consequences
+
+- **`geocode cache-info` reports the entry count as `"unknown"`**, not `0`. `RedbCache::cache_size()` is `Ok(None)` by design, and reporting `0` would be actively misleading.
+- The **recomputable** external-API caches (fetch/fetchpost disk cache, geocode OpenCage lookups) keep sled's **non-durable** behavior via `.durable(false)`, avoiding an fsync per write on the per-row hot paths.
+
 ## The HTTP cache (fetch / fetchpost / describegpt)
 
 Four cache backends, chosen via CLI flag:
@@ -196,6 +223,7 @@ See [Lookup Tables](Lookup-Tables) and [Scripting (Luau / Python) → luau](Scri
 | HTTP disk cache | `rm -rf ~/.qsv-cache/fetch/` |
 | HTTP Redis cache | `redis-cli -n <db> FLUSHDB` |
 | Lookup-table cache | `rm -rf $QSV_CACHE_DIR/lookup-tables/` |
+| **All qsv-generated caches beside a file/tree** | [`qsv clean --force`](Indexing-Compression-Diff#clean) (dry-run by default; `--stale` for changed/orphaned only) |
 
 ## CI / pipeline gotchas
 

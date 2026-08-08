@@ -10,6 +10,11 @@
 
 `viz` is behind the `viz` feature flag (✨) — it ships in the prebuilt `qsv` binaries but **not** in `qsvlite` or `qsvdp`. See [Binary Variants](Binary-Variants).
 
+> [!IMPORTANT]
+> **[22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1) is the first release to ship `viz` at all.** The command landed just after 21.1.0 was tagged, so no earlier release contains it — and if you are on a "p for portable" or `qsvpy` binary from an older release, it silently lacked `viz` even though the release notes of the day didn't say so. 22.0.1 enables `viz` across the **little-endian** publish targets.
+>
+> **`viz` does not work on big-endian targets** (s390x, ppc64 BE) — that combination is now a hard `compile_error!` rather than a binary that builds clean and misbehaves. (powerpc64**LE** is little-endian, so the guard doesn't fire there; `viz` is simply not enabled for that prebuilt.)
+
 ## Gallery
 
 A single page rendering **every** chart type below, generated from the sample datasets in [`examples/viz/`](https://github.com/dathere/qsv/tree/master/examples/viz):
@@ -54,12 +59,19 @@ _The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer
 
 ## `viz smart` — the auto-dashboard
 
+`viz smart` is the **command**; what it produces is a **Data Schematic** — a single, self-contained rendering of a dataset's schema and statistics in which **every claim shown is checkable against the data it describes**.
+
+Where a data dictionary lists fields one at a time, alphabetically and unordered, a schematic shows components *and how they connect*: measures that correlate, stages that follow one another in a process, dimensions that nest into a hierarchy, a date column that paces a numeric one, a latitude that is meaningless without its longitude. That's the part a dictionary has nowhere to put — and the part a schematic makes **falsifiable**, since anyone with the file in front of them can refute a wrong drawing. The format is tool-neutral and specified in [`docs/DATA_SCHEMATIC.md`](https://github.com/dathere/qsv/blob/master/docs/DATA_SCHEMATIC.md); `viz smart` is qsv's implementation of it.
+
+It is [neuro-symbolic](https://en.wikipedia.org/wiki/Neuro-symbolic_AI) by construction. Deterministic, reproducible statistics and heuristics decide **what gets drawn and what the numbers are**; an LLM handles only what computation cannot — classifying each field against a shared concept vocabulary, world knowledge, translation. Because that drafted schema is saved as an **editable sidecar** (see [Hand-tuning the Data Dictionary](#hand-tuning-the-data-dictionary)), a data steward or curator can ratify or correct anything the LLM proposed and re-render from the corrected schema.
+
 `smart` profiles the dataset from qsv's [stats cache](Stats-Cache-and-Caching) (🪄) and lays out one panel per column in a grid:
 
 - **KPI overview row** — when the dataset has headline numeric measures, the dashboard **leads** with a strip of "big number" tiles, one per measure (**summed** for extensive quantities, **averaged** for intensive ones). With a [`--dictionary`](#dictionary-guided-panel-selection-experimental), two optional per-field hints in the field's `x-qsv` object upgrade a tile: a validated **`x-qsv.gauge_range`** `[min, max]` that contains the value renders it as a **GAUGE** on that canonical scale (e.g. `[0,1]` for a ratio, `[0,100]` for a percent), and an **`x-qsv.target`** number adds a **"vs target" DELTA** (value − target). `describegpt --dictionary` now emits `gauge_range` for canonical-scale measures; `target` is a goal you hand-author (never fabricated). Overall dataset completeness stays a quiet "Completeness:" line in the header metadata, not a tile. Omitted for static image exports and for datasets with no headline measure.
 - **Correlation heatmap** — a Pearson matrix when there are 2+ continuous numeric columns, plus a **correlated-pair drill-down** of the strongest pair beside it: a scatter, or — for large datasets where a scatter would overplot — a **2D density contour** (which embeds only a fixed bin grid). With 3+ numeric columns, a **3D scatter** of the strongest-correlation triple is added as well.
 - **Time-series trend** — a line of the first continuous numeric column over a detected date/datetime column.
 - **Part-to-whole hierarchy** — when 2+ low-cardinality dimensions are present, a full-width **treemap** (shallow 2-level hierarchy — area encodes size), **sunburst** (deeper 3-level hierarchy — concentric rings), or **icicle** (level-aligned stacked bars) nesting them. `auto` follows best practice for the depth; override with `--hierarchy-style auto|treemap|sunburst|icicle`. A panel is only auto-built when the dimensions are **actually associated** (bias-corrected Cramér's V ≥ 0.10 across every pair) — nesting statistically independent categoricals just replicates each level's marginal at every branch and tells you nothing the separate frequency bars don't, so that case is skipped with a note on stderr. An explicit `--hierarchy-style treemap|sunburst|icicle` bypasses the screen and forces the panel.
+- **Pipeline funnel** — a *declared* process (planned → committed → spent, or Impression → Click → Lead → Conversion) drawn as a single panel instead of leaving the drop-off scattered across three unrelated box titles as "% zeros" annotations. This panel's **only** source is a [`--dictionary`](#dictionary-guided-panel-selection-experimental): a dataset-level `x-qsv.relationships` entry with `"kind": "pipeline"`, in either of two hand-editable encodings — stages as **columns** (`members` lists the stage columns in process order, **widest/upstream first**) or stages as **row values** (`stage_column` names the category column, `stages` lists its values in order, optional `value_column` names the measure to sum). **Declared order is authoritative and is never re-sorted by size**, so a stage that outruns its predecessor stays visible: the panel switches to a **bridge** rather than drawing a funnel that widens. A declaration naming a missing column, or a stage that is an average/rate rather than a summable amount, is skipped with a note instead of erroring.
 - **Geographic map** — when a latitude/longitude column pair is detected (by header name + numeric type + plausible coordinate ranges), a map **leads the dashboard on a full-width row**: a **MapLibre tile map** for a local extent, or an offline **`ScatterGeo` projection world-overview** (no tiles or token) when the coordinates span a continental/global area. Points far from the cluster centroid (beyond the Tukey far-out fence of all point-to-centroid distances) are flagged as **geographic outliers** — drawn with a distinct marker and excluded from the core extent, so a few strays don't inflate the zoom. With the [`geocode`](Geospatial) feature, the core extent's bounding box is **reverse-geocoded** against the local Geonames index and drawn as a labeled box plus a location summary (e.g. *"New York & New Jersey, United States"*); when outliers exist, a second dotted box marks the full extent and the HTML map gains **"Core extent" / "Full extent"** buttons to jump between views. In **static image export** the map renders as an offline `ScatterGeo` projection fit to the data extent (US-spanning data uses `albers-usa`) — only the **MapLibre tile map and 3D scatter stay HTML-only**. A dense point map opens as individual points with an in-map **"Clusters/Points" toggle** that collapses crowded areas into native MapLibre count bubbles (expanding back to hoverable points on zoom-in); **`--cluster auto|on|off`** controls when the toggle is offered (auto: markers-only cores past ~1,000 points), and **`--heatmap-density <n>`** opts back into a static `DensityMap` heat surface at or above `<n>` points instead.
 - **Geographic choropleth** — a companion panel to the point map. When the lat/lon points reverse-geocode to **two or more regions**, `smart` adds a filled-region panel: a per-**US-state** fill when every point lands in the United States, otherwise a per-**country** (ISO-3) fill, framed to the filled geometries via Plotly `fitbounds` so regions are never clipped. This panel needs the [`geocode`](Geospatial) feature (bundled in the prebuilt `qsv`/`qsvpy` binaries and any `all_features` build); a minimal `viz`-only build shows just the point map. Supply a custom **`--geojson`** (with **`--feature-id-key`**) to instead bin each point into the polygon that contains it — **point-in-polygon**, exact, no geocoding — colored by row count or a `--value`/`--agg` measure. Points falling outside every region snap to the nearest one within `--snap-max-dist` (10 km default) or are dropped (`--no-snap`); the dropped-point count is reported in the panel title. Metro-scale region sets render on a token-free MapLibre tile basemap; country/continental sets use the offline projection. With **no `--lat`/`--lon` at all**, supplying a `--geojson` plus a [`--dictionary`](#dictionary-guided-panel-selection-experimental) that tags a column as a **geographic region code** (recognized concepts include `zip_code`/`zip`/`postal_code`, `census_tract`, `county`/`county_fips`, `state`/`state_fips`, `country`, and `fips`) leads the dashboard with **summary choropleths** built by aggregating rows on that code — a count-per-region fill, plus a median-of-measure fill when the dataset has a measure column — matching the codes to feature ids (zero-padding short zips to 5 digits).
 - **Distribution panels (violins by default)** — for continuous numeric columns. By default (`--violin auto`) each panel is a **violin**: a KDE density silhouette wrapped around an inner quartile box + mean line, revealing shape (modes, shoulders) that a plain box hides. Two kinds of column keep an **honest box** instead: those on a **logarithmic value axis** (Plotly estimates the KDE in linear space, which a log axis would distort) and those with **fewer than 20 distinct values** (too few for a meaningful KDE — the curve turns into a comb). Confirmed-**bimodal** columns still route to a **histogram** first (see moarstats below). Force the choice with `--violin auto|on|off`: `on` violins even the log/low-cardinality columns; `off` keeps every distribution panel a box.
@@ -282,6 +294,52 @@ qsv viz smart customer_spend.csv --dictionary customer_spend.schema.json --dict-
 > [!NOTE]
 > Hand-edits are consumed **as-is and not re-validated** — a mistyped `concept`/`role` silently falls through to the next signal instead of erroring. Two guardrails still apply: a `measure` is downgraded to a **bar** when the column is a zero-padded code or a low-cardinality integer code, and both `--dict-info` and this tuning are **HTML-only** and **`smart`-only**.
 
+## The data viewer drawer
+
+**New in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1).** A Data Schematic is **explorable, not just viewable** — the data behind the charts ships *in the same file*.
+
+Next to the row count in the schematic's metadata header sits a link: **"(Explore)"** when every row is embedded, or **"(Preview)"** when only the first N are. Either opens the underlying table in a **bottom drawer**, mirroring the Data Dictionary drawer. It's built on **vendored [DataTables](https://datatables.net/)** running vanilla — no jQuery — with CSV export, correct date sorting, global search, and per-column search widgets via DataTables ColumnControl.
+
+`--preview-threshold <n>` decides which link you get (default **50,000**):
+
+```bash
+# default: ≤ 50,000 rows embeds every row → "(Explore)"
+qsv viz smart data.csv -o schematic.html
+
+# embed at most 5,000 rows → "(Preview)" on anything larger
+qsv viz smart data.csv --preview-threshold 5000 -o schematic.html
+
+# disable the viewer entirely — no link, no embedded data
+qsv viz smart data.csv --preview-threshold 0 -o schematic.html
+```
+
+> [!NOTE]
+> Embedded rows grow the HTML file (and browser memory) in proportion to **rows × columns**. `--preview-threshold` is the knob when a schematic gets too heavy to share. HTML output only — static image exports are unaffected.
+
+### Rows and map points are cross-linked
+
+Where the schematic has a map panel, the drawer and the map talk to each other **in both directions**: clicking a table row highlights its point on the map, and clicking a map point reveals its row — each scrolling the counterpart into view. Rows with no plottable coordinates are **pinned** rather than left silently unreachable. Clicking a region on a summary choropleth **filters the drawer** to just that region's rows.
+
+## Localized schematics
+
+**New in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1).** A Data Schematic renders in **the dataset's own language** — not just the UI chrome, but the chart strings and coverage notes too.
+
+The language is resolved once, with **explicit intent winning over inference**:
+
+1. **`--language <lang>`** — a BCP-47/ISO 639-1 tag (`es`), an ISO 639-3 code (`spa`, which is what describegpt's detection pass emits), or an English language name (`Spanish`).
+2. **The dictionary's `x-qsv.detected_language_code`** — [`describegpt`](AI-and-Documentation#describegpt) detects the dataset's content language locally with [whatlang](https://github.com/greyblake/whatlang-rs), deterministically and at **zero token cost**.
+3. **English**, otherwise.
+
+```bash
+# force Spanish, regardless of what the data looks like
+qsv viz smart datos.csv --language es -o esquema.html
+
+# let the dictionary's detected language drive it
+qsv viz smart datos.csv --dictionary datos.schema.json -o esquema.html
+```
+
+Curated coverage is **eight languages**: `en`, `es`, `fr`, `de`, `it`, `pt-BR`, `ja`, `zh-CN`. `--language` is also **forwarded to describegpt** when inferring a dictionary, so a Spanish dataset gets a Spanish dictionary *and* a Spanish schematic without being asked twice.
+
 ## Chart subcommands
 
 Grab the sample datasets first:
@@ -354,6 +412,9 @@ qsv viz ohlc        stock_prices.csv --x date --ohlc-open open --high high --low
 
 # sankey — session funnel (duplicate source→target pairs are aggregated)
 qsv viz sankey web_flows.csv --source source --target target --value sessions -o sankey.html
+
+# funnel — stage-by-stage drop-off (--x = stage column, optional --y = value to sum)
+qsv viz funnel pipeline.csv --x stage --y amount -o funnel.html
 
 # radar — multi-axis brand comparison (one polygon per --series value, per-axis mean)
 qsv viz radar product_ratings.csv --cols battery,camera,performance,display,value,design --series brand -o radar.html
