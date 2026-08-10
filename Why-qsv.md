@@ -39,7 +39,7 @@ When you need more than streaming row ops, qsv has it built in:
 
 - **SQL on CSV / Parquet / Arrow / JSONL** — `sqlp` runs Polars SQL (PostgreSQL dialect) and can process files larger than RAM. See [SQL & Polars](SQL-and-Polars).
 - **`joinp` for asof, non-equi, and outer joins** — Polars-powered, multithreaded, larger-than-RAM. See [Joins & Set Ops](Joins-and-Set-Ops).
-- **Two embedded DSLs** — Luau (Lua 0.720, with BEGIN/MAIN/END blocks and lookup tables) and Python (f-string expressions per row). See [Scripting (Luau / Python)](Scripting-Luau-Python).
+- **Two embedded DSLs** — Luau (with BEGIN/MAIN/END blocks and lookup tables) and Python (f-string expressions per row). See [Scripting (Luau / Python)](Scripting-Luau-Python).
 - **MiniJinja templating** — for report generation (`template`) and HTTP POST bodies (`fetchpost`). See [HTTP & Web](HTTP-and-Web).
 - **JSON Schema 2020-12 validation** with custom keywords (`currency`, `dynamicEnum`, `uniqueCombinedWith`). See [Validation & Schema](Validation-and-Schema).
 - **Geocoding** against an updatable local Geonames mirror — no network calls at runtime. See [Geospatial](Geospatial).
