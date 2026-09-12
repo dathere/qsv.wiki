@@ -6,6 +6,9 @@ sample of NYC's 311 data, timed with [hyperfine](https://github.com/sharkdp/hype
 [`scripts/results/README.md`](https://github.com/dathere/qsv/blob/master/scripts/results/README.md)
 for the methodology and the raw CSVs.
 
+> [!NOTE]
+> **These figures are from the 22.0.1 benchmark run.** They have not been regenerated for 23.0.0 — doing so means actually re-running the suite, not editing the published numbers. Treat them as indicative for 23.0.0; `stats` in particular got [faster on unindexed files](Aggregation-and-Statistics) this cycle, and the `approx` quantile/cardinality numbers changed.
+
 > Looking for the **full per-command timing tables**? See the classic
 > [tabular benchmarks at qsv.dathere.com](https://qsv.dathere.com/benchmarks). This page is the
 > interactive, visual companion to it.

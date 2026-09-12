@@ -46,14 +46,27 @@ The `qsvmcp` binary carries **69** of qsv 23.0.0's 79 commands (see [Binary Vari
 
 Neither `get` nor `fetch`/`fetchpost` is present in `qsvmcp` at all — an agent that needs to pull a remote file should be handed a local path, or an `http(s)://`/`ckan://` URL that the surviving schemes can resolve. Key tools:
 
-- **Inspection:** `qsv_count`, `qsv_headers`, `qsv_sniff`, `qsv_sample`, `qsv_slice`, `qsv_select`, `qsv_search`
-- **Stats & profiling:** `qsv_stats`, `qsv_moarstats`, `qsv_frequency`, `qsv_pragmastat`, `qsv_describegpt`
-- **Transform:** `qsv_apply`, `qsv_datefmt`, `qsv_dedup`, `qsv_fill`, `qsv_replace`, `qsv_sort`
-- **Joins / SQL:** `qsv_join`, `qsv_joinp`, `qsv_sqlp`, `qsv_pivotp`, `qsv_scoresql`
-- **Validation:** `qsv_validate`, `qsv_schema`
-- **Convert:** `qsv_to_parquet`, `qsv_to_xlsx`, `qsv_excel_export`, `qsv_jsonl`, `qsv_tojsonl`, `qsv_readstat` (SAS/Stata/SPSS → CSV, new in 23.0.0)
-- **Geospatial:** `qsv_geocode_suggest`, `qsv_geocode_reverse`
-- **Filesystem:** `qsv_list_files`, `qsv_set_working_dir`, `qsv_get_working_dir`, `qsv_search_tools`
+Two naming conventions coexist, and they are not interchangeable:
+
+- **Skill-based tools** — one per covered command, named **`qsv-<command>`** with a hyphen (`qsv-stats`, `qsv-joinp`, `qsv-readstat`). A command's *subcommands* are an `argument`, not separate tools: `to`, `geocode` and `excel` each get **one** tool whose `subcommand` arg carries the valid values.
+- **Server tools** — the MCP server's own, named **`qsv_<name>`** with an underscore (`qsv_list_files`, `qsv_set_working_dir`, `qsv_get_working_dir`, `qsv_search_tools`, `qsv_browse_directory`, `qsv_help`, `qsv_version`, `qsv_config`).
+
+The skill-based tools by area:
+
+| Area | Commands exposed |
+|---|---|
+| Inspection | `count`, `headers`, `sniff`, `sample`, `slice`, `select`, `search`, `searchset`, `table` |
+| Stats & profiling | `stats`, `moarstats`, `frequency`, `pragmastat`, `describegpt` |
+| Transform | `datefmt`, `dedup`, `fill`, `replace`, `rename`, `sort`, `transpose`, `pseudo`, `safenames` |
+| Joins / set ops | `join`, `joinp`, `exclude`, `implode`, `explode` |
+| SQL | `sqlp` |
+| Validation & schema | `validate`, `schema`, `diff`, `sortcheck` |
+| Convert | `to`, `excel`, `json`, `jsonl`, `tojsonl`, **`readstat`** *(SAS/Stata/SPSS → CSV, new in 23.0.0)* |
+| Geospatial | `geocode` |
+| Visualization | `viz` |
+
+> [!NOTE]
+> **`apply`, `fetch`, `fetchpost` and `get` have no MCP tool** — those commands are not compiled into `qsvmcp` at all. `scoresql` *is* in the binary but is not exposed as a skill; reach for `sqlp` instead.
 
 The MCP host enumerates these tools and presents them to the LLM for invocation.
 
