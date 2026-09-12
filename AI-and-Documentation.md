@@ -32,6 +32,7 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | Use a local LLM (Ollama / Jan / LM Studio) | `describegpt -u http://localhost:11434/v1 --model ...` | Recommended for sensitive data; LLM timeout auto-disabled on localhost (21.1.0+) |
 | Feed describegpt extra dataset context | `describegpt --context-file notes.md ...` | Text/CSV/spreadsheet inlined as `{{ context }}`; PDF/image sent as a multimodal attachment (21.1.0+) |
 | Have the LLM propose each column's null sentinels | `describegpt --dictionary --infer-null-values ...` | Emits `null_values` (confirmed) + `null_candidates` (needs confirmation) into `x-qsv`; reported, never applied |
+| Narrate a Data Schematic tour for a given audience | `describegpt --dictionary --format jsonschema --tour-audience "..."` | Writes `x-qsv.tour`; default "Explain like I'm 10" (23.0.0+) |
 | Condense a text column into a summary | `apply summarize <column> -c summary` | Per-row LLM summarization; OpenAI-compatible (21.1.0+) |
 | Generate a statistically-faithful fake CSV | `synthesize` | Preserves distributions + null rates; substitutes realistic fakes (20.1.0+) |
 
@@ -129,6 +130,26 @@ qsv describegpt NYC_311.csv \
 
 `--tag-vocab` constrains the LLM to choose from a list of approved tags — useful for CKAN harmonization.
 
+### `--tour-audience` — narrate a Data Schematic for a specific reader (new in 23.0.0)
+
+`viz smart` dashboards open with a [guided Tour](Visualization#guided-tour), and `--tour-audience` decides **who it is talking to**. It has `describegpt` write an `x-qsv.tour` narration into the dictionary during inference, addressed to that audience.
+
+```bash
+qsv describegpt city_budget.csv --dictionary --format jsonschema \
+    --tour-audience "the City Council" -o city_budget.schema.json
+```
+
+It defaults to **"Explain like I'm 10"**, and the same dataset will happily brief `"a board of directors"`, `"data journalists"`, `"my 11th grade Civics class"` or `"an urban planner"`. Combine with [`--language`](#example-multilingual-output) for a non-English tour.
+
+> [!NOTE]
+> Only meaningful with `--dictionary` when the format is `jsonschema`; ignored otherwise. `qsv viz smart --dictionary infer` forwards the flag automatically. **The audience shapes the tour prose only** — field labels and descriptions keep their normal register, so re-pitching the narration never quietly rewrites the dictionary.
+
+### Language detection is gated on chunk agreement (fixed in 23.0.0)
+
+Automatic [content-language detection](#automatic-content-language-detection-new-in-2201) used to accept any reading that cleared a confidence threshold. A table of city, country and continent names was read as **Italian at 0.9308 confidence** — comfortably past the 0.8 gate — and `viz smart` then localized an entire Data Schematic to Italian.
+
+Detection now requires **agreement across chunks** rather than confidence on one, so a confidently-wrong reading of proper nouns no longer wins.
+
 ### Output formats
 
 `describegpt` emits **Markdown** (default), **JSON**, **TOON** ([Toon Format](https://toonformat.dev/) — a compact JSON encoding designed for LLM prompts), **JSONSchema**, **SemanticMd**, and **OKF** (the last three dictionary-centric — see below). See [`docs/describegpt/`](https://github.com/dathere/qsv/tree/master/docs/describegpt) for examples of each.
@@ -145,6 +166,35 @@ Two `x-qsv` hints on a numeric measure drive the [`viz smart` **KPI overview row
 - **`x-qsv.target`** — a goal value that adds a **"vs target" delta** (value − target) to the tile. This is a target *you* supply, never a fabricated prior-period baseline, so `describegpt` **never emits it** — hand-author it in the schema.
 
 Also written here when their inferences run: **`x-qsv.role`** / **`x-qsv.concept`** (the analytical role and catalog concept that also drive semantic `viz smart` panel selection and the SemanticMd/OKF dictionaries), and, with [`--infer-null-values`](#--infer-null-values--llm-proposed-null-sentinels), the **`null_values`** / **`null_candidates`** sentinel lists.
+
+#### `x-qsv` annotations added in 23.0.0
+
+- **`x-qsv.unit`** — a per-field **[UCUM](https://ucum.org/) code** for a numeric measure. qsv already carried units piecemeal (`x-qsv.currency` is the unit for money, `x-qsv.denominator.unit` for an area denominator) and every other measure had none, so a chart axis read "temperature" rather than "temperature (°C)". `viz` renders the resolved symbol on the KPI tile, the panel subtitle, hover text and axis titles.
+  > [!NOTE]
+  > **UCUM is case-sensitive** — `m` is metre, `M` is the mega prefix — so the code is matched exactly. The accepted codes are injected into the prompt (unlike ISO currency codes, which a model emits unprompted; UCUM it does not). A code outside the table is **silently dropped**, not rendered.
+- **`measure.money`** — a first-class money concept, so a dollar column no longer lands on the generic `measure.amount` and no longer formats with an SI "G" suffix. For money, the **currency is the unit**, so a verified `x-qsv.currency` takes precedence over `x-qsv.unit` on the same field.
+- **`x-qsv.denominator`** — *derived*, not merely accepted: `describegpt` identifies a `measure.population` column and emits it as the denominator for the region entries, so a [`viz smart` rate map](Visualization#rate-maps) charts per-capita without the reader ever naming either column.
+- **`x-qsv.denominator.level`** — the **geography the denominator describes** (`geo.state`, `geo.county`, …), copied from the chosen denominator onto the region entries. Without it, cardinality alone cannot tell a denominator from one measured over a *coarser* geography — a county extract that joined in state populations would chart county counts over state totals. `viz` compares this against the region key and refuses a mismatch.
+- **`x-qsv.tour`** — the guided-tour narration, written when `--tour-audience` is passed. See [the guided Tour](Visualization#guided-tour).
+
+> [!IMPORTANT]
+> **An inferred dictionary is a _draft_; the reviewed copy is the artifact of record.**
+>
+> Re-inferring over the same data with the same model can legitimately flip a numeric column from `role: measure` to `role: dimension` — LLM inference is not reproducible, and qsv assumes a human corrects it. Save the schema, review it, and keep **that** file.
+>
+> The control is real but **bounded**: qsv re-verifies every hint on read, so a hand-edit can correct the model where it guessed wrong but **cannot assert a hint the data does not support**. A declared money measure on a zero-padded code column is refused, not drawn. Human judgment overrides the model; neither overrides the data.
+
+**Two policies, and the rule that separates them.** Some annotations qsv accepts on proposal and then verifies; others you must declare and qsv never guesses. The discriminator is whether the annotation **changes a number**:
+
+| Annotation | What it does | Policy | A bad value is… |
+|---|---|---|---|
+| `x-qsv.denominator.unit` (and `--denominator-unit`) | **multiplies** values by a conversion factor | **declare-only** — never inferred | a hard error |
+| `x-qsv.currency` | *labels* a correct number | propose-then-verify | silently dropped |
+| `x-qsv.unit` | *labels* a correct number | propose-then-verify | silently dropped |
+| `x-qsv.denominator.level` | *routes* a check; changes no number | propose-then-verify | silently dropped |
+
+> [!TIP]
+> **Fine-tune a dictionary interactively.** The `visual-data-dictionary` skill ships `edit_dictionary.py`, a terminal UI that walks every column and edits the five fields that steer panel selection — `role`, `concept`, label, description and `aggregation` — **previewing how each edit reroutes the column before you render**. `--summary` prints the current routing non-interactively.
 
 ```bash
 # emit a JSON Schema for customers.csv, enriched with LLM labels & descriptions

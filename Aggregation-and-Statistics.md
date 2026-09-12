@@ -92,7 +92,54 @@ qsv stats --everything \
 `approx` uses Apache DataSketches (t-digest for quantiles, HyperLogLog for cardinality) — constant memory per column, ~1 % rank error. Use this when exact memory blows up.
 
 > [!IMPORTANT]
+> **New in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0) — your `approx` numbers move.** The `datasketches` dependency went 0.4.0 → 0.5.0, carrying upstream fixes to T-Digest interpolation/tail calculations and to HLL union estimate stability. **This is a visible output change**: re-running `stats` with either `approx` flag will not reproduce your 22.0.1 numbers. They are markedly more accurate — but the two flags move differently.
+>
+> | Flag | Which runs change | Measured on `resources/test/311011.csv`, using the `exact` values as ground truth |
+> |---|---|---|
+> | `--quantile-method approx` | **All of them** — `--jobs 1`, parallel-unindexed and parallel-indexed | Closer on all seven of q1, median, q3, IQR, both inner fences and skewness. Absolute errors fall from 100–1456 down to ≤ 1.0; on a uniform ascending column the median is now exact (19814, was 19316.5) with skewness 0 (was 0.0638) |
+> | `--cardinality-method approx` | **Only the parallel *indexed* path.** Byte-identical under `--jobs 1` and parallel-unindexed | That path is the only one exercising the HLL union when merging chunks; the `Referrals` column goes 909 → 923 against an exact 932 — 2.5 % error down to 0.97 % |
+>
+> So if you use `--cardinality-method approx` on an **unindexed** file, nothing changes for you.
+>
+> The `exact` methods — **the defaults** — are unaffected.
+>
+> **Two different validators apply here, and only one of them saves you automatically.** `stats` itself compares the `qsv_version` recorded in the `.stats.csv.json` signature sidecar, so it will recompute its own `.stats.csv` rather than serve you 22.0.1 approximations. But downstream consumers read `<csv>.stats.csv.data.jsonl`, and that file is judged by **mtime and parsing options only** — no version check — so a 22.0.1 `.data.jsonl` keeps being served to `schema`, `frequency`, `tojsonl` and `viz smart` until the source CSV's mtime changes. Regenerate it explicitly: `qsv stats --force --stats-jsonl <file>`.
+
+> [!IMPORTANT]
 > **New in [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0) — automatic on OOM.** When `util::mem_file_check` reports that the file is likely bigger than available RAM, `stats` now **auto-enables** `--quantile-method approx` and `--cardinality-method approx` and emits a `wwarn!` listing what got switched on. Pass `--quantile-method exact` / `--cardinality-method exact` to force the precise calculation regardless. The `stats` cache key includes the chosen mode, so switching between exact and approximate runs won't return stale results. Requires a little-endian target (Intel, AMD, Apple Silicon, ARM — everything except IBM s390x, which gets a clear error).
+
+### Correctness sweep in 23.0.0
+
+> [!WARNING]
+> **New in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0).** A four-batch review of `stats.rs` (#4438, #4439, #4443, #4450) fixed panics, undefined behavior, a tempfile leak, stats-cache validity, and a cluster of **outright wrong results**. Several of these produced silently wrong numbers with exit code 0. **If you have stats caches — or anything derived from them — built by 22.0.1 or earlier, regenerate them:**
+>
+> ```bash
+> # --stats-jsonl is required. Bare --force rewrites only the human-readable
+> # .stats.csv and its signature sidecar, leaving the stale .stats.csv.data.jsonl
+> # that every downstream consumer actually reads.
+> qsv stats --force --stats-jsonl myfile.csv
+> ```
+>
+> Regenerating is not optional politeness. 23.0.0 carries load-time mitigations that stop an old cache from hard-failing and strip its fabricated date zeros, but **nothing can reconstruct numbers that were wrong for the other reasons below** — an excluded epoch date, a prefix-cached parallel run, an inflated `record_count` denominator. Those only go away on recompute.
+
+Wrong results that are now right:
+
+| Fixed | What was wrong | What you saw |
+|---|---|---|
+| **The epoch date is no longer excluded from date min/max** (#4444) | Timestamp `0` is `1970-01-01T00:00:00Z` — a real date, and a common placeholder in real data — but the date min/max accumulator skipped it behind an `int_val != 0` guard | A column holding the epoch reported the wrong `min`, a truncated `range`, and computed `sort_order`/`sortiness` over the wrong sample set. On a 5-row file starting at `1970-01-01`, `min` read `2020-01-15` with range 19205 — while the *same run's* `percentiles` cell showed `5: 1970-01-01`. Now `min` = `1970-01-01`, range 19357 |
+| **Parallel stats no longer caches a PREFIX of the file's statistics when a worker dies** (#4442) | `parallel_stats` merged chunk results by draining the channel until the last sender dropped, never checking that every chunk actually arrived. A panicking worker never sends its chunk, so the loop ended early — returning a prefix of the statistics, or an **empty vector** when chunk 0 was the one that died | The partial answer was written, printed **and cached**, with **exit code 0**. Every later run then reused statistics computed from a fraction of the file |
+| **A CSV with an empty column name no longer breaks stats output** (#4410, #4412) | The CSV→JSON conversion omitted any key whose cell was empty, so a column with an empty *name* lost its `field` key entirely | `--jsonl` and `--pretty-json` silently emitted records that no downstream consumer could attribute to a column. The cache-side half of this bug is covered in [Stats Cache & Caching](Stats-Cache-and-Caching#stats-cache-fixes-in-2300) |
+| **Date renderings are no longer coerced to `0.0`** (#4441) | On a Date/DateTime column the `median` cell is a type-dependent RFC3339 *rendering*, but it was typed as a float for the JSON conversion | Date medians were silently corrupted to `0.0` |
+| **A negative `--cache-threshold` cleanup targeted the wrong file** (#4443) | A negative `--cache-threshold` sets the autoindex size, and one ending in `5` also asks for the autoindex and stats cache to be deleted afterwards. The cleanup built its path with `with_extension("csv.idx")`, which **replaces** the input's extension, while `util::idx_path` — which wrote the file — **appends** `.idx` | On non-CSV inputs (`data.tsv` → written to `data.tsv.idx`, looked for at `data.csv.idx`) and on extensionless inputs, the index you explicitly asked to delete survived — silently, since the removal only logs a warning on failure. `.csv` inputs worked purely by coincidence |
+
+### Faster on unindexed files — new in 23.0.0
+
+**The row-count pre-pass is gone on the unindexed path** (#4473). `run()` used to call `util::count_rows()` before the compute pass, reading the whole file **twice**, and used the result only as a capacity hint for the per-column accumulators. The hint is now skipped entirely when the requested stats don't consume it (the plain-stats default), and otherwise estimated from the file size and the average on-disk size of the first sampled records.
+
+How much this buys you depends on your build: with polars the old pre-pass was a cheap mem-mapped scan, but **without polars it was a genuine second CSV parse — roughly 30 % of a plain `qsvlite` run.** Nothing to change on your side; indexed runs were never affected (an index gives the row count instantly).
+
+> [!NOTE]
+> **Related correctness point: `record_count` now comes from the compute pass, not a separate pre-pass** (#4458) — and this is *why* the pre-pass had to go rather than just be cached. `util::count_rows()` counts blank lines while the csv reader feeding `compute()` skips them, so seeding the record count from the pre-pass inflated every per-record denominator in the output: `sparsity`, `uniqueness_ratio`, and the `cardinality == record_count` test behind the `<ALL_UNIQUE>` antimode sentinel. The trigger is a file ending in `"...\n\n"` — ordinary real-world data — and the same file produced **different statistics depending only on whether an index happened to exist**. Taking the count from the pass itself makes the denominator self-consistent by construction.
 
 See also: [`/docs/help/stats.md`](https://github.com/dathere/qsv/blob/master/docs/help/stats.md), [`docs/STATS_DEFINITIONS.md`](https://github.com/dathere/qsv/blob/master/docs/STATS_DEFINITIONS.md) — definitions of every metric, [`moarstats`](#moarstats), [Stats Cache & Caching](Stats-Cache-and-Caching).
 
@@ -116,6 +163,13 @@ qsv moarstats allegheny_property_sales.csv
 ```
 
 **Feeds `viz smart`:** running `moarstats` before [`viz smart`](Visualization#moarstats-informed-dashboards) lets the auto-dashboard use the extended stats to pick better charts — bimodal columns (high bimodality coefficient, needs `--advanced`) render as histograms instead of box plots, and box panels are annotated with skew direction and outlier share.
+
+> [!NOTE]
+> **New in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0) — four `moarstats` fixes.**
+> - **`--pct-thresholds` is now forwarded into the stats percentile list** (#4471). When `--use-percentiles` is set, `--pct-thresholds '10,90'` picks the winsorization/trimming pair — but a requested threshold that wasn't already in the percentile list was silently *not computed*. It is now merged in automatically.
+> - **Special-format inputs are read through `Config` rather than raw paths** (#4460, #4464, #4465) — so a `.gz`/`.zip`/`.parquet`/`.jsonl` input resolves the same way it does for `stats`.
+> - **The resolved input's delimiter is honored**, rather than the original path's.
+> - **The primary header stays primary.**
 
 See also: [`/docs/help/moarstats.md`](https://github.com/dathere/qsv/blob/master/docs/help/moarstats.md), [`stats`](#stats), [`pragmastat`](#pragmastat) — the robust-stats counterpart, [Visualization](Visualization) — charting with `viz`.
 

@@ -74,13 +74,37 @@ Three modes:
 
 The cache is **timestamp-keyed against the source CSV**. If the source file's `mtime` changes, the cache is considered stale and silently regenerated (unless `QSV_STATSCACHE_MODE=none`).
 
+> [!IMPORTANT]
+> **Two validators, two files — they are not the same check.** `stats` itself also compares the **arguments and the qsv version** recorded in the `<csv>.stats.csv.json` signature sidecar before reusing its own `.stats.csv`. Downstream consumers read `<csv>.stats.csv.data.jsonl` and judge it by **mtime and parsing options only — no version check.** So after a qsv upgrade, `stats` recomputes while a `.data.jsonl` written by the older version keeps being served to `schema`, `frequency`, `tojsonl` and `viz smart` until the source CSV's mtime changes. On upgrade, regenerate deliberately: `qsv stats --force --stats-jsonl <file>`.
+
 Deliberate bust:
 
 ```bash
-rm my_file.stats.csv my_file.stats.csv.data.jsonl
+# Delete the whole set, including the .json signature sidecar, so a signature
+# never outlives the statistics it describes.
+rm my_file.stats.csv my_file.stats.csv.data.jsonl my_file.stats.csv.json
 # Or force a rerun:
 qsv stats --force --stats-jsonl my_file.csv
 ```
+
+### Stats cache fixes in 23.0.0
+
+> [!IMPORTANT]
+> **New in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0).** Three stats-cache bugs are fixed. All three were **silent** — no error, exit code 0 — and every stats-cache consumer (`schema`, `frequency`, `viz smart`, `describegpt`, `tojsonl`, `validate`, `pragmastat`, …) inherited the results. **Regenerate any stats cache built by 22.0.1 or earlier** with `qsv stats --force --stats-jsonl`.
+
+**1. An args-changed recompute left a stale sidecar behind** (#4439). Deleting `<FILESTEM>.stats.csv` on an args change did **not** delete its `<FILESTEM>.stats.csv.json` signature sidecar, so the next run validated against the stale sidecar and *trusted* it. The reproducer is three ordinary runs:
+
+```bash
+qsv stats f.csv -E -c 1      # writes the full cache
+qsv stats f.csv --typesonly  # args changed: CSV deleted, sidecar survives
+qsv stats f.csv -E           # served the --typesonly output as though it were --everything
+```
+
+`schema`, `frequency`, `tojsonl` and `viz smart` all inherited that wrong answer. The sidecar is now deleted with its CSV, as a unit.
+
+**2. A CSV with an empty column name broke every stats-cache consumer** (#4410, #4412). The CSV→JSON conversion behind the cache omitted any key whose cell was empty, so a column with an empty *name* lost its `field` key — and `field` was the only non-optional string in the cache record, so the cache then failed to deserialize with ``missing field `field` ``. Reported against `tojsonl`, but `schema` and `frequency` failed identically. `field` is now always emitted, **keyed by name rather than position**, so a future reordering of the stats columns cannot silently reintroduce it. `field` is also now `#[serde(default)]`, so the poisoned caches already written to disk — which still pass mtime validation after an upgrade — keep loading rather than hard-failing.
+
+**3. Date renderings are no longer coerced to `0.0` in the cache** (#4441). On a Date/DateTime column, cells like `median` are type-dependent RFC3339 *renderings*, not numbers, but were typed as floats for the JSON conversion — which coerced them to `0.0`. They are now carried losslessly as strings; a consumer that wants a number parses it, using the row's `type` to know that's meaningful. Pre-fix caches stay on disk and still pass mtime validation, so **the fabricated zeros a pre-fix cache carries for a date row are dropped at load time** — only a rendering that reads as a number on a date row is dropped, so this is a no-op for any cache written after the fix.
 
 ## The frequency cache
 

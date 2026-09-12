@@ -44,6 +44,7 @@ qsv also supports `.env` files. See [`docs/ENVIRONMENT_VARIABLES.md#env-file-sup
 - **`QSV_FREQ_CHUNK_MEMORY_MB`** — per-chunk memory limit in `frequency`
 - **`QSV_FREQ_HIGH_CARD_THRESHOLD`** — absolute cardinality threshold for HIGH_CARDINALITY classification
 - **`QSV_FREQ_HIGH_CARD_PCT`** — percentage-of-rowcount cardinality threshold
+- **`QSV_NO_ALLOC_TUNING`** — disable qsv's automatic jemalloc tuning (jemalloc builds only). By default qsv enables jemalloc `background_thread` purging where supported (Linux) at no extra memory cost, and on platforms without it (e.g. macOS) retains freed pages more aggressively
 
 See [Performance Tuning](Performance-Tuning) for how these interact.
 
@@ -159,6 +160,17 @@ Key ones:
 - **`QSV_MCP_LOG_LEVEL`** — `info` / `error` / `off` (separate from `QSV_LOG_LEVEL`)
 - **`QSV_MCP_USE_DUCKDB`** — enable DuckDB SQL when available
 - **`QSV_MCP_OUTPUT_FORMAT`** — `tsv` (default) or `csv`
+- **`QSV_MCP_ENABLE_APPS`** — enable MCP Apps UI features such as the `qsv_browse_directory` interactive browser (default `true`)
+- **`QSV_MCP_SANITIZE_ERRORS`** — strip absolute paths (usernames, directory layout) from command and error output before returning it to the client (default `true`). Set `false` only for local debugging — sanitization is what protects hosted/shared deployments
+- **`QSV_MCP_EXPOSE_ALL_TOOLS`** — expose all tools at startup instead of deferred loading (core tools only). For AI clients that don't support deferred tool loading (default: auto-detect)
+- **`QSV_MCP_SERVER_INSTRUCTIONS`** — custom server instructions that override the built-in workflow guidance (default: empty = built-in)
+- **`QSV_MCP_MAX_EXAMPLES`** — max examples included in tool descriptions, `0`–`20` (default 5; `0` disables)
+- **`QSV_MCP_MAX_FILES_PER_LISTING`** — max files returned in one directory listing (default 1,000)
+- **`QSV_MCP_CONVERTED_LIFO_SIZE_GB`** — size cap for the converted-file cache (Excel→CSV, JSONL→CSV) in GB, LIFO eviction (default 1.0)
+- **`QSV_MCP_DUCKDB_BIN_PATH`** — full path to the DuckDB binary (default: auto-detect from `PATH`)
+- **`QSV_MCP_NOTIFY_UPDATES`** — log update notifications when a new version is available (default `true`)
+- **`QSV_MCP_AUTO_REGENERATE_SKILLS`** — run `qsv --update-mcp-skills` automatically when the qsv version changes (default `false`)
+- **`QSV_MCP_GITHUB_REPO`** — repository used for update checks (default `dathere/qsv`)
 
 ## Dotenv (`.env`) files
 

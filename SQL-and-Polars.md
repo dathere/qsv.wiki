@@ -27,6 +27,11 @@ The optimization secret: feed it a **Polars schema** (`.pschema.json` generated 
 
 > Polars SQL follows the [PostgreSQL dialect](https://docs.pola.rs/user-guide/sql/intro/). The [function/keyword reference](https://docs.pola.rs/py-polars/html/reference/sql/index.html) is written for Python Polars, so expect minor syntax differences. For the full flag list see [`/docs/help/sqlp.md`](https://github.com/dathere/qsv/blob/master/docs/help/sqlp.md); the subsections below are the **workflow** view of what the SQL layer can do.
 
+> [!WARNING]
+> **Literal blank lines become phantom all-null rows.** polars materializes every blank line in a CSV as a row of nulls, while qsv's own csv reader skips them — so `sqlp` (and `joinp`, and the other polars-backed commands) will see **more rows than `qsv count` reports** for the same file, and `SELECT *` emits an extra all-empty record per blank line.
+>
+> [`count` itself was fixed in 23.0.0](Indexing-Compression-Diff#blank-lines-the-index-and-the-polars-fast-path), but the processing half is **not** fixed. If your file may contain blank lines, normalize it first — `qsv input data.csv > clean.csv` reads through qsv's csv reader and drops them.
+
 ### How tables get their names
 
 Each input file is registered as a table named after its **file stem** — `wcp.csv` → `wcp`, `country_continent.csv` → `country_continent`. You can also address inputs positionally as `_t_1`, `_t_2`, … (1-based, in argument order). Quote column names that contain spaces with double quotes (escaped as `\"` inside a double-quoted shell string).

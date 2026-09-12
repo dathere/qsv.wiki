@@ -125,11 +125,12 @@ Infer, validate, sniff.
 
 ## Conversion & I/O — [category page](Conversion-and-IO)
 
-Move between formats: Parquet, Excel, ODS, JSON, JSONL, SQLite, Postgres, GeoJSON, Snappy.
+Move between formats: Parquet, Excel, ODS, SAS/Stata/SPSS, JSON, JSONL, SQLite, Postgres, GeoJSON, Snappy.
 
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
 | [excel](Conversion-and-IO#excel) | 🚀 | Export Excel/ODS sheets to CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/excel.md) |
+| [readstat](Conversion-and-IO#readstat) | ✨🤯🐻‍❄️🚀 | SAS/Stata/SPSS → CSV — codes by default, `--value-labels` to decode, `--metadata` to dump the variable dictionary; streams except SPSS portable `.por`, which is read whole (new in 23.0.0) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/readstat.md) |
 | [to](Conversion-and-IO#to) | ✨🗄️🐻‍❄️🚀 | CSV → Parquet, SQLite, Postgres, Excel, ODS, Data Package | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/to.md) |
 | [json](Conversion-and-IO#json) | 👆 | JSON array → CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/json.md) |
 | [jsonl](Conversion-and-IO#jsonl) | 🚀🔣 | JSONL → CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/jsonl.md) |

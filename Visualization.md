@@ -56,6 +56,11 @@ _The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer
 | Plot lat/lon on an offline projection map | `viz geo` | no tiles/token; `--projection`; same encodings as `map` |
 | Fill whole regions by a value | `viz choropleth` | countries (ISO-3) / US states built-in, or custom `--geojson`; `--geocode` derives codes from lat/lon |
 | Bin lat/lon points into custom regions | `viz choropleth` | point-in-polygon into a `--geojson`, colored by count or a `--value` measure |
+| Map US counties/ZCTAs/tracts/places **without a GeoJSON** | `viz choropleth` | `--geojson auto` fetches Census TIGERweb boundaries — [details](#census-boundaries) *(23.0.0)* |
+| Map US regions named by **county or city name**, not code | `viz choropleth` | `--geojson auto` (+ `--region-state` for counties, `--geocode` for cities) — [details](#census-boundaries) *(23.0.0)* |
+| Chart a **rate** instead of a raw count | `viz choropleth` | `--denominator-key` / `--denominator` / `--denominator census` — [details](#rate-maps) *(23.0.0)* |
+| Find out why a choropleth shades nothing | `viz choropleth` | `--check-geojson-key` ranks every candidate `--feature-id-key` — [details](#census-boundaries) *(23.0.0)* |
+| Narrate a dashboard for a specific audience | `viz smart` | `--tour-audience "the City Council"`, `--tour-steps <n>` — [details](#guided-tour) *(23.0.0)* |
 
 ## `viz smart` — the auto-dashboard
 
@@ -517,6 +522,143 @@ qsv viz choropleth quakes.csv --lat lat --lon lon \
 ```
 
 The same choropleth shows up automatically in `viz smart` whenever lat/lon columns are present — see [the smart auto-dashboard](#viz-smart--the-auto-dashboard) above.
+
+<a name="census-boundaries"></a>
+### US boundaries with no GeoJSON: `--geojson auto` (new in 23.0.0)
+
+`viz choropleth --geojson auto` (or `census`) resolves US boundaries from the **Census TIGERweb** REST service, scoped to the states your data names, and sets `--feature-id-key` to `properties.GEOID` for you. **You supply nothing but the CSV.**
+
+County FIPS and ZIP codes are both 5 digits, so qsv **probes** the candidate layers and picks whichever your codes actually resolve against, reporting them when it can't tell. Force one when you know:
+
+| Selector | Layer |
+|---|---|
+| `census:county` | Counties |
+| `census:zcta` | ZIP Code Tabulation Areas |
+| `census:tract` | Census tracts |
+| `census:place` | Places — **incorporated places *and* Census Designated Places** |
+
+Each accepts an `@<year>` suffix to pin a vintage (e.g. `census:county@2021`). Vintages matter more than they look: `Litchfield County` exists in ACS2021 and `Northwest Hills Planning Region` in ACS2023, with no shared GEOID, so names and polygons are always fetched from the *same* vintage.
+
+> [!NOTE]
+> **`census:place` covers the full place universe as of 23.0.0.** A Census "place" is an incorporated place **or** a CDP — the unincorporated communities Census delineates for tabulation — but the layer previously matched incorporated places only, so every CDP row silently went missing. If a CDP-heavy `--locations` column now fails to resolve, that is deliberate: when too few values match a layer, qsv **refuses** rather than drawing a partial map.
+
+#### Region *names*, not just codes
+
+A `--locations` column of county **names** ("Allegheny County") drives `--geojson auto` with nothing else supplied: the distinct names are resolved against the **Census's own name table for the vintage in play**, and the boundaries those GEOIDs name are fetched.
+
+> [!WARNING]
+> **422 county names are shared across states** — Washington County exists in 30 of them, and shared names cover roughly half of all counties. A bare national county-name column is therefore **refused, not guessed**. Disambiguate with **`--region-state`**, which accepts a USPS code (`PA`), a 2-digit state FIPS (`42`), or the full state name (`Pennsylvania`). In `viz smart` the state column is taken from the data dictionary instead. A county **FIPS** column needs none of this — it is unambiguous already.
+
+**City / place names** take the other path: `--geojson auto --geocode` forward-geocodes them to their containing US county FIPS (Geonames states the county directly, so this is a lookup, not an approximation) and fetches those counties. `--geocode-country` and `--geocode-admin1` disambiguate same-named places; the country defaults to `us`.
+
+> [!IMPORTANT]
+> **Do not reach for `--geocode` on a column of COUNTY names.** It searches *city* names, so it returns silent wrong answers that all look valid — `Litchfield County` resolves to Maricopa County AZ, `Nome Census Area` to Niksar, Turkey. Every result is a real county, so a coverage check reads 100%. qsv now pre-empts this before any lookup, but the distinction is worth knowing: **county names → the Census name table (no `--geocode`); city names → `--geocode`.**
+
+#### `--check-geojson-key` — find the key that actually binds
+
+`--feature-id-key` defaults to `id`, which is usually wrong for a real boundary file — and picking the wrong one renders a choropleth that **shades nothing while exiting 0**.
+
+```bash
+qsv viz choropleth data.csv --locations fips --geojson counties.geojson --check-geojson-key
+```
+
+Instead of rendering, this scores **every** candidate path — the feature `id`, every scalar leaf under `properties`, and every top-level foreign member — against the distinct values of your locations column, and prints them ranked by overlap. It uses the **same matcher the render path uses**, so a path reported here as a full match will bind at render time.
+
+Requires `--geojson` and `--locations`, with a concrete source for the former (path, URL or shortcut). Every automatic Census spec (`auto`, `census`, `census:<layer>`, and their `@<year>` forms) is **refused** — automatic resolution picks the key itself, so there is nothing to diagnose.
+
+<a name="rate-maps"></a>
+### Rate maps: dividing by a denominator (new in 23.0.0)
+
+A choropleth colored by **row counts is largely a population map** — the region with the most people tallies the most rows, so the map ranks regions by size rather than by intensity. Boston 311 picks out Dorchester; Allegheny dog licenses pick out ZIP 15237. A choropleth colored by a **rate** is a finding.
+
+Three ways to say what to divide by:
+
+| Flag | Denominator source |
+|---|---|
+| `--denominator-key <path>` | A property on the GeoJSON itself, e.g. `properties.POP2020` — same addressing as `--feature-id-key` |
+| `--denominator <column>` | A column in your CSV. Must be **constant within a region** (it describes the region, not the row) |
+| `--denominator census` | US population fetched from the **Census Data API** — a per-capita rate from nothing but the CSV |
+
+In `viz choropleth` the map itself becomes the rate; in `viz smart` a rate panel is added **beside** the count panel. Regions whose denominator is missing or non-positive are excluded from the rate and reported. The per-region scale (per 1,000 / 10,000 / 100,000 / 1,000,000 / 1,000,000,000) is chosen automatically.
+
+```bash
+# rate straight off the boundary file's own population property
+qsv viz choropleth complaints.csv --locations fips --geojson auto \
+    --denominator-key properties.POP2020 -o rate.html
+
+# per-capita with nothing supplied but the CSV
+qsv viz choropleth complaints.csv --locations fips --geojson auto \
+    --denominator census -o per_capita.html
+```
+
+> [!NOTE]
+> **`census` is a RESERVED value for `--denominator`** — a column of that name cannot be used. It is scoped to **state and county**, the two geographies whose ACS coverage is complete and uncaveated; tracts and ZCTAs are deferred rather than shipped with caveats.
+
+**`--denominator` is `viz choropleth` only**, and only with a `--locations` region column (not with `--geocode` or lat/lon binning). It is valid with the default count aggregation and with `--agg sum`; the other aggregations are already intensive, so a denominator is rejected. In `viz smart`, declare the column in the **data dictionary** instead, via `x-qsv.denominator` — see [Dictionary-guided panel selection](#dictionary-guided-panel-selection-experimental).
+
+#### Units: `--denominator-unit`
+
+Real published boundary files reliably carry exactly one denominator — **land area, in square metres**. Divided raw, the rate lands around 1e-9 and reads as "per 100,000 AREALAND" at approximately zero everywhere.
+
+`--denominator-unit` names the unit the values are **in**, so qsv can convert and label them: one of `m2`, `km2` (also spelled `m²`, `km²`, `sqm`, `sqkm`). Values in `m2` are converted so the map reads **"per km²"**.
+
+> [!IMPORTANT]
+> A unit is **never inferred from a field name** — declare it or qsv divides raw. (Boundaries fetched by `--geojson auto` declare their own units and need no flag.) This is deliberate: a wrong unit silently **multiplies every value**, so qsv refuses to guess. Contrast the annotations that only *label* a correct number, which qsv is happy to accept on proposal and verify.
+
+#### When a denominator is refused
+
+qsv would rather draw no rate panel than a misleading one. Two refusals worth knowing:
+
+- **A constant denominator.** If the hint resolves to ONE distinct value across the matched regions, dividing rescales every region by the same constant — identical ranks, identical relative shading, a rate panel that is only the count panel with different axis labels. Suppressed, and the suppression is **threshold-free**: it fires on `D == 1` distinct values, not on a ratio.
+- **A geography mismatch.** A county extract that joined in **state** populations would otherwise chart county counts over state totals. `describegpt` declares the geography a denominator describes (`x-qsv.denominator.level`) and `viz` checks it against the region key, rejecting a mismatch rather than charting a rescaled count.
+
+In both cases, on a genuine conflict the KPI tile is **omitted** — it does not silently fall back to the raw total.
+
+<a name="guided-tour"></a>
+### The guided Tour (new in 23.0.0)
+
+A Data Schematic is a storytelling dictionary, but a first-time reader used to land on a wall of panels with no narrator — nothing explained that the dictionary drawer exists, that the data viewer has three complementary search surfaces, or *why* each panel was chosen.
+
+Every `viz smart` HTML page now ships an **interactive guided tour**: auto-started the first time a reader opens the page, and relaunchable anytime from the **Tour** button. It walks the Data Dictionary drawer, the data viewer and the summary panels, explaining why each chart suits this data. Alongside it, the page's three pills — the **Data Schematic** dictionary drawer, the **Tour** relaunch pill, and the **Explore**/**Preview** data viewer in the metadata table's Rows row — **pulse once on a reader's first visit**.
+
+| Flag | Effect |
+|---|---|
+| `--tour-steps <n>` | How many chart panels the tour spotlights (**default 8**). Budgets the per-panel steps only — the introduction, dictionary chapter, data-viewer chapter and conclusion are always included. **`--tour-steps 0` suppresses the tour entirely**: no tour, no Tour button, no first-visit hint beacons |
+| `--tour-audience <text>` | Who the tour talks to |
+
+`--tour-audience` is forwarded to `describegpt` when `--dictionary infer` generates the dictionary, so the inferred dictionary carries an `x-qsv.tour` narration written for that audience. It defaults to **"Explain like I'm 10"**, but the same dataset will happily brief `"the mayor"`, `"the City Council"`, `"my 11th grade Civics class"`, `"my grandma"` or `"an urban planner"` — one flag, and the numbers stay identical while the story around them is re-pitched. Pair it with `--language` for a non-English narration.
+
+> [!IMPORTANT]
+> **The audience shapes the tour prose ONLY.** Field labels and descriptions keep their normal register, so re-pitching the narration never quietly rewrites the data dictionary.
+
+> [!WARNING]
+> **`--tour-audience` is ignored unless a FRESH `--dictionary infer` actually runs.** When an existing `<stem>.schema.json` sidecar is reused, the narration already baked into it is reused too. Delete the sidecar (or set `QSV_VIZ_DICT_FRESH=1`) to re-infer with a new audience. `smart` only.
+
+<a name="units-and-money"></a>
+### Units and money (new in 23.0.0)
+
+A Data Schematic now says **"18.4 °C"** and **"$192B"** rather than a bare float and an SI "G".
+
+- **`x-qsv.unit`** — `describegpt` proposes a per-field [UCUM](https://ucum.org/) code, and `viz` resolves it to a display symbol at the consumption side. A non-monetary numeric measure headlines its KPI tile with the unit (`18.4 °C`, `1.2B kWh`), names the symbol once in the panel subtitle, and carries it into **hover text and axis titles**.
+- **`measure.money`** — money is now a first-class concept rather than the generic `measure.amount`, so a dollar column formats as currency instead of taking an SI magnitude suffix.
+
+Two consequences worth knowing:
+
+- **Per-unit money measures are averaged, not summed.** A "Total Unit Price" KPI tile is meaningless; `unit_price` and `shipping_cost` now headline a mean. `x-qsv.aggregation` overrides the choice.
+- **An off-table unit code simply vanishes** rather than rendering. An unknown ISO currency code still shows (`XOF 1.2B` — three letters are self-describing), but `qty (furlong)` would assert a unit qsv cannot vouch for, so it is dropped. The same guardrail clears both `x-qsv.currency` and `x-qsv.unit` when it rejects a column's measure reading.
+
+> [!NOTE]
+> `viz smart`'s distribution panels deliberately carry **no axis titles** — column identity lives in the panel title and subtitle, to keep the cells compact. That is where currency and unit are rendered for those panels.
+
+### Other 23.0.0 `viz` changes
+
+- **The dashboard explains what it left out.** Omissions used to go to stderr only, so the artifact people keep and share carried no record of them — a recipient saw five of twelve columns charted with no way to learn about the other seven. The `--dict-info` drawer now carries a per-column "not charted" note and a dataset-level panel-budget note.
+- **The extensive-vs-intensive guess reads the data's own language.** Deciding whether a measure headlines a Total or a Mean is done by reading the column *name* (`unit_price`, `failure_rate`, `avg_temp` are intensive; `revenue` is not) — and that vocabulary was English-only, so a Spanish dataset headlined "Total de Precio Unitario". Also fixed: `per capita` is now recognized in camelCase, and no longer fires inside `upper_capital_limit`.
+- **`--geocode` no longer searches every populated place on Earth**, so a US dataset stops resolving abroad.
+- **Region-constant columns** — a population, an area, a fleet size that repeats identically on every row of a region — are no longer summed across rows; the KPI tile headlines the region-deduped total.
+- **Hover fixes:** a `%` in a hover no longer prints as `%%`, and a `%{...}`-shaped column header is no longer eaten. Map-hover gap-filling suppression is resolved per row rather than per column.
+- **The tour no longer describes a logarithmic bar panel as linear**, and always spotlights a frequency distribution (panel selection used to push one panel per distinct overview kind first, so per-column picks were truncated away entirely on a rich dashboard).
+- **Vendored DataTables bundle** bumped to `dt-3.0.3/b-4.0.2/cc-2.0.1/date-2.0.0/sb-2.0.0` — upstream patch releases only, notably an empty-string `^$` search-regex fix.
 
 ### Hierarchy charts in depth
 
