@@ -227,7 +227,7 @@ The single biggest Polars optimization is the **Polars schema** (`qsv schema --p
 - [ ] Set `QSV_MAX_JOBS` to share CPU; `QSV_MEMORY_CHECK=1` for safety
 - [ ] Build with `target-cpu=native` if compiling from source
 - [ ] Point `extsort`/`extdedup` at a fast spill location (NVMe preferred) with their tmp-dir flag (`extsort --tmp-dir`, `extdedup --temp-dir`), or the OS `TMPDIR`/`TEMP` env var
-- [ ] If on x86_64 and getting SIGILL, switch to the portable `qsvp` variant
+- [ ] If on x86_64 and getting SIGILL, build from source for your own CPU — the portable `qsvp` variant was [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201)
 
 ## See also
 
@@ -239,4 +239,4 @@ The single biggest Polars optimization is the **Polars schema** (`qsv schema --p
 - [Stats Cache & Caching](Stats-Cache-and-Caching)
 - [Indexing, Compression & Diff](Indexing-Compression-Diff)
 - [Recipe: Larger-than-RAM CSV](Recipe-Larger-than-RAM)
-- [Binary Variants](Binary-Variants) — portable vs CPU-optimized
+- [Binary Variants](Binary-Variants) — which binary to build or download

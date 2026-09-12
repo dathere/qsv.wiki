@@ -39,16 +39,20 @@ See [Environment Variables → MCP server](Environment-Variables#mcp-server-qsvm
 
 ## Tool surface
 
-The `qsvmcp` binary carries **69** of qsv 22.0.1's 78 commands (see [Binary Variants](Binary-Variants#the-matrix)), of which **55** are exposed as skill-based MCP tools optimized for agent workflows. `get` and `fetch` are deliberately **not** exposed as skills. Key tools:
+The `qsvmcp` binary carries **69** of qsv 23.0.0's 79 commands (see [Binary Variants](Binary-Variants#the-matrix)), of which **56** are exposed as skill-based MCP tools optimized for agent workflows.
+
+> [!WARNING]
+> **Breaking in 23.0.0:** `qsvmcp` no longer ships the **`get`** command, no longer accepts **`dc:`** disk-cache-prefix inputs, and no longer reads **cloud** (`s3://`, `gs://`, `az://`) sources. This is a `qsvmcp`-only change — `qsv`, `qsvdp` and the prebuilt `distrib_features` binaries keep full cloud support. Within `qsvmcp`, the `http(s)://`, `dathere://` and `ckan://` schemes still work, as does auto-decompression of compressed sources. See [Get & Disk Cache](Get-and-Disk-Cache#not-available-in-qsvmcp).
+
+Neither `get` nor `fetch`/`fetchpost` is present in `qsvmcp` at all — an agent that needs to pull a remote file should be handed a local path, or an `http(s)://`/`ckan://` URL that the surviving schemes can resolve. Key tools:
 
 - **Inspection:** `qsv_count`, `qsv_headers`, `qsv_sniff`, `qsv_sample`, `qsv_slice`, `qsv_select`, `qsv_search`
 - **Stats & profiling:** `qsv_stats`, `qsv_moarstats`, `qsv_frequency`, `qsv_pragmastat`, `qsv_describegpt`
 - **Transform:** `qsv_apply`, `qsv_datefmt`, `qsv_dedup`, `qsv_fill`, `qsv_replace`, `qsv_sort`
 - **Joins / SQL:** `qsv_join`, `qsv_joinp`, `qsv_sqlp`, `qsv_pivotp`, `qsv_scoresql`
 - **Validation:** `qsv_validate`, `qsv_schema`
-- **Convert:** `qsv_to_parquet`, `qsv_to_xlsx`, `qsv_excel_export`, `qsv_jsonl`, `qsv_tojsonl`
+- **Convert:** `qsv_to_parquet`, `qsv_to_xlsx`, `qsv_excel_export`, `qsv_jsonl`, `qsv_tojsonl`, `qsv_readstat` (SAS/Stata/SPSS → CSV, new in 23.0.0)
 - **Geospatial:** `qsv_geocode_suggest`, `qsv_geocode_reverse`
-- **Web:** `qsv_fetch`, `qsv_fetchpost`
 - **Filesystem:** `qsv_list_files`, `qsv_set_working_dir`, `qsv_get_working_dir`, `qsv_search_tools`
 
 The MCP host enumerates these tools and presents them to the LLM for invocation.

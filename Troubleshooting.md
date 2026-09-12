@@ -8,15 +8,28 @@ Common errors and fixes. When in doubt, also check the [Discussions Q&A category
 
 ### `Illegal instruction (core dumped)` / `SIGILL` on x86_64
 
-The default prebuilt binary uses CPU instructions some older x86_64 CPUs don't support. Switch to the **portable** subvariant:
+> [!IMPORTANT]
+> **The advice to "switch to the portable `qsvp` variant" is obsolete.** The `p`-suffixed binaries were [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201) and are in no release archive. They were redundant — `-C target-cpu=native` had already been removed from the x86_64 publish targets, so the regular prebuilts are the portable ones.
 
-| Standard | Portable |
-|---|---|
-| `qsv` | `qsvp` |
-| `qsvlite` | `qsvplite` |
-| `qsvdp` | `qsvpdp` |
+A `SIGILL` from a current prebuilt is therefore a real bug — please [file an issue](https://github.com/dathere/qsv/issues) with your CPU model (`lscpu` on Linux, `Get-WmiObject Win32_Processor` on Windows). As a workaround, build for your own CPU:
 
-Download from [releases](https://github.com/dathere/qsv/releases/latest). Apple Silicon / Windows-on-ARM / IBM Power / s390x are unaffected.
+```bash
+cargo install qsv --locked --features all_features
+```
+
+Apple Silicon / Windows-on-ARM / IBM Power / s390x are unaffected.
+
+### Windows: the Easy Installer said "Successfully installed" but `qsv` is missing or stale
+
+Easy Installer **v1.1.1 and earlier** extract a hardcoded `qsvp.exe` — the portable binary [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201) — and its update path returns no error, so it reports success even when nothing was installed.
+
+**Fix:** install [Easy Installer **v1.1.2** or later](https://github.com/dathere/qsv-easy-windows-installer/releases) and re-run it, then verify with `qsv --version`. Or skip the installer entirely: download the `x86_64-pc-windows-msvc` archive from [releases](https://github.com/dathere/qsv/releases/latest) and extract `qsv.exe` to a directory on your `PATH`.
+
+### `qsv <cmd> file.csv -o file.csv` produced an empty file
+
+**Fixed in 23.0.0.** Most commands created the `--output` writer *before* opening the input reader, so naming the input as the output truncated it to zero bytes — the command then read an empty file and **exited 0 with no warning**. `qsv fmt big.csv -o big.csv` silently destroyed the data.
+
+qsv now detects that the input and output are the same file (by file identity, not by string comparison, so `./x.csv` and `x.csv` are caught too) and errors out instead. If you are on an older release, always write to a different path and rename afterwards.
 
 ### macOS: "qsv cannot be opened because the developer cannot be verified"
 

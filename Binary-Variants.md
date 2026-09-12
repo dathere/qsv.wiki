@@ -11,13 +11,13 @@ qsv ships five binary variants. They share most code but differ in feature set, 
 
 | Variant | Commands | Approx. size | Features | Use case |
 |---|---|---|---|---|
-| **`qsv`** | **78** | full | All feature flags applicable to prebuilt builds (except Python) | Day-to-day workstation use; the default |
-| **`qsvpy311/312/313`** | **79** | full + Python | Same as `qsv` plus the Python feature (dynamically linked) — adds `py` | When you need `qsv py` or Python expressions for transformations |
-| **`qsvmcp`** | **69** | smaller | `feature_capable`, `geocode`, `get`, `get_cloud`, `mcp`, `polars`, `profile`, `self_update`, `synthesize`, `to`, `viz_static` | Running qsv as a Model Context Protocol server for Claude / other MCP clients |
+| **`qsv`** | **79** | full | All feature flags applicable to prebuilt builds (except Python) | Day-to-day workstation use; the default |
+| **`qsvpy311/312/313`** | **80** | full + Python | Same as `qsv` plus the Python feature (dynamically linked) — adds `py` | When you need `qsv py` or Python expressions for transformations |
+| **`qsvmcp`** | **69** | smaller | `feature_capable`, `geocode`, `mcp`, `polars`, `profile`, `readstat`, `self_update`, `synthesize`, `to`, `viz_static` | Running qsv as a Model Context Protocol server for Claude / other MCP clients |
 | **`qsvlite`** | **51** | ~16 % of `qsv` | None of the optional features | xsv migrants; minimal CI installs; low-memory environments |
-| **`qsvdp`** | **44** | ~16 % of `qsv` | DataPusher+ optimized: embedded `luau`, slim `applydp`, no progress bar, `--update`-gated self-update | [DataPusher+](https://github.com/dathere/datapusher-plus) CKAN pipelines |
+| **`qsvdp`** | **43** | ~16 % of `qsv` | DataPusher+ optimized: embedded `luau`, slim `applydp`, no progress bar, `--update`-gated self-update | [DataPusher+](https://github.com/dathere/datapusher-plus) CKAN pipelines |
 
-_Counts verified against qsv **22.0.1**. `qsvmcp` omits the 9 commands MCP doesn't need — `apply`, `clipboard`, `color`, `fetch`, `fetchpost`, `foreach`, `lens`, `luau` and `prompt`._
+_Counts verified against qsv **23.0.0** by running `--list` on each freshly built binary; each figure includes the built-in `help` command. `qsvmcp` omits the 10 commands MCP doesn't need — `apply`, `clipboard`, `color`, `fetch`, `fetchpost`, `foreach`, `get`, `lens`, `luau` and `prompt`._
 
 The `feature_capable`, `qsvmcp`, `lite`, and `datapusher_plus` features are **mutually exclusive** at compile time. You build one binary variant per build.
 
@@ -27,20 +27,25 @@ The `feature_capable`, `qsvmcp`, `lite`, and `datapusher_plus` features are **mu
 > [!NOTE]
 > **`viz` first ships in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1)** — it's in `qsv`, `qsvpy*` and `qsvmcp` (as `viz_static`, which adds PNG/SVG/PDF/JPEG/WebP export), but **not** in `qsvlite` or `qsvdp`. It is enabled across the **little-endian** publish targets only: `viz` is unsupported on **big-endian** (s390x, ppc64 BE) and is a hard `compile_error!` there rather than a silently broken binary. See [Visualization](Visualization).
 
-## Portable subvariants (SIGILL fix)
+> [!NOTE]
+> **`readstat` first ships in 23.0.0** — it's in `qsv`, `qsvpy*` and `qsvmcp`, but **not** in `qsvlite` or `qsvdp`. It rides on `polars`, so like `viz` it is absent from the big-endian targets (s390x, ppc64 BE). See [Conversion & I/O](Conversion-and-IO#readstat).
 
-Each variant has a "p for portable" subvariant compiled without CPU-specific optimizations:
+> [!WARNING]
+> **Breaking for `qsvmcp` users in 23.0.0:** `qsvmcp` no longer ships the `get` command, no longer accepts `dc:` disk-cache-prefix inputs, and no longer reads cloud (`s3://`, `gs://`, `az://`) sources. `qsv`, `qsvdp` and the prebuilt `distrib_features` binaries keep full cloud support, and within `qsvmcp` the `http(s)://`, `dathere://` and `ckan://` schemes are unaffected — as is auto-decompression of compressed sources. See [Get & Disk Cache](Get-and-Disk-Cache) and [MCP Server](MCP-Server).
 
-| Subvariant | Built from |
-|---|---|
-| `qsvp` | `qsv` |
-| `qsvplite` | `qsvlite` |
-| `qsvpdp` | `qsvdp` |
+## Portable subvariants — retired in 22.0.1
 
-Use a portable subvariant if you get `Illegal instruction (SIGILL)` errors on older x86_64 CPUs. ARM64 / IBM Power / s390x always have CPU optimizations enabled (no SIGILL risk).
+> [!IMPORTANT]
+> **The "portable" binaries (`qsvp`, `qsvplite`, `qsvpdp`, `qsvpmcp`) are no longer published.** They were dropped in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1) and `publish-portable.yml` was deleted. If you have a script, installer or bookmark that expects a `qsvp*` binary inside a release archive, **it will not find one** — use the regular binary of the same variant instead (`qsvp` → `qsv`, `qsvplite` → `qsvlite`, `qsvpdp` → `qsvdp`, `qsvpmcp` → `qsvmcp`).
+
+They existed as a SIGILL fallback "compiled without any CPU features enabled" — but `-C target-cpu=native` was removed from the x86_64 publish targets long before, precisely because it caused SIGILL on GitHub runners. **The regular prebuilt binaries have been equally portable ever since.** `target-cpu` now survives in exactly one place — `.cargo/config.toml`'s `[target.aarch64-apple-darwin]` — and the portable workflow never built a macOS target, so across all five targets it did build there was no CPU-feature difference to speak of.
+
+Reading the central directory of the 22.0.1 Linux archive confirmed it: `qsvplite` and `qsvpdp` matched `qsvlite`/`qsvdp` **byte-for-byte**, `qsvpmcp` matched `qsvmcp`'s size, and only `qsvp` differed from `qsv` — because `qsv` is PGO-optimized and `qsvp` was not, an optimization difference rather than a portability one. Removing them took 4 entries and ~434 MB of uncompressed payload out of the archive, shrinking the published zip from 479 MB to 335 MB.
+
+**Still getting `Illegal instruction (SIGILL)` on an old x86_64 CPU?** The regular binary is the portable one now, so a SIGILL is a genuine bug — please [open an issue](https://github.com/dathere/qsv/issues). Building from source (`cargo build --release --bin qsv -F all_features`) is the reliable workaround in the meantime. ARM64 / IBM Power / s390x are unaffected.
 
 > [!NOTE]
-> As of **22.0.1**, the portable and `qsvpy` builds carry the **same feature set** as their parent variant (including [`viz`](Visualization)). Previously they were built from a narrower feature list, so a `qsvp`/`qsvpy` binary could quietly lack features the release notes advertised.
+> As of **22.0.1**, the `qsvpy` builds carry the **same feature set** as `qsv` (including [`viz`](Visualization)). Previously they were built from a narrower feature list, so a `qsvpy` binary could quietly lack features the release notes advertised.
 
 ## Choosing a variant — decision tree
 

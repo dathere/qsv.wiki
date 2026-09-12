@@ -32,7 +32,14 @@ xattr -d com.apple.quarantine qsv
 
 Alternatively, use [Gatekeeper settings](https://support.apple.com/en-us/HT202491) to allow the binary.
 
-**Windows** — A one-click **MSI Easy Installer** is available for the portable `qsvp` (x86_64 MSVC) binary. Download the [`qsv-easy-installer_*.msi`](https://github.com/dathere/qsv-easy-windows-installer/releases) and run it, then click **Install qsv** inside the installer. It downloads the latest `qsvp` and adds it to your `PATH`.
+**Windows** — A one-click **MSI Easy Installer** is available. Download the [`qsv-easy-installer_*.msi`](https://github.com/dathere/qsv-easy-windows-installer/releases) and run it, then click **Install qsv** inside the installer. It downloads the latest `qsv` and adds it to your `PATH`.
+
+> [!IMPORTANT]
+> **Upgrade the Easy Installer to v1.1.2 or later _before_ updating qsv to 23.0.0 — then confirm with `qsv --version`.**
+>
+> Installer versions **at or below v1.1.1** extract a hardcoded `qsvp.exe`, the [portable binary that is no longer published](Binary-Variants#portable-subvariants--retired-in-2201). Because the installer's update path returns no error, it shows you a **"Successfully installed qsv"** message regardless.
+>
+> The symptom is not a crash but an **absence**: `qsv` goes missing from your `PATH`, or silently stays at its old version. If that already happened, install v1.1.2+ and re-run it, or [download the `x86_64-pc-windows-msvc` archive](https://github.com/dathere/qsv/releases/latest) and extract `qsv.exe` yourself.
 
 **Linux** — pick the variant matching your libc:
 - `linux-x86_64-gnu` — most distros (Ubuntu, Debian, Fedora, Arch)
@@ -42,11 +49,14 @@ Alternatively, use [Gatekeeper settings](https://support.apple.com/en-us/HT20249
 
 ### SIGILL ("Illegal instruction") on x86_64?
 
-Older x86_64 CPUs can crash with `SIGILL` when the binary uses an instruction the CPU doesn't support. Every release also includes **portable** variants compiled without CPU-specific optimizations — they have a `p` suffix:
+> [!NOTE]
+> **The `p`-suffixed "portable" binaries (`qsvp`, `qsvplite`, `qsvpdp`, `qsvpmcp`) were retired in 22.0.1** and are no longer in any release archive. They are not needed: `-C target-cpu=native` was removed from the x86_64 publish targets long ago — precisely because it caused SIGILL on CI runners — so **the regular prebuilt binaries have been equally portable ever since**. See [Binary Variants](Binary-Variants#portable-subvariants--retired-in-2201).
 
-- `qsvp` (full-featured, portable)
-- `qsvplite` (lite, portable)
-- `qsvpdp` (datapusher_plus, portable)
+If a current prebuilt still dies with `Illegal instruction` on an older x86_64 CPU, that is a genuine bug worth [reporting](https://github.com/dathere/qsv/issues). Until it's fixed, build from source for your own CPU:
+
+```bash
+cargo install qsv --locked --features all_features
+```
 
 Apple Silicon, Windows-on-ARM, IBM Power, and IBM Z mainframe builds always have CPU optimizations enabled (no SIGILL risk).
 
