@@ -4,7 +4,7 @@
 **Commands covered:** `viz`
 
 > [!NOTE]
-> Per-command flag reference lives in [`/docs/help/viz.md`](https://github.com/dathere/qsv/blob/master/docs/help/viz.md). This page is the *workflow* layer — when to reach for each chart and how `viz smart` builds a dashboard for you.
+> Per-command flag reference lives in [`/docs/help/viz.md`](https://github.com/dathere/qsv/blob/master/docs/help/viz.md) — the same text `qsv viz --help` prints in your terminal. This page is the *workflow* layer: when to reach for each chart, how `viz smart` builds a dashboard for you, and the reasoning behind the defaults.
 
 `viz` turns a CSV/TSV straight into interactive [Plotly](https://plotly.com/javascript/) charts — no notebook, no spreadsheet round-trip. Output is a **self-contained HTML file** (the Plotly runtime is embedded, so it works offline) written to `--output` or stdout. With a `viz_static` build you can export **PNG / SVG / PDF / JPEG / WebP** instead (needs a local Chrome/Firefox for Plotly's renderer). Pass `--open` to pop the result straight into your browser. Interactive HTML charts carry two custom Plotly-modebar buttons: a **⛶ fullscreen** toggle and a **legend** toggle that shows/hides the legend (handy when it crowds a dense plot). Both appear on every chart in both the single-chart HTML and the `viz smart` dashboard.
 
@@ -14,6 +14,17 @@
 > **[22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1) is the first release to ship `viz` at all.** The command landed just after 21.1.0 was tagged, so no earlier release contains it — and if you are on a "p for portable" or `qsvpy` binary from an older release, it silently lacked `viz` even though the release notes of the day didn't say so. 22.0.1 enables `viz` across the **little-endian** publish targets.
 >
 > **`viz` does not work on big-endian targets** (s390x, ppc64 BE) — that combination is now a hard `compile_error!` rather than a binary that builds clean and misbehaves. (powerpc64**LE** is little-endian, so the guard doesn't fire there; `viz` is simply not enabled for that prebuilt.)
+
+## Contents
+
+| Section | Jump to |
+|---|---|
+| **[Gallery](#gallery)** · **[Quick decision table](#quick-decision-table)** | every chart type, rendered |
+| **[`viz smart` — the Data Schematic](#viz-smart--the-auto-dashboard)** | [panels](#smart-panels) · [skew](#skew-aware-encoding) · [moarstats](#moarstats-informed-dashboards) · [`--bivariate`](#bivariate) · [animation](#judicious-animated-panels) · [photos](#photo-hovers) · [distribution panels](#distribution-panels) · [downsampling](#downsampling) · [data viewer](#data-viewer) · [guided Tour](#guided-tour) · [languages](#localized-schematics) |
+| **[The Data Dictionary](#data-dictionary)** | [panel selection](#dictionary-guided-panel-selection-experimental) · [hand-tuning](#hand-tuning-the-data-dictionary) · [KPI row](#kpi-row) · [units & money](#units-and-money) · [denominators](#dictionary-denominator) · [pipelines](#pipelines) · [`--dict-info`](#dict-info) |
+| **[Chart subcommands](#chart-subcommands)** | [animation, range & annotation](#animation) · [hierarchy charts](#hierarchy-charts) |
+| **[Maps & geography](#maps)** | [point maps](#maps-in-depth) · [choropleths](#choropleths) · [Census boundaries](#census-boundaries) · [`--check-geojson-key`](#check-geojson-key) · [point-in-polygon](#point-in-polygon) · [rate maps](#rate-maps) |
+| **[Theming](#theming)** · **[Static image export](#static-image-export)** · **[Output & file size](#output-and-file-size)** | |
 
 ## Gallery
 
@@ -62,7 +73,9 @@ _The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer
 | Find out why a choropleth shades nothing | `viz choropleth` | `--check-geojson-key` ranks every candidate `--feature-id-key` — [details](#census-boundaries) *(23.0.0)* |
 | Narrate a dashboard for a specific audience | `viz smart` | `--tour-audience "the City Council"`, `--tour-steps <n>` — [details](#guided-tour) *(23.0.0)* |
 
-## `viz smart` — the auto-dashboard
+<a name="viz-smart--the-auto-dashboard"></a>
+<a name="smart-panels"></a>
+## `viz smart` — the Data Schematic
 
 `viz smart` is the **command**; what it produces is a **Data Schematic** — a single, self-contained rendering of a dataset's schema and statistics in which **every claim shown is checkable against the data it describes**.
 
@@ -78,7 +91,7 @@ It is [neuro-symbolic](https://en.wikipedia.org/wiki/Neuro-symbolic_AI) by const
 - **Part-to-whole hierarchy** — when 2+ low-cardinality dimensions are present, a full-width **treemap** (shallow 2-level hierarchy — area encodes size), **sunburst** (deeper 3-level hierarchy — concentric rings), or **icicle** (level-aligned stacked bars) nesting them. `auto` follows best practice for the depth; override with `--hierarchy-style auto|treemap|sunburst|icicle`. A panel is only auto-built when the dimensions are **actually associated** (bias-corrected Cramér's V ≥ 0.10 across every pair) — nesting statistically independent categoricals just replicates each level's marginal at every branch and tells you nothing the separate frequency bars don't, so that case is skipped with a note on stderr. An explicit `--hierarchy-style treemap|sunburst|icicle` bypasses the screen and forces the panel.
 - **Pipeline funnel** — a *declared* process (planned → committed → spent, or Impression → Click → Lead → Conversion) drawn as a single panel instead of leaving the drop-off scattered across three unrelated box titles as "% zeros" annotations. This panel's **only** source is a [`--dictionary`](#dictionary-guided-panel-selection-experimental): a dataset-level `x-qsv.relationships` entry with `"kind": "pipeline"`, in either of two hand-editable encodings — stages as **columns** (`members` lists the stage columns in process order, **widest/upstream first**) or stages as **row values** (`stage_column` names the category column, `stages` lists its values in order, optional `value_column` names the measure to sum). **Declared order is authoritative and is never re-sorted by size**, so a stage that outruns its predecessor stays visible: the panel switches to a **bridge** rather than drawing a funnel that widens. A declaration naming a missing column, or a stage that is an average/rate rather than a summable amount, is skipped with a note instead of erroring.
 - **Geographic map** — when a latitude/longitude column pair is detected (by header name + numeric type + plausible coordinate ranges), a map **leads the dashboard on a full-width row**: a **MapLibre tile map** for a local extent, or an offline **`ScatterGeo` projection world-overview** (no tiles or token) when the coordinates span a continental/global area. Points far from the cluster centroid (beyond the Tukey far-out fence of all point-to-centroid distances) are flagged as **geographic outliers** — drawn with a distinct marker and excluded from the core extent, so a few strays don't inflate the zoom. With the [`geocode`](Geospatial) feature, the core extent's bounding box is **reverse-geocoded** against the local Geonames index and drawn as a labeled box plus a location summary (e.g. *"New York & New Jersey, United States"*); when outliers exist, a second dotted box marks the full extent and the HTML map gains **"Core extent" / "Full extent"** buttons to jump between views. In **static image export** the map renders as an offline `ScatterGeo` projection fit to the data extent (US-spanning data uses `albers-usa`) — only the **MapLibre tile map and 3D scatter stay HTML-only**. A dense point map opens as individual points with an in-map **"Clusters/Points" toggle** that collapses crowded areas into native MapLibre count bubbles (expanding back to hoverable points on zoom-in); **`--cluster auto|on|off`** controls when the toggle is offered (auto: markers-only cores past ~1,000 points), and **`--heatmap-density <n>`** opts back into a static `DensityMap` heat surface at or above `<n>` points instead.
-- **Geographic choropleth** — a companion panel to the point map. When the lat/lon points reverse-geocode to **two or more regions**, `smart` adds a filled-region panel: a per-**US-state** fill when every point lands in the United States, otherwise a per-**country** (ISO-3) fill, framed to the filled geometries via Plotly `fitbounds` so regions are never clipped. This panel needs the [`geocode`](Geospatial) feature (bundled in the prebuilt `qsv`/`qsvpy` binaries and any `all_features` build); a minimal `viz`-only build shows just the point map. Supply a custom **`--geojson`** (with **`--feature-id-key`**) to instead bin each point into the polygon that contains it — **point-in-polygon**, exact, no geocoding — colored by row count or a `--value`/`--agg` measure. Points falling outside every region snap to the nearest one within `--snap-max-dist` (10 km default) or are dropped (`--no-snap`); the dropped-point count is reported in the panel title. Metro-scale region sets render on a token-free MapLibre tile basemap; country/continental sets use the offline projection. With **no `--lat`/`--lon` at all**, supplying a `--geojson` plus a [`--dictionary`](#dictionary-guided-panel-selection-experimental) that tags a column as a **geographic region code** (recognized concepts include `zip_code`/`zip`/`postal_code`, `census_tract`, `county`/`county_fips`, `state`/`state_fips`, `country`, and `fips`) leads the dashboard with **summary choropleths** built by aggregating rows on that code — a count-per-region fill, plus a median-of-measure fill when the dataset has a measure column — matching the codes to feature ids (zero-padding short zips to 5 digits).
+- **Geographic choropleth** — a companion panel to the point map. When the lat/lon points reverse-geocode to **two or more regions**, `smart` adds a filled-region panel: a per-**US-state** fill when every point lands in the United States, otherwise a per-**country** (ISO-3) fill, framed to the filled geometries via Plotly `fitbounds` so regions are never clipped. This panel needs the [`geocode`](Geospatial) feature (bundled in the prebuilt `qsv`/`qsvpy` binaries and any `all_features` build); a minimal `viz`-only build shows just the point map. Supply a custom **`--geojson`** (with **`--feature-id-key`**) to instead bin each point into the polygon that contains it — **point-in-polygon**, exact, no geocoding — colored by row count or a `--value`/`--agg` measure. Points falling outside every region snap to the nearest one within `--snap-max-dist` or are dropped (`--no-snap`); the dropped-point count is reported in the panel title. See [point-in-polygon binning](#point-in-polygon) for how the snap cap is derived. Metro-scale region sets render on a token-free MapLibre tile basemap; country/continental sets use the offline projection. With **no `--lat`/`--lon` at all**, supplying a `--geojson` plus a [`--dictionary`](#dictionary-guided-panel-selection-experimental) that tags a column as a **geographic region code** (recognized concepts include `zip_code`/`zip`/`postal_code`, `census_tract`, `county`/`county_fips`, `state`/`state_fips`, `country`, and `fips`) leads the dashboard with **summary choropleths** built by aggregating rows on that code — a count-per-region fill, plus a median-of-measure fill when the dataset has a measure column — matching the codes to feature ids (zero-padding short zips to 5 digits).
 - **Distribution panels (violins by default)** — for continuous numeric columns. By default (`--violin auto`) each panel is a **violin**: a KDE density silhouette wrapped around an inner quartile box + mean line, revealing shape (modes, shoulders) that a plain box hides. Two kinds of column keep an **honest box** instead: those on a **logarithmic value axis** (Plotly estimates the KDE in linear space, which a log axis would distort) and those with **fewer than 20 distinct values** (too few for a meaningful KDE — the curve turns into a comb). Confirmed-**bimodal** columns still route to a **histogram** first (see moarstats below). Force the choice with `--violin auto|on|off`: `on` violins even the log/low-cardinality columns; `off` keeps every distribution panel a box.
   - **Point overlay** follows a **size heuristic** measured against each column's **non-null** value count (not the dataset row count): every point for small columns (≤ 1,000 values), Tukey outliers for medium (≤ 10,000), and none above that (a box then stays a fast cache-only quartile summary). In a **dense grid** (> 8 panels) an all-points overlay demotes to outliers-only, where clouds turn to noise. Smart **violins** cap their overlay at **outliers** regardless (the KDE already shows what an all-points cloud would). Pass `--box-points outliers|all|suspected|none` to force a mode (accepted by `smart`, not just `box`/`violin`).
   - `--box-points none` only **hides the points**, not the panel: a violin still renders (its KDE needs the raw values anyway). The cache-only escape hatch is **`--violin off --box-points none`**.
@@ -88,6 +101,7 @@ When one bucket **dwarfs** the rest (e.g. a dominant `(NULL)` or `Other`), the p
 
 ID-like (near-unique) and high-cardinality text columns are reported and skipped. By default the dashboard **fits the data** (up to 64 panels) for **both HTML and static image export**: up to 8 cartesian panels render as one typed subplot grid; beyond 8, HTML switches to an inline-div grid of independent plots and static export uses domain-positioned axes to fit them all in a single image. Cap the count with `--max-charts`.
 
+<a name="skew-aware-encoding"></a>
 ### Skew-aware encoding 🪄
 
 With `--smarter` (see **moarstats-informed dashboards** below, or a pre-extended stats cache), `smart` reacts to a measure's **skew** rather than plotting it flat:
@@ -97,12 +111,60 @@ With `--smarter` (see **moarstats-informed dashboards** below, or a pre-extended
 
 `examples/viz/cms_medicare_providers.csv` (30,007 Medicare practitioners) is the worked example — see the [gallery](https://dathere.github.io/qsv/gallery.html).
 
+<a name="moarstats-informed-dashboards"></a>
+### moarstats-informed dashboards 🪄
+
+If you run [`moarstats`](Aggregation-and-Statistics#moarstats) before `viz smart`, the dashboard reads the **extended statistics** it adds to the stats cache and makes better chart choices. Without a moarstats run the behavior is unchanged — the extra stats are simply absent, so `smart` falls back to its defaults.
+
+> [!TIP]
+> Pass **`--smarter`** to do this in one step — `viz smart` runs `moarstats --advanced` for you (one extra pass over the data, writing the `.stats.csv` sidecars + an `.idx` index) before building the dashboard.
+
+- **Bimodal → histogram.** A continuous column flagged bimodal/multimodal (high *bimodality coefficient*) renders as a **histogram** instead of a box plot — a box plot summarizes by quartiles and would hide the separate peaks. Needs `moarstats --advanced` (the bimodality coefficient derives from kurtosis).
+- **Box shape hints.** Box panels are annotated with the column's skew direction and outlier share — e.g. `account_age_days (right-skewed, 4.7% outliers)` — from the Pearson skewness and outlier-percentage stats. These work from a plain `qsv moarstats` run.
+- **Concentrated categoricals.** A high-cardinality categorical that would normally be skipped as ID-like noise is kept as a top-N bar when its *normalized entropy* is low (a few dominant categories rather than near-uniform noise).
+
+```bash
+# one step: --smarter runs moarstats --advanced for you first
+qsv viz smart customer_spend.csv --smarter -o spend_dashboard.html
+
+# or do it manually — extend the stats cache, then let viz smart reuse it
+qsv moarstats --advanced customer_spend.csv
+qsv viz smart customer_spend.csv -o spend_dashboard.html
+# monthly_spend (bimodal) -> histogram; account_age_days (skewed) -> annotated box
+```
+
+The sample above uses [`customer_spend.csv`](https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/customer_spend.csv) (300 customers with a bimodal `monthly_spend` and a right-skewed `account_age_days`). Under the hood, `moarstats` regenerates the stats cache with the extra columns and `viz smart` reuses it — see [Stats Cache & Caching](Stats-Cache-and-Caching).
+
+<a name="bivariate"></a>
+### Pairwise associations — `--bivariate`
+
+The correlation heatmap is **Pearson-only**, so it sees numeric columns and nothing else.
+**`--bivariate`** adds two overview panels driven by [`qsv moarstats --bivariate`](Aggregation-and-Statistics#moarstats) that work across **numeric *and* categorical** columns:
+
+- a **normalized mutual information (NMI) heatmap** over every column pair, and
+- a ranked **"top relationships"** bar of the strongest pairs, added when there are more than 8 chartable columns.
+
+```bash
+qsv viz smart permits.csv --bivariate -o permits.html
+```
+
+Three things worth knowing:
+
+- **The ranked bar has a support floor; the heatmap does not.** A pair must have a co-occurring row count of at least **10%** of the best-supported pair's to appear in the bar — otherwise two sparsely-populated columns that only ever co-occur in a narrow row slice could post a technically-perfect NMI and crowd out a broader, more meaningful association. Each bar's hover shows its co-occurring row count. The heatmap still shows every pair.
+- **Nonlinearity is flagged.** A numeric pair whose Spearman rank correlation diverges sharply from its Pearson correlation is marked `nonlinear` in the hover — the case the Pearson heatmap alone would under-report.
+- **It turns other things on.** `--bivariate` implies **`--smarter`**, and when `--dictionary` isn't already set it also implies **`--dictionary infer`**, so the identifier / PII / free-text exclusion has semantic signal to work with. Map `--lat`/`--lon` columns are excluded too.
+
+> [!NOTE]
+> Capped at **50 columns** (1,225 pairs). Wider datasets skip both panels with a warning — run `qsv moarstats --bivariate` directly for the full pairwise output.
+
+<a name="judicious-animated-panels"></a>
 ### Judicious animated panels
 
 `smart` may add **at most one** animated panel per dashboard, and only when the motion is genuinely informative. When several qualify, the priority is: a **Gapminder-style entity-bubble** chart, then an **animated geo reveal** of dated global-extent points, then a **pair-drift** scatter (the numeric pair whose per-time-bucket centroid path bends the most, colored by time bucket).
 
 Control it with `--slider auto|on|off` — `auto` (the default) requires a strong signal (a date column and enough time buckets), `on` lowers the bar to as few as two buckets but still requires a genuinely drifting relationship, and `off` never animates. Axis ranges are pinned across frames so nothing jumps.
 
+<a name="photo-hovers"></a>
 ### Photo hovers on the map panel
 
 When a column holds **image URLs** (detected from the stats cache — an `http(s)` value ending in a common image extension), **`--photos`** turns the `smart` map panel into a visual browse of the underlying records: dwell on a point for 2 seconds and that row's photo opens in a small preview card beside the pointer. Arrow keys page through a row with several photos, Escape dismisses the card, and points that have photos say so in their hover label. Where the image host allows cross-origin reads, fetched images are cached in the browser's IndexedDB so re-dwelling or reloading serves them locally; otherwise the preview falls back to an ordinary image load.
@@ -110,6 +172,59 @@ When a column holds **image URLs** (detected from the stats cache — an `http(s
 > [!WARNING]
 > `--photos` is **off by default, deliberately.** Images load from whatever third-party host the *data* names, so enabling it makes everyone who opens the dashboard request those URLs directly — revealing their IP address to that host. Nothing is fetched until a viewer dwells on a point. Embedding every mapped point's URLs also grows the HTML. Applies to HTML output only (static exports are unaffected), and only on the tile-basemap map panel.
 
+<a name="distribution-panels"></a>
+### Distribution panels: how many points get drawn
+
+Two flags govern the distribution panels, and they interact. `--violin auto|on|off` picks the
+**panel shape**; `--box-points outliers|all|suspected|none` picks the **point overlay**.
+
+Reading the raw values is what lets Plotly draw true Tukey whiskers (1.5×IQR) with the
+out-of-fence points as outliers — so the overlay decision is also a *data-access* decision, and
+`viz smart` defaults to a size heuristic measured against each column's **non-null value count**
+(not the dataset row count):
+
+| Non-null values in the column | Default overlay | Data access |
+|---|---|---|
+| ≤ 1,000 | every point, jittered | one batched pass |
+| ≤ 10,000 | outliers only | one batched pass |
+| > 10,000, column **has** outliers | outliers on a precomputed quartile box | one pass collecting only out-of-fence values, capped |
+| > 10,000, column has **no** outliers | none — cache-only quartile summary | **no data re-scan** |
+
+Two modifiers to that table:
+
+- In a **dense grid** (more than 8 panels) an all-points overlay demotes to **outliers-only** — at that size an all-points cloud is noise.
+- A **smart violin panel skips the `all` upgrade entirely** and overlays only the outliers unless you ask otherwise: its KDE silhouette already shows what the cloud would.
+
+An explicit `--box-points` mode **overrides the heuristic** and is applied to every panel
+(one batched pass to read the values). The exception is `none`, which keeps the cache-only box
+for **box** panels.
+
+#### Violin sizing
+
+`--violin auto` (the default) draws a violin for every continuous column **except** two kinds
+that keep an honest box: those on a **logarithmic value axis** (Plotly estimates the KDE in
+linear space, which a log axis would geometrically distort) and those with **fewer than 20
+distinct values or fewer than 50 non-null observations** (too few for a meaningful KDE — the
+curve would be smoothing artifact). `on` violins those too; `off` never draws one. KDEs are
+clamped to each column's observed range (Plotly `spanmode: "hard"`), so a bounded or discrete
+measure can't show density past a natural limit.
+
+| Non-null values | Violin |
+|---|---|
+| ≤ 10,000 | exact violin, with the point overlay |
+| ≤ 30,000 | exact violin, **no** point overlay |
+| > 30,000 | silhouette + inner box from a deterministic evenly-strided sample of at most 30,000 values, no overlay, titled **"(sampled)"** |
+
+The 30,000 figure is one-fifth of the smart point budget, so it scales with
+[`QSV_VIZ_MAX_POINTS`](Environment-Variables). A strided sample misses the true extremes, which
+is why a sampled violin carries no point overlay and says so in its title.
+
+> [!TIP]
+> **`--box-points none` hides points, it does not cache-only the panel.** A violin still renders
+> under `none` — its KDE needs the raw values anyway. The genuine cache-only escape hatch is
+> **`--violin off --box-points none`**.
+
+<a name="downsampling"></a>
 ### Data size & downsampling
 
 To keep the self-contained HTML small and fast even on millions of rows, the point-heavy `viz smart` panels embed **at most 150,000 points** per series (tunable with [`QSV_VIZ_MAX_POINTS`](Environment-Variables)). Panels that summarize rather than plot raw points are unaffected: **box plots** read quartiles straight from the [stats cache](Stats-Cache-and-Caching) (the point overlay follows its own size heuristic — see above), **frequency bars** embed category counts, the **correlation heatmap** embeds a fixed coefficient matrix, and the **density contour** embeds a fixed bin grid. Two algorithms do the thinning, picked by panel:
@@ -138,29 +253,110 @@ qsv viz smart sales_sample.csv --max-charts 6 --grid-cols 3 --limit 5 -o dashboa
 
 The sample above uses [`sales_sample.csv`](https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/sales_sample.csv) (500 e-commerce orders, designed so the correlation heatmap spans the full red→blue scale).
 
-### moarstats-informed dashboards 🪄
+<a name="data-viewer"></a>
+### The data viewer drawer
 
-If you run [`moarstats`](Aggregation-and-Statistics#moarstats) before `viz smart`, the dashboard reads the **extended statistics** it adds to the stats cache and makes better chart choices. Without a moarstats run the behavior is unchanged — the extra stats are simply absent, so `smart` falls back to its defaults.
+**New in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1).** A Data Schematic is **explorable, not just viewable** — the data behind the charts ships *in the same file*.
 
-> [!TIP]
-> Pass **`--smarter`** to do this in one step — `viz smart` runs `moarstats --advanced` for you (one extra pass over the data, writing the `.stats.csv` sidecars + an `.idx` index) before building the dashboard.
+Next to the row count in the schematic's metadata header sits a link: **"(Explore)"** when every row is embedded, or **"(Preview)"** when only the first N are. Either opens the underlying table in a **bottom drawer**, mirroring the Data Dictionary drawer. It's built on **vendored [DataTables](https://datatables.net/)** running vanilla — no jQuery — with CSV export, correct date sorting, global search, and per-column search widgets via DataTables ColumnControl.
 
-- **Bimodal → histogram.** A continuous column flagged bimodal/multimodal (high *bimodality coefficient*) renders as a **histogram** instead of a box plot — a box plot summarizes by quartiles and would hide the separate peaks. Needs `moarstats --advanced` (the bimodality coefficient derives from kurtosis).
-- **Box shape hints.** Box panels are annotated with the column's skew direction and outlier share — e.g. `account_age_days (right-skewed, 4.7% outliers)` — from the Pearson skewness and outlier-percentage stats. These work from a plain `qsv moarstats` run.
-- **Concentrated categoricals.** A high-cardinality categorical that would normally be skipped as ID-like noise is kept as a top-N bar when its *normalized entropy* is low (a few dominant categories rather than near-uniform noise).
+`--preview-threshold <n>` decides which link you get (default **50,000**):
 
 ```bash
-# one step: --smarter runs moarstats --advanced for you first
-qsv viz smart customer_spend.csv --smarter -o spend_dashboard.html
+# default: ≤ 50,000 rows embeds every row → "(Explore)"
+qsv viz smart data.csv -o schematic.html
 
-# or do it manually — extend the stats cache, then let viz smart reuse it
-qsv moarstats --advanced customer_spend.csv
-qsv viz smart customer_spend.csv -o spend_dashboard.html
-# monthly_spend (bimodal) -> histogram; account_age_days (skewed) -> annotated box
+# embed at most 5,000 rows → "(Preview)" on anything larger
+qsv viz smart data.csv --preview-threshold 5000 -o schematic.html
+
+# disable the viewer entirely — no link, no embedded data
+qsv viz smart data.csv --preview-threshold 0 -o schematic.html
 ```
 
-The sample above uses [`customer_spend.csv`](https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/customer_spend.csv) (300 customers with a bimodal `monthly_spend` and a right-skewed `account_age_days`). Under the hood, `moarstats` regenerates the stats cache with the extra columns and `viz smart` reuses it — see [Stats Cache & Caching](Stats-Cache-and-Caching).
+> [!NOTE]
+> Embedded rows grow the HTML file (and browser memory) in proportion to **rows × columns**. `--preview-threshold` is the knob when a schematic gets too heavy to share. HTML output only — static image exports are unaffected.
 
+### Rows and map points are cross-linked
+
+Where the schematic has a map panel, the drawer and the map talk to each other **in both directions**: clicking a table row highlights its point on the map, and clicking a map point reveals its row — each scrolling the counterpart into view. Rows with no plottable coordinates are **pinned** rather than left silently unreachable. Clicking a region on a summary choropleth **filters the drawer** to just that region's rows.
+
+<a name="guided-tour"></a>
+### The guided Tour
+
+A Data Schematic is a storytelling dictionary, but a first-time reader used to land on a wall of panels with no narrator — nothing explained that the dictionary drawer exists, that the data viewer has three complementary search surfaces, or *why* each panel was chosen.
+
+Every `viz smart` HTML page now ships an **interactive guided tour**: auto-started the first time a reader opens the page, and relaunchable anytime from the **Tour** button. It walks the Data Dictionary drawer, the data viewer and the summary panels, explaining why each chart suits this data. Alongside it, the page's three pills — the **Data Schematic** dictionary drawer, the **Tour** relaunch pill, and the **Explore**/**Preview** data viewer in the metadata table's Rows row — **pulse once on a reader's first visit**.
+
+| Flag | Effect |
+|---|---|
+| `--tour-steps <n>` | How many chart panels the tour spotlights (**default 8**). Budgets the per-panel steps only — the introduction, dictionary chapter, data-viewer chapter and conclusion are always included. **`--tour-steps 0` suppresses the tour entirely**: no tour, no Tour button, no first-visit hint beacons |
+| `--tour-audience <text>` | Who the tour talks to |
+
+`--tour-audience` is forwarded to `describegpt` when `--dictionary infer` generates the dictionary, so the inferred dictionary carries an `x-qsv.tour` narration written for that audience. It defaults to **"Explain like I'm 10"**, but the same dataset will happily brief `"the mayor"`, `"the City Council"`, `"my 11th grade Civics class"`, `"my grandma"` or `"an urban planner"` — one flag, and the numbers stay identical while the story around them is re-pitched. Pair it with `--language` for a non-English narration.
+
+> [!IMPORTANT]
+> **The audience shapes the tour prose ONLY.** Field labels and descriptions keep their normal register, so re-pitching the narration never quietly rewrites the data dictionary.
+
+> [!WARNING]
+> **`--tour-audience` is ignored unless a FRESH `--dictionary infer` actually runs.** When an existing `<stem>.schema.json` sidecar is reused, the narration already baked into it is reused too. Delete the sidecar (or set `QSV_VIZ_DICT_FRESH=1`) to re-infer with a new audience. `smart` only.
+
+#### Refining the narration: `x-qsv.tour`
+
+A dictionary's **dataset-level** `x-qsv` object may carry a `tour` object that refines what the
+tour says, without touching what it draws:
+
+| Key | Effect |
+|---|---|
+| `overrides` | Replaces step prose **by step id** |
+| `panels` | Replaces per-panel explanations, keyed by **raw field name**, or by an **`@kind` token** (`@kpi`, `@correlation`, `@map`, …) for overview panels |
+| `panel_order` | Picks which panels the tour spotlights, in order |
+
+`panel_order` is still capped by `--tour-steps`, and is **never amended** by the
+frequency-distribution guarantee described above.
+
+```json
+"x-qsv": {
+  "tour": {
+    "overrides": { "intro": "This file tracks every building permit issued in 2024." },
+    "panels": {
+      "@kpi": "The headline totals — start here.",
+      "permit_type": "Most permits are alterations, not new construction."
+    },
+    "panel_order": ["@kpi", "permit_type", "@map"]
+  }
+}
+```
+
+<a name="localized-schematics"></a>
+### Localized schematics
+
+**New in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1).** A Data Schematic renders in **the dataset's own language** — not just the UI chrome, but the chart strings and coverage notes too.
+
+The language is resolved once, with **explicit intent winning over inference**:
+
+1. **`--language <lang>`** — a BCP-47/ISO 639-1 tag (`es`), an ISO 639-3 code (`spa`, which is what describegpt's detection pass emits), or an English language name (`Spanish`).
+2. **The dictionary's `x-qsv.detected_language_code`** — [`describegpt`](AI-and-Documentation#describegpt) detects the dataset's content language locally with [whatlang](https://github.com/greyblake/whatlang-rs), deterministically and at **zero token cost**.
+3. **English**, otherwise.
+
+```bash
+# force Spanish, regardless of what the data looks like
+qsv viz smart datos.csv --language es -o esquema.html
+
+# let the dictionary's detected language drive it
+qsv viz smart datos.csv --dictionary datos.schema.json -o esquema.html
+```
+
+Curated coverage is **eight languages**: `en`, `es`, `fr`, `de`, `it`, `pt-BR`, `ja`, `zh-CN`. `--language` is also **forwarded to describegpt** when inferring a dictionary, so a Spanish dataset gets a Spanish dictionary *and* a Spanish schematic without being asked twice.
+
+<a name="data-dictionary"></a>
+## The Data Dictionary
+
+`viz smart` works from statistics alone by default. A [`describegpt`](AI-and-Documentation#describegpt)
+**data dictionary** layers semantics on top — what each field *means* — and it is an ordinary
+**JSON Schema file you can edit by hand**. Everything in this section is hand-editable: edit,
+re-run, and the Data Schematic changes with no LLM and no code.
+
+<a name="dictionary-guided-panel-selection-experimental"></a>
 ### Dictionary-guided panel selection (EXPERIMENTAL)
 
 By default `viz smart` routes each column to a panel from its **statistics** alone. Passing **`--dictionary`** layers in a [`describegpt`](AI-and-Documentation#describegpt) **data dictionary** so panels are chosen from each field's *semantic role* instead of (just) its stats: dimensions and numeric codes (`ward`, `census_tract`, `zone`) become bars, measures get box / correlation / trend panels, date & datetime columns feed the time-series (not noisy frequency bars), identifiers / PII / free-text are skipped, and lat/lon feed the map. The dictionary's field **labels become panel titles**. Columns the dictionary can't classify still fall back to the statistical heuristic.
@@ -180,18 +376,7 @@ qsv viz smart customer_spend.csv --dictionary infer -o spend_dashboard.html
 qsv viz smart customer_spend.csv --dictionary customer_spend.schema.json -o spend_dashboard.html
 ```
 
-When a dictionary is in play, **`--dict-info`** surfaces it in the dashboard: it adds a **"Data Dictionary"** link beneath the title that opens a human-friendly rendering of the dictionary in its own tab (embedded in the HTML — no extra file), plus an **info icon** beside each panel title (hover shows that column's description, click jumps to its entry). Descriptions are rendered as **Markdown**. HTML output only; ignored with a note when no dictionary is available or when exporting an image.
-
-The dictionary page also carries a **download row** bundling *every sidecar the run consumed* — not just the dictionary. The JSON Schema data dictionary, the frequency table and the stats cache that drove panel selection all download straight from the page, so a dashboard you hand someone travels with the inputs it was built from and its choices stay auditable offline.
-
-**`--dataset-pid <value>`** records a persistent identifier for the dataset — typically a DOI (`https://doi.org/10.1234/abc`) or other citable URL. When set, a clickable **"PID"** row is added to the **dataset metadata table** at the top of the `viz smart` dashboard, using the value verbatim as the link target. HTML output only.
-
-```bash
-# semantics-guided dashboard with an embedded, browsable data dictionary + a citable PID
-qsv viz smart customer_spend.csv --dictionary infer --dict-info \
-  --dataset-pid https://doi.org/10.1234/customer-spend -o spend_dashboard.html
-```
-
+<a name="hand-tuning-the-data-dictionary"></a>
 ### Hand-tuning the Data Dictionary
 
 The dictionary `--dictionary` feeds `viz smart` is not a black box — it's an ordinary **JSON Schema file you can edit by hand**. Every column is a property carrying an **`x-qsv`** object, and a few of its keys decide *which chart* the column gets and *which measures headline the KPI row*. Edit them, re-run, and the dashboard changes — no LLM, no code.
@@ -270,6 +455,7 @@ The 49-token semantic label ([full list](AI-and-Documentation#content-types--sem
 > [!NOTE]
 > `unique_id`, `date`, and `datetime` are **reserved** — qsv stamps them from the data itself (cardinality and stats type), so setting them by hand has no effect; describegpt only adds the optional strftime suffix (e.g. `datetime:%m/%d/%Y`).
 
+<a name="kpi-row"></a>
 #### Tuning the KPI overview row
 
 The [KPI overview row](#viz-smart--the-auto-dashboard) is **derived from the panels**, so the three classifiers above steer it *indirectly*:
@@ -299,52 +485,168 @@ qsv viz smart customer_spend.csv --dictionary customer_spend.schema.json --dict-
 > [!NOTE]
 > Hand-edits are consumed **as-is and not re-validated** — a mistyped `concept`/`role` silently falls through to the next signal instead of erroring. Two guardrails still apply: a `measure` is downgraded to a **bar** when the column is a zero-padded code or a low-cardinality integer code, and both `--dict-info` and this tuning are **HTML-only** and **`smart`-only**.
 
-## The data viewer drawer
+<a name="units-and-money"></a>
+### Units and money
 
-**New in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1).** A Data Schematic is **explorable, not just viewable** — the data behind the charts ships *in the same file*.
+A Data Schematic now says **"18.4 °C"** and **"$192B"** rather than a bare float and an SI "G".
 
-Next to the row count in the schematic's metadata header sits a link: **"(Explore)"** when every row is embedded, or **"(Preview)"** when only the first N are. Either opens the underlying table in a **bottom drawer**, mirroring the Data Dictionary drawer. It's built on **vendored [DataTables](https://datatables.net/)** running vanilla — no jQuery — with CSV export, correct date sorting, global search, and per-column search widgets via DataTables ColumnControl.
+- **`x-qsv.unit`** — `describegpt` proposes a per-field [UCUM](https://ucum.org/) code, and `viz` resolves it to a display symbol at the consumption side. A non-monetary numeric measure headlines its KPI tile with the unit (`18.4 °C`, `1.2B kWh`), names the symbol once in the panel subtitle, and carries it into **hover text and axis titles**.
+- **`measure.money`** — money is now a first-class concept rather than the generic `measure.amount`, so a dollar column formats as currency instead of taking an SI magnitude suffix.
 
-`--preview-threshold <n>` decides which link you get (default **50,000**):
+Two consequences worth knowing:
 
-```bash
-# default: ≤ 50,000 rows embeds every row → "(Explore)"
-qsv viz smart data.csv -o schematic.html
-
-# embed at most 5,000 rows → "(Preview)" on anything larger
-qsv viz smart data.csv --preview-threshold 5000 -o schematic.html
-
-# disable the viewer entirely — no link, no embedded data
-qsv viz smart data.csv --preview-threshold 0 -o schematic.html
-```
+- **Per-unit money measures are averaged, not summed.** A "Total Unit Price" KPI tile is meaningless; `unit_price` and `shipping_cost` now headline a mean. `x-qsv.aggregation` overrides the choice.
+- **An off-table unit code simply vanishes** rather than rendering. An unknown ISO currency code still shows (`XOF 1.2B` — three letters are self-describing), but `qty (furlong)` would assert a unit qsv cannot vouch for, so it is dropped. The same guardrail clears both `x-qsv.currency` and `x-qsv.unit` when it rejects a column's measure reading.
 
 > [!NOTE]
-> Embedded rows grow the HTML file (and browser memory) in proportion to **rows × columns**. `--preview-threshold` is the knob when a schematic gets too heavy to share. HTML output only — static image exports are unaffected.
+> `viz smart`'s distribution panels deliberately carry **no axis titles** — column identity lives in the panel title and subtitle, to keep the cells compact. That is where currency and unit are rendered for those panels.
 
-### Rows and map points are cross-linked
+<a name="dictionary-denominator"></a>
+### Denominators declared in the dictionary
 
-Where the schematic has a map panel, the drawer and the map talk to each other **in both directions**: clicking a table row highlights its point on the map, and clicking a map point reveals its row — each scrolling the counterpart into view. Rows with no plottable coordinates are **pinned** rather than left silently unreachable. Clicking a region on a summary choropleth **filters the drawer** to just that region's rows.
+`--denominator` is a **`viz choropleth`-only** flag. In `viz smart` you declare the denominator
+in the dictionary instead, as an `x-qsv.denominator` object on a **region-code column** (a zip,
+county, state or fips column). `viz smart` then adds a **rate panel beside** the region map's
+raw-count panel.
 
-## Localized schematics
-
-**New in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1).** A Data Schematic renders in **the dataset's own language** — not just the UI chrome, but the chart strings and coverage notes too.
-
-The language is resolved once, with **explicit intent winning over inference**:
-
-1. **`--language <lang>`** — a BCP-47/ISO 639-1 tag (`es`), an ISO 639-3 code (`spa`, which is what describegpt's detection pass emits), or an English language name (`Spanish`).
-2. **The dictionary's `x-qsv.detected_language_code`** — [`describegpt`](AI-and-Documentation#describegpt) detects the dataset's content language locally with [whatlang](https://github.com/greyblake/whatlang-rs), deterministically and at **zero token cost**.
-3. **English**, otherwise.
-
-```bash
-# force Spanish, regardless of what the data looks like
-qsv viz smart datos.csv --language es -o esquema.html
-
-# let the dictionary's detected language drive it
-qsv viz smart datos.csv --dictionary datos.schema.json -o esquema.html
+```json
+"county_fips": {
+  "type": "string",
+  "x-qsv": {
+    "concept": "geo.county_fips",
+    "denominator": { "column": "county_pop", "unit": null, "level": "geo.county" }
+  }
+}
 ```
 
-Curated coverage is **eight languages**: `en`, `es`, `fr`, `de`, `it`, `pt-BR`, `ja`, `zh-CN`. `--language` is also **forwarded to describegpt** when inferring a dictionary, so a Spanish dataset gets a Spanish dictionary *and* a Spanish schematic without being asked twice.
+| Key | Meaning |
+|---|---|
+| `column` | The column holding each region's population — or households, area, fleet size |
+| `unit` | The unit those values are **in**, when they are an area: `m2` or `km2`. Without it, land area in square metres is divided raw and the map reads "per 100,000 AREALAND" at approximately zero everywhere |
+| `level` | The **areal unit** the values describe, as a `geo.` concept token (e.g. `geo.state`) |
 
+Three rules qsv enforces on read, so a hand-edit can correct the model but cannot smuggle in a
+claim the data does not support:
+
+- **The value must be constant within a region.** It describes the region, not the row. When it
+  isn't, qsv notes why and charts raw counts only.
+- **`level` is checked against the region column's own concept.** A denominator measured over a
+  **coarser** area than the map is keyed by — county counts over state populations — is constant
+  within each region and positive, so every data-derived check passes while the map is
+  confidently wrong. qsv refuses the rate panel on a mismatch. The two codings of one geography
+  compare equal, so a per-county denominator is fine against either a `geo.county` or a
+  `geo.county_fips` region. `describegpt` emits the level itself; a hint declaring none still
+  charts, and says so in the rate panel's subtitle.
+- **A constant denominator is suppressed** — see [when a denominator is refused](#when-a-denominator-is-refused).
+
+> [!TIP]
+> Prefer **`--denominator-key`** when the boundary file already carries the figure.
+
+<a name="pipelines"></a>
+### Declaring a pipeline — funnel or bridge
+
+Which columns are process stages, and in which direction, is **semantics, not a statistic**.
+No column-name vocabulary settles it and no statistic does either, so `viz smart` draws the
+pipeline panel **only from an explicit declaration** — a dataset-level `x-qsv.relationships`
+entry with `"kind": "pipeline"`. It is never guessed. (The standalone
+[`qsv viz funnel`](#chart-subcommands) chart type takes its stage order from the file and needs
+no dictionary.)
+
+Two hand-editable encodings:
+
+**Stages as COLUMNS.** `members` lists the stage columns in process order, **widest/upstream
+first** — note this is the *opposite* direction from a `"kind": "ordered"` group, which ascends.
+
+```json
+{ "kind": "pipeline",
+  "members": ["planned_amt", "committed_amt", "spent_amt"] }
+```
+
+**Stages as ROW VALUES.** `stage_column` names the category column, `stages` lists its values in
+process order, and an optional `value_column` names the measure to sum per stage (omit it to
+count rows).
+
+```json
+{ "kind": "pipeline",
+  "members": ["stage", "revenue"],
+  "stage_column": "stage",
+  "stages": ["Impression", "Click", "Lead", "Conversion"],
+  "value_column": "revenue" }
+```
+
+#### The declaration fixes the order; the numbers decide the form
+
+A funnel's band widths are a **containment claim**, so a funnel is drawn only while the stage
+totals never grow. If any stage outruns the one before it, the same declaration is drawn as a
+**BRIDGE** instead: the signed difference between consecutive totals, each step labelled as the
+arithmetic difference it is rather than as a flow. A funnel there would render a band wider than
+the one above it — asserting the opposite of the data. The subtitle says which form was used and
+why.
+
+**Stage order is the declared order and is never re-sorted by size**, so a stage that outruns its
+predecessor stays visible instead of being quietly reordered away.
+
+Two disclosures that are easy to conflate:
+
+- **Form** is decided by the stage **totals**.
+- **Row-wise containment** — does each stage nest inside the one before it? — is *measured* and
+  disclosed in the subtitle **separately**, because rows can overrun while the totals still
+  shrink, or nest while the totals grow. (Column encoding only.)
+
+Totals sum over the rows complete across **every** declared stage, so they do **not** match
+`stats.sum`; the subtitle always discloses that denominator.
+
+A declaration naming a missing column, or a stage that is an average/rate rather than a summable
+amount, is **skipped with a note** rather than erroring. Costs one extra data pass over the
+declared stages only.
+
+<a name="dict-info"></a>
+### The `--dict-info` drawer
+
+When a dictionary is in play, **`--dict-info`** surfaces it in the dashboard: it adds a **"Data Dictionary"** link beneath the title that opens a human-friendly rendering of the dictionary in its own tab (embedded in the HTML — no extra file), plus an **info icon** beside each panel title (hover shows that column's description, click jumps to its entry). Descriptions are rendered as **Markdown**. HTML output only; ignored with a note when no dictionary is available or when exporting an image.
+
+The dictionary page also carries a **download row** bundling *every sidecar the run consumed* — not just the dictionary. The JSON Schema data dictionary, the frequency table and the stats cache that drove panel selection all download straight from the page, so a dashboard you hand someone travels with the inputs it was built from and its choices stay auditable offline.
+
+**`--dataset-pid <value>`** records a persistent identifier for the dataset — typically a DOI (`https://doi.org/10.1234/abc`) or other citable URL. When set, a clickable **"PID"** row is added to the **dataset metadata table** at the top of the `viz smart` dashboard, using the value verbatim as the link target. HTML output only.
+
+```bash
+# semantics-guided dashboard with an embedded, browsable data dictionary + a citable PID
+qsv viz smart customer_spend.csv --dictionary infer --dict-info \
+  --dataset-pid https://doi.org/10.1234/customer-spend -o spend_dashboard.html
+```
+
+#### What the drawer bundles
+
+Every file is **bundled into the HTML**, so anyone you send the Data Schematic to can download
+them with no access to your machine. The download row carries the dictionary itself as JSON
+Schema, the **frequency counts the Data Schematic actually charted**, and every generated sidecar
+this run *read* — the stats cache and its metadata, the frequency cache when it was reused, and
+the bivariate stats CSV when freshly written.
+
+A sidecar qsv **wrote but `viz` never read** — the human-readable `<stem>.stats.csv` — is
+deliberately **not** offered: nothing can show it describes the same computation the Data
+Schematic used. Sidecars over **4 MB** are skipped with a note. Absolute local paths are stripped
+from the embedded metadata, so sharing a Data Schematic doesn't disclose your directory layout.
+
+#### What the drawer says was left out
+
+Omissions used to go to stderr only, so the artifact people keep and share carried no record of
+them. The drawer now travels with them:
+
+- A column `viz smart` did **not** chart carries a **"not charted"** note giving the reason it
+  reported — an identifier, all-empty, high-cardinality text, a duplicate of a sibling column
+  that *is* charted, or simply capped by `--max-charts` — and is dimmed in the table of contents.
+  A skipped column the dictionary never described still gets an entry, so nothing disappears
+  silently.
+- Panels qsv **declined to draw** — a hierarchy panel whose dimensions are statistically
+  independent, a refused funnel, an association panel — are listed together under
+  **"Panels not drawn"**.
+
+The drawer is **open by default** on load, dismissed with its close button or `Esc`, and its
+popout button opens the same document in its own browser tab (needs a browser that allows
+user-initiated pop-ups).
+
+<a name="chart-subcommands"></a>
 ## Chart subcommands
 
 Grab the sample datasets first:
@@ -449,6 +751,7 @@ qsv viz choropleth western_states.csv --locations state --value wind_capacity_gw
 > [!NOTE]
 > `--ohlc-open` is spelled out (not `--open`) because `--open` already means "open the result in a browser".
 
+<a name="animation"></a>
 ### Animation, range & annotation
 
 | Option | What it does |
@@ -475,6 +778,49 @@ qsv viz geo world_events_dated.csv --lat lat --lon lon --slider event_date \
 
 On `viz smart`, `--slider` instead means "should the dashboard get *one* animated panel?" — `auto` (the default) adds one only on a strong signal, `on` lowers the bar, `off` never does. See [animated panels](#judicious-animated-panels) below.
 
+#### Sankey node order — `--sankey-value-order`
+
+By default a sankey's nodes use plotly's crossing-minimizing **"snap"** order, which packs the
+diagram most compactly. **`--sankey-value-order`** opts into a **flow-ranked** initial ordering
+instead (largest total flow at the top of each column).
+
+Either way the rendered chart carries an on-screen **"node order"** button to flip between the
+two layouts, and link ribbons are always coloured by their source node.
+
+This flag applies to **both** the standalone `viz sankey` chart **and** the `viz smart` Data
+Schematic's flow panel.
+
+<a name="hierarchy-charts"></a>
+### Hierarchy charts in depth
+
+`viz treemap`, `viz sunburst`, and `viz icicle` all render a **part-to-whole hierarchy** from the `--cols` you list — each column is one nesting level, outermost first (e.g. `--cols region,product_category` nests categories inside regions). They differ only in shape, so pick by what you want to read:
+
+- **`viz treemap`** draws nested **rectangles** where **area encodes size** — best when you want to *compare magnitudes* across the hierarchy.
+- **`viz sunburst`** draws **concentric rings** that emphasize **parent-child structure** — best for *deeper* hierarchies (3+ levels) where ring lineage reads more clearly than nested boxes. In-sector labels orient **radially** (along each ring's spoke), so even a crowded deep-path ring stays legible rather than clipping tangential text.
+- **`viz icicle`** draws **stacked bars per level**, all levels **aligned** on a common axis — best for **deep, wide** hierarchies where treemap tiles get too small and sunburst rings get too thin; the level alignment makes it easy to compare siblings across branches.
+
+Sizing:
+
+- By default each leaf is sized by its **row count** (how many rows fall under that path).
+- Add **`--value <numeric>`** to size by a measure instead, and **`--agg sum|count`** to choose how repeated paths roll up (`sum` is the default when `--value` is given). Unlike `viz bar`, these charts accept **only the additive aggregations** `sum` and `count` — `mean`/`min`/`max` would break the part-to-whole invariant (a parent must equal the sum of its children) and are rejected.
+
+In `viz smart`, the same hierarchy appears as an auto-built panel governed by the association screen described above; the standalone subcommands have no such screen — they always build the chart you ask for.
+
+```bash
+# treemap — revenue by region then product category, summed
+qsv viz treemap sales_sample.csv --cols region,product_category --value revenue --agg sum -o treemap.html
+
+# sunburst — a deeper 3-level hierarchy, sized by row count (no --value)
+qsv viz sunburst sales_sample.csv --cols region,product_category,payment_method -o sunburst.html
+
+# icicle — level-aligned stacked bars for the same hierarchy
+qsv viz icicle sales_sample.csv --cols region,product_category,payment_method -o icicle.html
+```
+
+<a name="maps"></a>
+## Maps & geography
+
+<a name="maps-in-depth"></a>
 ### Maps in depth
 
 `viz map` plots `--lat`/`--lon` coordinates on a tile basemap and **auto-centers/zooms** to the data's bounding box (with antimeridian wrap, so clusters straddling the 180° line frame correctly).
@@ -488,6 +834,7 @@ On `viz smart`, `--slider` instead means "should the dashboard get *one* animate
 > [!TIP]
 > Pair these with [`geocode`](Geospatial) — turn city names or addresses into the `lat`/`lon` columns `viz map` and `viz geo` plot.
 
+<a name="choropleths"></a>
 ### Choropleths in depth
 
 Where `viz map`/`viz geo` plot **points**, `viz choropleth` **fills whole regions** — countries, US states, or your own polygons — coloring each by a value (`--value`/`--agg`, or row counts when omitted). How a row finds its region is set by `--location-mode`:
@@ -502,7 +849,7 @@ By default the fill is drawn on a **token-free projection basemap** (no tiles, n
 Two ways to get region codes without a code column of your own:
 
 - **`--geocode`** (needs the [`geocode`](Geospatial) feature) — reverse-geocode the `--lat`/`--lon` points into ISO-3 or US-state codes, or forward-geocode a place-name column, then count/aggregate per region.
-- **Point-in-polygon binning** — give a custom `--geojson` (with `--feature-id-key`) **and** `--lat`/`--lon` but *no* `--geocode`: each point is binned into the polygon that contains it (exact, no geocoding). Points landing outside every region snap to the nearest within **`--snap-max-dist`** (10 km default) or are dropped with **`--no-snap`**; a stderr note and the map's caption report coverage either way.
+- **Point-in-polygon binning** — give a custom `--geojson` (with `--feature-id-key`) **and** `--lat`/`--lon` but *no* `--geocode`: each point is binned into the polygon that contains it (exact, no geocoding). Points landing outside every region snap to the nearest within **`--snap-max-dist`** or are dropped with **`--no-snap`**; a stderr note and the map's caption report coverage either way. The snap cap is **auto-derived**, not a fixed 10 km — see [point-in-polygon binning](#point-in-polygon).
 
 ```bash
 # fill countries by GDP, matched by ISO-3 code
@@ -524,7 +871,7 @@ qsv viz choropleth quakes.csv --lat lat --lon lon \
 The same choropleth shows up automatically in `viz smart` whenever lat/lon columns are present — see [the smart auto-dashboard](#viz-smart--the-auto-dashboard) above.
 
 <a name="census-boundaries"></a>
-### US boundaries with no GeoJSON: `--geojson auto` (new in 23.0.0)
+### US boundaries with no GeoJSON: `--geojson auto`
 
 `viz choropleth --geojson auto` (or `census`) resolves US boundaries from the **Census TIGERweb** REST service, scoped to the states your data names, and sets `--feature-id-key` to `properties.GEOID` for you. **You supply nothing but the CSV.**
 
@@ -554,7 +901,8 @@ A `--locations` column of county **names** ("Allegheny County") drives `--geojso
 > [!IMPORTANT]
 > **Do not reach for `--geocode` on a column of COUNTY names.** It searches *city* names, so it returns silent wrong answers that all look valid — `Litchfield County` resolves to Maricopa County AZ, `Nome Census Area` to Niksar, Turkey. Every result is a real county, so a coverage check reads 100%. qsv now pre-empts this before any lookup, but the distinction is worth knowing: **county names → the Census name table (no `--geocode`); city names → `--geocode`.**
 
-#### `--check-geojson-key` — find the key that actually binds
+<a name="check-geojson-key"></a>
+### `--check-geojson-key` — find the key that actually binds
 
 `--feature-id-key` defaults to `id`, which is usually wrong for a real boundary file — and picking the wrong one renders a choropleth that **shades nothing while exiting 0**.
 
@@ -566,8 +914,40 @@ Instead of rendering, this scores **every** candidate path — the feature `id`,
 
 Requires `--geojson` and `--locations`, with a concrete source for the former (path, URL or shortcut). Every automatic Census spec (`auto`, `census`, `census:<layer>`, and their `@<year>` forms) is **refused** — automatic resolution picks the key itself, so there is nothing to diagnose.
 
+<a name="point-in-polygon"></a>
+### Point-in-polygon binning: snapping and coverage
+
+Give a custom `--geojson` (with `--feature-id-key`) **and** `--lat`/`--lon` but *no* `--geocode`,
+and each row's point is binned into the polygon that contains it — **exact, no geocoding** —
+coloured by `--value`/`--agg` or by row count. This works in both the `viz choropleth` command
+and the `viz smart` GeoJSON choropleth panel.
+
+Points that fall outside every region are the interesting case:
+
+- **By default they snap** to the nearest region, if one is within the snap-distance cap.
+- **`--no-snap`** disables snapping entirely — every outside point is dropped.
+- **`--snap-max-dist <km>`** sets the cap explicitly. It cannot be combined with `--no-snap`.
+  Pass a large value for effectively unbounded snapping.
+
+> [!IMPORTANT]
+> **The default cap is auto-derived, not a fixed 10 km.** When `--snap-max-dist` is omitted, the
+> cap comes from the GeoJSON's **median region size** (10% of the median bbox diagonal) and the
+> **lat/lon coordinate precision** — coarse, few-decimal coordinates raise the cap to cover their
+> quantization error — then clamped to **0.1–100 km**. A fixed 10 km is used *only* when neither
+> signal is available. Distance is an equirectangular km approximation.
+
+Coverage is reported either way: a note on stderr, a note beneath the map (or in the smart
+panel's title) counting snapped and dropped points, and a per-region hover tally of the points
+each snapping region absorbed from outside. The notes also state **which cap was applied and how
+it was derived**.
+
+In `viz smart`, a `--geojson` also overlays the region boundaries on the map panel, labelling
+each with its `--feature-name-key` value (falling back to its id) — as on-map text on the
+projection/static map, or as a centroid hover marker on the interactive tile map, which culls
+on-map text. Labels are omitted above **60 regions**.
+
 <a name="rate-maps"></a>
-### Rate maps: dividing by a denominator (new in 23.0.0)
+### Rate maps: dividing by a denominator
 
 A choropleth colored by **row counts is largely a population map** — the region with the most people tallies the most rows, so the map ranks regions by size rather than by intensity. Boston 311 picks out Dorchester; Allegheny dog licenses pick out ZIP 15237. A choropleth colored by a **rate** is a finding.
 
@@ -614,78 +994,6 @@ qsv would rather draw no rate panel than a misleading one. Two refusals worth kn
 
 In both cases, on a genuine conflict the KPI tile is **omitted** — it does not silently fall back to the raw total.
 
-<a name="guided-tour"></a>
-### The guided Tour (new in 23.0.0)
-
-A Data Schematic is a storytelling dictionary, but a first-time reader used to land on a wall of panels with no narrator — nothing explained that the dictionary drawer exists, that the data viewer has three complementary search surfaces, or *why* each panel was chosen.
-
-Every `viz smart` HTML page now ships an **interactive guided tour**: auto-started the first time a reader opens the page, and relaunchable anytime from the **Tour** button. It walks the Data Dictionary drawer, the data viewer and the summary panels, explaining why each chart suits this data. Alongside it, the page's three pills — the **Data Schematic** dictionary drawer, the **Tour** relaunch pill, and the **Explore**/**Preview** data viewer in the metadata table's Rows row — **pulse once on a reader's first visit**.
-
-| Flag | Effect |
-|---|---|
-| `--tour-steps <n>` | How many chart panels the tour spotlights (**default 8**). Budgets the per-panel steps only — the introduction, dictionary chapter, data-viewer chapter and conclusion are always included. **`--tour-steps 0` suppresses the tour entirely**: no tour, no Tour button, no first-visit hint beacons |
-| `--tour-audience <text>` | Who the tour talks to |
-
-`--tour-audience` is forwarded to `describegpt` when `--dictionary infer` generates the dictionary, so the inferred dictionary carries an `x-qsv.tour` narration written for that audience. It defaults to **"Explain like I'm 10"**, but the same dataset will happily brief `"the mayor"`, `"the City Council"`, `"my 11th grade Civics class"`, `"my grandma"` or `"an urban planner"` — one flag, and the numbers stay identical while the story around them is re-pitched. Pair it with `--language` for a non-English narration.
-
-> [!IMPORTANT]
-> **The audience shapes the tour prose ONLY.** Field labels and descriptions keep their normal register, so re-pitching the narration never quietly rewrites the data dictionary.
-
-> [!WARNING]
-> **`--tour-audience` is ignored unless a FRESH `--dictionary infer` actually runs.** When an existing `<stem>.schema.json` sidecar is reused, the narration already baked into it is reused too. Delete the sidecar (or set `QSV_VIZ_DICT_FRESH=1`) to re-infer with a new audience. `smart` only.
-
-<a name="units-and-money"></a>
-### Units and money (new in 23.0.0)
-
-A Data Schematic now says **"18.4 °C"** and **"$192B"** rather than a bare float and an SI "G".
-
-- **`x-qsv.unit`** — `describegpt` proposes a per-field [UCUM](https://ucum.org/) code, and `viz` resolves it to a display symbol at the consumption side. A non-monetary numeric measure headlines its KPI tile with the unit (`18.4 °C`, `1.2B kWh`), names the symbol once in the panel subtitle, and carries it into **hover text and axis titles**.
-- **`measure.money`** — money is now a first-class concept rather than the generic `measure.amount`, so a dollar column formats as currency instead of taking an SI magnitude suffix.
-
-Two consequences worth knowing:
-
-- **Per-unit money measures are averaged, not summed.** A "Total Unit Price" KPI tile is meaningless; `unit_price` and `shipping_cost` now headline a mean. `x-qsv.aggregation` overrides the choice.
-- **An off-table unit code simply vanishes** rather than rendering. An unknown ISO currency code still shows (`XOF 1.2B` — three letters are self-describing), but `qty (furlong)` would assert a unit qsv cannot vouch for, so it is dropped. The same guardrail clears both `x-qsv.currency` and `x-qsv.unit` when it rejects a column's measure reading.
-
-> [!NOTE]
-> `viz smart`'s distribution panels deliberately carry **no axis titles** — column identity lives in the panel title and subtitle, to keep the cells compact. That is where currency and unit are rendered for those panels.
-
-### Other 23.0.0 `viz` changes
-
-- **The dashboard explains what it left out.** Omissions used to go to stderr only, so the artifact people keep and share carried no record of them — a recipient saw five of twelve columns charted with no way to learn about the other seven. The `--dict-info` drawer now carries a per-column "not charted" note and a dataset-level panel-budget note.
-- **The extensive-vs-intensive guess reads the data's own language.** Deciding whether a measure headlines a Total or a Mean is done by reading the column *name* (`unit_price`, `failure_rate`, `avg_temp` are intensive; `revenue` is not) — and that vocabulary was English-only, so a Spanish dataset headlined "Total de Precio Unitario". Also fixed: `per capita` is now recognized in camelCase, and no longer fires inside `upper_capital_limit`.
-- **`--geocode` no longer searches every populated place on Earth**, so a US dataset stops resolving abroad.
-- **Region-constant columns** — a population, an area, a fleet size that repeats identically on every row of a region — are no longer summed across rows; the KPI tile headlines the region-deduped total.
-- **Hover fixes:** a `%` in a hover no longer prints as `%%`, and a `%{...}`-shaped column header is no longer eaten. Map-hover gap-filling suppression is resolved per row rather than per column.
-- **The tour no longer describes a logarithmic bar panel as linear**, and always spotlights a frequency distribution (panel selection used to push one panel per distinct overview kind first, so per-column picks were truncated away entirely on a rich dashboard).
-- **Vendored DataTables bundle** bumped to `dt-3.0.3/b-4.0.2/cc-2.0.1/date-2.0.0/sb-2.0.0` — upstream patch releases only, notably an empty-string `^$` search-regex fix.
-
-### Hierarchy charts in depth
-
-`viz treemap`, `viz sunburst`, and `viz icicle` all render a **part-to-whole hierarchy** from the `--cols` you list — each column is one nesting level, outermost first (e.g. `--cols region,product_category` nests categories inside regions). They differ only in shape, so pick by what you want to read:
-
-- **`viz treemap`** draws nested **rectangles** where **area encodes size** — best when you want to *compare magnitudes* across the hierarchy.
-- **`viz sunburst`** draws **concentric rings** that emphasize **parent-child structure** — best for *deeper* hierarchies (3+ levels) where ring lineage reads more clearly than nested boxes. In-sector labels orient **radially** (along each ring's spoke), so even a crowded deep-path ring stays legible rather than clipping tangential text.
-- **`viz icicle`** draws **stacked bars per level**, all levels **aligned** on a common axis — best for **deep, wide** hierarchies where treemap tiles get too small and sunburst rings get too thin; the level alignment makes it easy to compare siblings across branches.
-
-Sizing:
-
-- By default each leaf is sized by its **row count** (how many rows fall under that path).
-- Add **`--value <numeric>`** to size by a measure instead, and **`--agg sum|count`** to choose how repeated paths roll up (`sum` is the default when `--value` is given). Unlike `viz bar`, these charts accept **only the additive aggregations** `sum` and `count` — `mean`/`min`/`max` would break the part-to-whole invariant (a parent must equal the sum of its children) and are rejected.
-
-In `viz smart`, the same hierarchy appears as an auto-built panel governed by the association screen described above; the standalone subcommands have no such screen — they always build the chart you ask for.
-
-```bash
-# treemap — revenue by region then product category, summed
-qsv viz treemap sales_sample.csv --cols region,product_category --value revenue --agg sum -o treemap.html
-
-# sunburst — a deeper 3-level hierarchy, sized by row count (no --value)
-qsv viz sunburst sales_sample.csv --cols region,product_category,payment_method -o sunburst.html
-
-# icicle — level-aligned stacked bars for the same hierarchy
-qsv viz icicle sales_sample.csv --cols region,product_category,payment_method -o icicle.html
-```
-
 ## Theming
 
 `--theme` applies a built-in [Plotly theme](https://plotly.com/python/templates/) — background, fonts, and axis styling — to **any** chart type, including `viz smart`. Choose from `default`, `plotly_white`, `plotly_dark`, `seaborn`, `seaborn_whitegrid`, `seaborn_dark`, `matplotlib`, and `plotnine` (case-insensitive; hyphens accepted). When omitted, qsv's built-in look is used.
@@ -707,6 +1015,48 @@ Any chart can be written as a static image instead of HTML — just change the e
 qsv viz scatter sales_sample.csv --x units_sold --y revenue -o scatter.png
 qsv viz smart   sales_sample.csv -o overview.svg --width 1400 --height 900
 ```
+
+<a name="output-and-file-size"></a>
+## Output, offline use & file size
+
+A `viz` chart is a **self-contained HTML file**: the plotly.js runtime is embedded, so the chart
+works with no network. Two caveats and two escape hatches:
+
+- **Map basemaps still fetch tiles at view time.** `viz map` and `viz choropleth --map` render
+  MapLibre tile basemaps, which need the network *when the page is opened* (the `white-bg` style
+  is the exception). The projection basemaps — `viz geo` and the default `viz choropleth` — are
+  drawn locally and are genuinely offline.
+- **Titles and labels are plain text.** LaTeX (e.g. `$\alpha$`) is not typeset.
+
+| Want | Set | Effect |
+|---|---|---|
+| A smaller file for the web | [`QSV_VIZ_CDN`](Environment-Variables) | Loads plotly.js from its CDN (pinned to the embedded version) instead of inlining it — about **1.9 MB** smaller, but the page needs network access **to be viewed** |
+| An older browser, a strict-CSP embed, or greppable HTML | [`QSV_VIZ_NO_COMPRESS`](Environment-Variables) | Emits plain-text HTML instead of the default gzip+base64 payloads. Larger, but universally readable |
+
+By default the embedded plotly.js is **gzip-compressed** (~1.9 MB vs ~4.8 MB) and inflated in the
+browser. That needs `DecompressionStream` support — **Chrome/Edge 80+, Firefox 113+, Safari
+16.4+**. `QSV_VIZ_NO_COMPRESS` is the fallback for anything older.
+
+The other lever on file size is how much *data* is embedded: see
+[Data size & downsampling](#downsampling) and
+[`--preview-threshold`](#data-viewer) for the data-viewer drawer.
+
+### Progress reporting
+
+`viz` shows a spinner with per-phase status on **stderr** (loading statistics, inferring the data
+dictionary, computing correlations, rendering, …). It auto-hides when stderr is not a terminal —
+piped or redirected — and can be turned off by setting
+[`QSV_PROGRESSBAR`](Environment-Variables) to a falsy value (`0`/`false`/`off`).
+
+## Recent `viz` changes (23.0.0)
+
+- **The dashboard explains what it left out.** Omissions used to go to stderr only, so the artifact people keep and share carried no record of them — a recipient saw five of twelve columns charted with no way to learn about the other seven. The `--dict-info` drawer now carries a per-column "not charted" note and a dataset-level panel-budget note.
+- **The extensive-vs-intensive guess reads the data's own language.** Deciding whether a measure headlines a Total or a Mean is done by reading the column *name* (`unit_price`, `failure_rate`, `avg_temp` are intensive; `revenue` is not) — and that vocabulary was English-only, so a Spanish dataset headlined "Total de Precio Unitario". Also fixed: `per capita` is now recognized in camelCase, and no longer fires inside `upper_capital_limit`.
+- **`--geocode` no longer searches every populated place on Earth**, so a US dataset stops resolving abroad.
+- **Region-constant columns** — a population, an area, a fleet size that repeats identically on every row of a region — are no longer summed across rows; the KPI tile headlines the region-deduped total.
+- **Hover fixes:** a `%` in a hover no longer prints as `%%`, and a `%{...}`-shaped column header is no longer eaten. Map-hover gap-filling suppression is resolved per row rather than per column.
+- **The tour no longer describes a logarithmic bar panel as linear**, and always spotlights a frequency distribution (panel selection used to push one panel per distinct overview kind first, so per-column picks were truncated away entirely on a rich dashboard).
+- **Vendored DataTables bundle** bumped to `dt-3.0.3/b-4.0.2/cc-2.0.1/date-2.0.0/sb-2.0.0` — upstream patch releases only, notably an empty-string `^$` search-regex fix.
 
 ## See also
 
