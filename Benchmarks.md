@@ -7,7 +7,8 @@ sample of NYC's 311 data, timed with [hyperfine](https://github.com/sharkdp/hype
 for the methodology and the raw CSVs.
 
 > [!NOTE]
-> **These figures are from the 22.0.1 benchmark run.** They have not been regenerated for 23.0.0 — doing so means actually re-running the suite, not editing the published numbers. Treat them as indicative for 23.0.0; `stats` in particular got [faster on unindexed files](Aggregation-and-Statistics) this cycle, and the `approx` quantile/cardinality numbers changed.
+> **23.0.1: un-indexed `count` is ~8.6x slower than 22.0.1 — by design.** See [#4472](https://github.com/dathere/qsv/pull/4472). Several other un-indexed benchmarks also fell this release while their
+> indexed counterparts improved — those movements are not yet traced to a specific change.
 
 > Looking for the **full per-command timing tables**? See the classic
 > [tabular benchmarks at qsv.dathere.com](https://qsv.dathere.com/benchmarks). This page is the
@@ -28,6 +29,6 @@ without losing speed, and this release's biggest speedups.
 > **Note:** cross-version numbers are not strictly apples-to-apples — commands gain features
 > over time. Treat the historical trend as a broad trajectory, not an exact speedup.
 
-_Last generated for qsv 22.0.1 (aarch64-apple-darwin). Regenerate with
+_Last generated for qsv 23.0.1 (aarch64-apple-darwin). Regenerate with
 `python3 scripts/gen_benchmark_viz.py` and copy this page's link — the Data Schematic itself
 redeploys to GitHub Pages automatically on push to `master`._
