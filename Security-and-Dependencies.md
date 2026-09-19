@@ -42,7 +42,7 @@ Forks qsv currently patches in:
 | `csvlens` | [`YS-L/csvlens`](https://github.com/YS-L/csvlens) (pinned rev `6acf060`) | Track upstream rev ahead of a crates.io release |
 | `csvs_convert` | [`jqnatividad/csvs_convert`](https://github.com/jqnatividad/csvs_convert) (`replace-streaming-stats-redux`) | Bump dependencies until upstream PR merges |
 | `whatlang` | [`jqnatividad/whatlang-rs`](https://github.com/jqnatividad/whatlang-rs) (`bump-hashbrown-to-16`) | Bump `hashbrown` until upstream PR merges |
-| `plotly` | [`dathere/plotly`](https://github.com/dathere/plotly) (`deps/webdriver-downloader-0.17`) | `viz` charting fixes plus `webdriver-downloader` 0.17 for `viz_static`, ahead of an upstream release |
+| `plotly` | [`plotly/plotly.rs`](https://github.com/plotly/plotly.rs) (pinned rev `00fe0512`) | Our `viz` charting fixes were merged upstream; tracks them ahead of a crates.io release (previously the `dathere/plotly` fork) |
 | `self_update` | [`jaemk/self_update`](https://github.com/jaemk/self_update) (pinned rev `91b0531a`) | Fixes ahead of a crates.io release |
 | `spreadsheet-ods` | [`jqnatividad/spreadsheet-ods`](https://github.com/jqnatividad/spreadsheet-ods) (`deps-bump-202607`) | Bump dependencies until upstream PR merges |
 | `polars` | [`pola-rs/polars`](https://github.com/pola-rs/polars) (pinned tag/rev) | Track latest upstream fixes ahead of crates.io releases |

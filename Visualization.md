@@ -6,7 +6,7 @@
 > [!NOTE]
 > Per-command flag reference lives in [`/docs/help/viz.md`](https://github.com/dathere/qsv/blob/master/docs/help/viz.md) — the same text `qsv viz --help` prints in your terminal. This page is the *workflow* layer: when to reach for each chart, how `viz smart` builds a dashboard for you, and the reasoning behind the defaults.
 
-`viz` turns a CSV/TSV straight into interactive [Plotly](https://plotly.com/javascript/) charts — no notebook, no spreadsheet round-trip. Output is a **self-contained HTML file** (the Plotly runtime is embedded, so it works offline) written to `--output` or stdout. With a `viz_static` build you can export **PNG / SVG / PDF / JPEG / WebP** instead (needs a local Chrome/Firefox for Plotly's renderer). Pass `--open` to pop the result straight into your browser. Interactive HTML charts carry two custom Plotly-modebar buttons: a **⛶ fullscreen** toggle and a **legend** toggle that shows/hides the legend (handy when it crowds a dense plot). Both appear on every chart in both the single-chart HTML and the `viz smart` dashboard.
+`viz` turns a CSV/TSV straight into interactive [Plotly](https://plotly.com/javascript/) charts — no notebook, no spreadsheet round-trip. Output is a **self-contained HTML file** (the Plotly runtime is embedded, so it works offline) written to `--output` or stdout. With a `viz_static` build you can export **PNG / SVG / PDF / JPEG / WebP** instead (needs a local Chrome/Chromium plus a matching `chromedriver` — see [Static image export](#static-image-export)). Pass `--open` to pop the result straight into your browser. Interactive HTML charts carry two custom Plotly-modebar buttons: a **⛶ fullscreen** toggle and a **legend** toggle that shows/hides the legend (handy when it crowds a dense plot). Both appear on every chart in both the single-chart HTML and the `viz smart` dashboard.
 
 `viz` is behind the `viz` feature flag (✨) — it ships in the prebuilt `qsv` binaries but **not** in `qsvlite` or `qsvdp`. See [Binary Variants](Binary-Variants).
 
@@ -1007,7 +1007,7 @@ qsv viz bar sales_sample.csv --x region --y revenue --agg sum --theme seaborn -o
 
 ## Static image export
 
-Any chart can be written as a static image instead of HTML — just change the extension. This needs a `viz_static` build (the prebuilt full binaries qualify) and a local Chrome/Firefox for Plotly's image renderer. The only tile-based renders can't be exported (they need live network tiles): the `viz map` tile basemap and a `viz choropleth --map` MapLibre choropleth — the projection-basemap `viz geo` and default `viz choropleth` export fine.
+Any chart can be written as a static image instead of HTML — just change the extension. This needs a `viz_static` build (the prebuilt full binaries qualify) plus a local Chrome/Chromium and a matching `chromedriver` — see [Driver setup](#driver-setup) below. The only tile-based renders can't be exported (they need live network tiles): the `viz map` tile basemap and a `viz choropleth --map` MapLibre choropleth — the projection-basemap `viz geo` and default `viz choropleth` export fine.
 
 `viz smart` dashboards export in full — **all eligible panels** (beyond 8, laid out with domain-positioned axes), including the offline `ScatterGeo` map fit to the data extent. Only the **MapLibre tile map** (it needs network tiles) and **3D scatter** panels stay HTML-only.
 
@@ -1015,6 +1015,42 @@ Any chart can be written as a static image instead of HTML — just change the e
 qsv viz scatter sales_sample.csv --x units_sold --y revenue -o scatter.png
 qsv viz smart   sales_sample.csv -o overview.svg --width 1400 --height 900
 ```
+
+<a name="driver-setup"></a>
+### Driver setup
+
+Static export renders in a **headless Chrome/Chromium** that Plotly drives through
+**`chromedriver`**. **Firefox is not supported** — `viz_static` compiles against
+`plotly_static/chromedriver`, and the chromedriver/geckodriver features are mutually exclusive
+upstream, so pointing at a `geckodriver` cannot work no matter how it is configured.
+
+**From the release after 23.0.1**, qsv finds the driver for you, in this order (on 23.0.1 and
+earlier you must set `WEBDRIVER_PATH` yourself — see the note at the end of this section):
+
+1. `WEBDRIVER_PATH`, if set **and** the file exists
+2. `$WEBDRIVER_INSTALL_PATH/chromedriver`
+3. `~/.local/bin/chromedriver` (where a source build's auto-download lands)
+4. anything named `chromedriver` on your `PATH`
+5. `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`
+
+Two environment variables override that, and are read by `plotly_static` directly rather than by
+qsv (so they are **not** `QSV_*` and will not show up in `qsv --envlist`):
+
+| Variable | Description |
+| --- | --- |
+| `WEBDRIVER_PATH` | full path to the `chromedriver` executable to use |
+| `BROWSER_PATH` | full path to a Chrome/Chromium binary, when it isn't the system default |
+
+> ⚠️ **The chromedriver MAJOR version must match your installed Chrome.** A mismatch fails late
+> and opaquely, with `Failed to extract static image from browser session`. Get a matched pair
+> from [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/). On macOS,
+> `brew install --cask chromedriver` is **disabled** (it does not pass the Gatekeeper check), so
+> download it from Chrome for Testing instead.
+
+> 💡 In qsv 23.0.1 and earlier, **prebuilt** binaries carried an absolute `chromedriver` path baked in at
+> build time, pointing into the *build machine's* home directory — so static export failed out of
+> the box and `WEBDRIVER_PATH` had to be set by hand. The probe order above replaces that
+> ([#4620](https://github.com/dathere/qsv/issues/4620)).
 
 <a name="output-and-file-size"></a>
 ## Output, offline use & file size

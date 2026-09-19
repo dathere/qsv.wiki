@@ -13,7 +13,7 @@ qsv ships five binary variants. They share most code but differ in feature set, 
 |---|---|---|---|---|
 | **`qsv`** | **79** | full | All feature flags applicable to prebuilt builds (except Python) | Day-to-day workstation use; the default |
 | **`qsvpy311/312/313`** | **80** | full + Python | Same as `qsv` plus the Python feature (dynamically linked) — adds `py` | When you need `qsv py` or Python expressions for transformations |
-| **`qsvmcp`** | **69** | smaller | `feature_capable`, `geocode`, `mcp`, `polars`, `profile`, `readstat`, `self_update`, `synthesize`, `to`, `viz_static` | Running qsv as a Model Context Protocol server for Claude / other MCP clients |
+| **`qsvmcp`** | **69** | smaller | `feature_capable`, `geocode`, `mcp`, `polars`, `profile`, `readstat`, `self_update`, `synthesize`, `to`, `viz` | Running qsv as a Model Context Protocol server for Claude / other MCP clients |
 | **`qsvlite`** | **51** | ~16 % of `qsv` | None of the optional features | xsv migrants; minimal CI installs; low-memory environments |
 | **`qsvdp`** | **43** | ~16 % of `qsv` | DataPusher+ optimized: embedded `luau`, slim `applydp`, no progress bar, `--update`-gated self-update | [DataPusher+](https://github.com/dathere/datapusher-plus) CKAN pipelines |
 
@@ -25,7 +25,7 @@ The `feature_capable`, `qsvmcp`, `lite`, and `datapusher_plus` features are **mu
 > As of **21.1.0**, `qsvlite` no longer bundles the `describegpt` command — removing it trims the binary by ~4 MB. Use the full `qsv` variant if you need `describegpt`.
 
 > [!NOTE]
-> **`viz` first ships in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1)** — it's in `qsv`, `qsvpy*` and `qsvmcp` (as `viz_static`, which adds PNG/SVG/PDF/JPEG/WebP export), but **not** in `qsvlite` or `qsvdp`. It is enabled across the **little-endian** publish targets only: `viz` is unsupported on **big-endian** (s390x, ppc64 BE) and is a hard `compile_error!` there rather than a silently broken binary. See [Visualization](Visualization).
+> **`viz` first ships in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1)** — it's in `qsv`, `qsvpy*` (both as `viz_static`, which adds PNG/SVG/PDF/JPEG/WebP export) and `qsvmcp` (as plain `viz` — viz over MCP is HTML-only by design, so the browser-backed static-export path was never reachable there), but **not** in `qsvlite` or `qsvdp`. It is enabled across the **little-endian** publish targets only: `viz` is unsupported on **big-endian** (s390x, ppc64 BE) and is a hard `compile_error!` there rather than a silently broken binary. See [Visualization](Visualization).
 
 > [!NOTE]
 > **`readstat` first ships in 23.0.0** — it's in `qsv`, `qsvpy*` and `qsvmcp`, but **not** in `qsvlite` or `qsvdp`. It rides on `polars`, so like `viz` it is absent from the big-endian targets (s390x, ppc64 BE). See [Conversion & I/O](Conversion-and-IO#readstat).

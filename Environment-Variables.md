@@ -104,6 +104,15 @@ All require the `viz` feature (bundled in the prebuilt `qsv`/`qsvpy` binaries an
 - **`QSV_VIZ_DENOMINATOR_CACHE_TTL_DAYS`** — days a population denominator fetched by `viz --denominator census` stays fresh in the cache (default `30`)
 - **`QSV_GEOJSON_SHORTCUTS`** — a JSON map of shortcut name → `{path, id}` so `viz --geojson <name>` resolves by name instead of a full path/URL; the shortcut's `id` sets `--feature-id-key` when you don't pass one. Used for region maps and point-in-polygon binning
 
+### Static image export (third-party)
+
+These two are **not** `QSV_*` variables and do **not** appear in `qsv --envlist` — they are read
+directly by [`plotly_static`](https://crates.io/crates/plotly_static), which backs `viz` static
+image export. They only matter when writing a chart to PNG/SVG/PDF/JPEG/WebP.
+
+- **`WEBDRIVER_PATH`** — full path to the `chromedriver` to render with. When unset, *or pointing at a file that does not exist*, qsv probes `$WEBDRIVER_INSTALL_PATH`, `~/.local/bin`, your `PATH`, then `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`, and sets the variable to the first `chromedriver` it finds — which is what repairs prebuilt binaries, whose baked-in path points into the build machine's home directory ([#4620](https://github.com/dathere/qsv/issues/4620)). Firefox/`geckodriver` is not supported. The driver's MAJOR version must match your Chrome
+- **`BROWSER_PATH`** — full path to a Chrome/Chromium binary, when it isn't the system default
+
 See [Visualization](Visualization).
 
 ## Stats output config
