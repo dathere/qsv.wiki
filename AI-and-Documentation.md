@@ -20,7 +20,7 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | If you want to… | Use | Notes |
 |---|---|---|
 | Generate a data dictionary for a CSV | `describegpt --dictionary` | Outputs deterministic stats + LLM-written labels |
-| Tag each column with a semantic Content Type | `describegpt --dictionary --infer-content-type` | 49-token vocabulary; `unique_id` deterministic for ALL-UNIQUE cols (20.1.0+) |
+| Tag each column with a semantic Content Type | `describegpt --dictionary --infer-content-type` | 49-token vocabulary; `unique_id` deterministic for ALL-UNIQUE cols (20.1.0+; **Unreleased (after 23.0.1):** non-Float cols only) |
 | Sharpen labels with cross-field awareness | `describegpt --all --two-pass` | Second LLM pass relates fields (e.g. `street_no + street_name + city + zip` → mailing address) (20.1.0+) |
 | Generate description + tags + dictionary | `describegpt --all` | The full "FAIRify" mode |
 | Emit the data dictionary as a JSON Schema | `describegpt --dictionary --format jsonschema` | Draft 2020-12; qsv/LLM extras under `x-qsv` |
@@ -219,7 +219,7 @@ The document is organized into sections:
 
 - **YAML frontmatter** — dataset `id` / `title` / `row_count` / `grain`, an optional `temporal_coverage` and `spatial` envelope, a sorted **concept index**, and `--tags` (when run). String scalars are quoted when needed so YAML consumers don't re-type them — a `2020-12-23` value stays a string, a `source` URL stays text.
 - **`# Dataset`** — the `--description` result (when run), a `## Grain` statement ("one row = …"), and a `Resource / Schema / Title` table.
-- **`# Schema`** — a `Column / Type / Role / Concept / Join? / Null / Label` table (codes wrapped in backticks, `required` prefix for non-null columns) and a heuristically-inferred **Primary key** (only when exactly one column is structurally unique — `cardinality == rowcount`, no nulls).
+- **`# Schema`** — a `Column / Type / Role / Concept / Join? / Null / Label` table (codes wrapped in backticks, `required` prefix for non-null columns) and a heuristically-inferred **Primary key** (only when exactly one column is structurally unique — `cardinality == rowcount`, no nulls). **Unreleased (after 23.0.1):** all-unique **Float** columns no longer count, so a table with an Integer `id` and an all-unique Float measure now infers `id` as the primary key; the same exemption applies to the `1:1` join class.
 - **`## Column`** subsections — the LLM Description plus bold-key bullets for **Concept**, **Role**, **Join**, and **Quality**; a `### Validation` block (numeric ranges or text length ranges), `### Choices` (low-cardinality enumerations), and a rich `### Statistics` block (mean, median, quartiles, skewness, inner fences, sparsity).
 - **`# Resource`** — a `## Statistics` table (`Column / Min / Max / Cardinality / Null Count`) and per-column `### Frequency` tables carrying **Choice, Frequency, Percentage, and Rank** (sourced from qsv's own `frequency` computation; aggregation buckets like `Other…` / `(NULL)…` render with a blank rank).
 
@@ -339,7 +339,7 @@ Pass `--infer-content-type` and `describegpt` asks the LLM to tag each column wi
 
 A `Content Type` column is appended to the emitted Data Dictionary. Those tags drive [`synthesize`](#synthesize)'s realistic-fake generation but they're also useful on their own as auto-generated documentation.
 
-**Deterministic `unique_id`.** Columns whose cardinality equals their row count (primary keys, surrogate keys, UUIDs, sequence numbers) are tagged `unique_id` **directly by qsv**, before the LLM ever sees them — so the label is 100 % reproducible and doesn't drift between LLM versions.
+**Deterministic `unique_id`.** Columns whose cardinality equals their row count (primary keys, surrogate keys, UUIDs, sequence numbers) are tagged `unique_id` **directly by qsv**, before the LLM ever sees them — so the label is 100 % reproducible and doesn't drift between LLM versions. **Unreleased (after 23.0.1):** **Float** columns are exempt: a continuous measurement at full precision (a price, a duration, a coordinate) is all-unique as a matter of course, so it gets its content type, role and concept from the LLM like any other field — which still cannot assign `unique_id` itself ([#4653](https://github.com/dathere/qsv/issues/4653)).
 
 ```bash
 qsv describegpt customers.csv --dictionary --infer-content-type --format JSON -o customers.dict.json

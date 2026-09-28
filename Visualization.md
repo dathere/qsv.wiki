@@ -99,14 +99,14 @@ It is [neuro-symbolic](https://en.wikipedia.org/wiki/Neuro-symbolic_AI) by const
 
 When one bucket **dwarfs** the rest (e.g. a dominant `(NULL)` or `Other`), the panel switches its y-axis to a **logarithmic scale** so the small categories stay readable. This is controlled by `--log-scale auto|on|off` (default `auto`, which kicks in only on high-dynamic-range panels; `on` forces it on every frequency panel, `off` keeps everything linear). A log panel carries two redundant cues so it's never mistaken for linear: a **`count (log)`** y-axis title, and **diagonal hatching** on the muted-grey `(NULL)`/`Other` bars.
 
-ID-like (near-unique) and high-cardinality text columns are reported and skipped. By default the dashboard **fits the data** (up to 64 panels) for **both HTML and static image export**: up to 8 cartesian panels render as one typed subplot grid; beyond 8, HTML switches to an inline-div grid of independent plots and static export uses domain-positioned axes to fit them all in a single image. Cap the count with `--max-charts`.
+ID-like (near-unique) and high-cardinality text columns are reported and skipped. (**Unreleased (after 23.0.1):** a near-unique **Float** is treated as a measure, not an ID.) By default the dashboard **fits the data** (up to 64 panels) for **both HTML and static image export**: up to 8 cartesian panels render as one typed subplot grid; beyond 8, HTML switches to an inline-div grid of independent plots and static export uses domain-positioned axes to fit them all in a single image. Cap the count with `--max-charts`.
 
 <a name="skew-aware-encoding"></a>
 ### Skew-aware encoding 🪄
 
 With `--smarter` (see **moarstats-informed dashboards** below, or a pre-extended stats cache), `smart` reacts to a measure's **skew** rather than plotting it flat:
 
-- **Inequality panels** — for a heavily concentrated additive measure (spend, payments, population), `smart` adds a **Lorenz curve** with its **Gini coefficient**, which says "how unequally is this distributed?" in a way a box plot can't.
+- **Inequality panels** — for a heavily concentrated additive measure (spend, payments, population), `smart` adds a **Lorenz curve** with its **Gini coefficient**, which says "how unequally is this distributed?" in a way a box plot can't. (**Unreleased (after 23.0.1):** the panel also shows the **Hoover index** — the share of the total that would have to move to reach equality.)
 - **Log-scale boxes** — a right-skewed money-like column draws its distribution panel on a **log axis** so the bulk of the data isn't crushed against zero by a long tail, with an explicit on-chart cue that the axis is logarithmic.
 
 `examples/viz/cms_medicare_providers.csv` (30,007 Medicare practitioners) is the worked example — see the [gallery](https://dathere.github.io/qsv/gallery.html).
@@ -119,8 +119,8 @@ If you run [`moarstats`](Aggregation-and-Statistics#moarstats) before `viz smart
 > [!TIP]
 > Pass **`--smarter`** to do this in one step — `viz smart` runs `moarstats --advanced` for you (one extra pass over the data, writing the `.stats.csv` sidecars + an `.idx` index) before building the dashboard.
 
-- **Bimodal → histogram.** A continuous column flagged bimodal/multimodal (high *bimodality coefficient*) renders as a **histogram** instead of a box plot — a box plot summarizes by quartiles and would hide the separate peaks. Needs `moarstats --advanced` (the bimodality coefficient derives from kurtosis).
-- **Box shape hints.** Box panels are annotated with the column's skew direction and outlier share — e.g. `account_age_days (right-skewed, 4.7% outliers)` — from the Pearson skewness and outlier-percentage stats. These work from a plain `qsv moarstats` run.
+- **Bimodal → histogram.** A continuous column flagged bimodal/multimodal (high *bimodality coefficient*) renders as a **histogram** instead of a box plot — a box plot summarizes by quartiles and would hide the separate peaks. Needs `moarstats --advanced` (the bimodality coefficient derives from kurtosis). (**Unreleased (after 23.0.1):** plain `viz smart` computes it itself from exact moments, so `--smarter` is no longer needed for this.)
+- **Box shape hints.** Box panels are annotated with the column's skew direction and outlier share — e.g. `account_age_days (right-skewed, 4.7% outliers)` — from the Pearson skewness and outlier-percentage stats. These work from a plain `qsv moarstats` run. (**Unreleased (after 23.0.1):** skew uses moment skewness G1 with a 0.5 cut, and titles show as many hints as fit — see [Upcoming `viz` changes](#upcoming-viz-changes).)
 - **Concentrated categoricals.** A high-cardinality categorical that would normally be skipped as ID-like noise is kept as a top-N bar when its *normalized entropy* is low (a few dominant categories rather than near-uniform noise).
 
 ```bash
@@ -453,7 +453,7 @@ The 49-token semantic label ([full list](AI-and-Documentation#content-types--sem
 | everything else (IDs, PII, addresses, technical, free-text) | **skipped** |
 
 > [!NOTE]
-> `unique_id`, `date`, and `datetime` are **reserved** — qsv stamps them from the data itself (cardinality and stats type), so setting them by hand has no effect; describegpt only adds the optional strftime suffix (e.g. `datetime:%m/%d/%Y`).
+> `unique_id`, `date`, and `datetime` are **reserved** — qsv stamps them from the data itself (cardinality and stats type), so setting them by hand has no effect (**Unreleased (after 23.0.1):** Float columns are exempt from the `unique_id` stamp); describegpt only adds the optional strftime suffix (e.g. `datetime:%m/%d/%Y`).
 
 <a name="kpi-row"></a>
 #### Tuning the KPI overview row
@@ -971,10 +971,12 @@ qsv viz choropleth complaints.csv --locations fips --geojson auto \
     --denominator census -o per_capita.html
 ```
 
+The gallery's [`wpa_211_requests`](https://dathere.github.io/qsv/gallery.html) figure is the real-data counterpart to its synthetic rate maps: **279,464 Western Pennsylvania 2-1-1 helpline requests** across 25 counties, with nothing in the CSV but the requests — `--geojson auto` fetches the boundaries and canonicalizes the county *names*, and `--denominator census@2024` fetches the population. Here per-capita does **not** invert the map: Allegheny leads both panels, but the middle reshuffles (Venango climbs 11th→3rd). It also shows the caveat of any rate: a helpline's rate map measures service reach as much as need. See [`examples/viz/README.md`](https://github.com/dathere/qsv/blob/master/examples/viz/README.md) for the exact command.
+
 > [!NOTE]
 > **`census` is a RESERVED value for `--denominator`** — a column of that name cannot be used. It is scoped to **state and county**, the two geographies whose ACS coverage is complete and uncaveated; tracts and ZCTAs are deferred rather than shipped with caveats.
 
-**`--denominator` is `viz choropleth` only**, and only with a `--locations` region column (not with `--geocode` or lat/lon binning). It is valid with the default count aggregation and with `--agg sum`; the other aggregations are already intensive, so a denominator is rejected. In `viz smart`, declare the column in the **data dictionary** instead, via `x-qsv.denominator` — see [Dictionary-guided panel selection](#dictionary-guided-panel-selection-experimental).
+**A column `--denominator` is `viz choropleth` only** (`--denominator census`, being a source rather than a column, works on `viz smart` too — pin the ACS vintage with `census@<year>`, e.g. `census@2019`), and only with a `--locations` region column (not with `--geocode` or lat/lon binning). It is valid with the default count aggregation and with `--agg sum`; the other aggregations are already intensive, so a denominator is rejected. In `viz smart`, declare the column in the **data dictionary** instead, via `x-qsv.denominator` — see [Dictionary-guided panel selection](#dictionary-guided-panel-selection-experimental).
 
 #### Units: `--denominator-unit`
 
@@ -1027,11 +1029,11 @@ upstream, so pointing at a `geckodriver` cannot work no matter how it is configu
 **From the release after 23.0.1**, qsv finds the driver for you, in this order (on 23.0.1 and
 earlier you must set `WEBDRIVER_PATH` yourself — see the note at the end of this section):
 
-1. `WEBDRIVER_PATH`, if set **and** the file exists
+1. `WEBDRIVER_PATH`, if set **and** it points at an executable file
 2. `$WEBDRIVER_INSTALL_PATH/chromedriver`
 3. `~/.local/bin/chromedriver` (where a source build's auto-download lands)
 4. anything named `chromedriver` on your `PATH`
-5. `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`
+5. `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` (Unix only — on Windows the search stops at `PATH`)
 
 Two environment variables override that, and are read by `plotly_static` directly rather than by
 qsv (so they are **not** `QSV_*` and will not show up in `qsv --envlist`):
@@ -1093,6 +1095,21 @@ piped or redirected — and can be turned off by setting
 - **Hover fixes:** a `%` in a hover no longer prints as `%%`, and a `%{...}`-shaped column header is no longer eaten. Map-hover gap-filling suppression is resolved per row rather than per column.
 - **The tour no longer describes a logarithmic bar panel as linear**, and always spotlights a frequency distribution (panel selection used to push one panel per distinct overview kind first, so per-column picks were truncated away entirely on a rich dashboard).
 - **Vendored DataTables bundle** bumped to `dt-3.0.3/b-4.0.2/cc-2.0.1/date-2.0.0/sb-2.0.0` — upstream patch releases only, notably an empty-string `^$` search-regex fix.
+
+## Upcoming `viz` changes
+
+**Unreleased (after 23.0.1):**
+
+- **Skew cues use moment skewness (G1), not Pearson's second coefficient.** `3(mean−median)/stddev` saturates on heavy tails, where money columns with a mean 41× their median scored under the cut. On discrete counts it can also get the direction wrong. G1 drives the box/histogram skew hint, the box log-axis fallback and `--max-charts` ranking, with the cut at 0.5. Plain `viz smart` computes G1 in its own pass, and `--smarter` reads `moarstats`' new `moment_skewness`, so both classify identically. Pearson remains the fallback.
+- **Panel-title hints fit the chart width** instead of stopping at two. Hints that don't fit end the title in `…` and are listed on hover. They are ordered with what the chart can't show first: nulls, zeros, outlier pull on the mean, outlier share, then skew and Gini. Static exports keep what fits their cell.
+- **Lorenz panels (`--smarter`) show the Hoover index** next to Gini, drawn as a dashed segment at the largest gap below the equality line. It equals `moarstats`' `hoover_index`.
+- **Plain `viz smart` computes the bimodality coefficient from exact moments**, the same way `moarstats --advanced` does, so a column charts identically with or without `--smarter`.
+- **Near-unique Float measures are no longer treated as IDs** ([#4653](https://github.com/dathere/qsv/issues/4653)). Full-precision prices, coordinates and durations are all-unique as a matter of course. The correlation matrix, the measure-by-dimension panel and `viz heatmap`'s auto mode now drop only near-unique *Integer* columns, so pages can gain heatmap columns and the "measure by dimension" panel. Known limit: integers of 20+ digits are typed Float by `stats`, so `viz smart` treats them as measures ([#4657](https://github.com/dathere/qsv/issues/4657)).
+- **A dictionary inferred before that fix keeps the old classification.** `--dictionary infer` (and so `--bivariate`) reuses `<stem>.schema.json`, so delete it or set `QSV_VIZ_DICT_FRESH=1` for one run.
+- **A unit is never stated twice** — "Depth (km)" no longer becomes "Depth (km) (km)".
+- **Choropleth click-to-filter pages are byte-stable** across regenerations ([#4645](https://github.com/dathere/qsv/issues/4645)).
+- **Vendored DataTables bundle** bumped to `dt-3.1.1/b-4.1.1/cc-2.1.1/date-2.1.1/sb-2.1.0`, a packaging release with no functional change for the data viewer.
+- **Static export finds `chromedriver` itself** — see [Driver setup](#driver-setup).
 
 ## See also
 
