@@ -19,6 +19,9 @@ cargo install qsv --locked --features all_features
 
 Apple Silicon / Windows-on-ARM / IBM Power / s390x are unaffected.
 
+> [!WARNING]
+> **Unreleased (after 23.0.1):** this changes with the next release: its x86_64 prebuilts (every variant except `qsvdp`) require **AVX2/FMA/BMI2** ([#4649](https://github.com/dathere/qsv/issues/4649)). On a CPU without them, `Illegal instruction` is the expected result, not a bug — check with `grep -o avx2 /proc/cpuinfo | head -1` (Linux) and, if it prints nothing, build from source as above or stay on a 23.0.x release. If `qsv --update` already put you on a binary that won't start, it can't update itself back: re-download 23.0.x from the [releases page](https://github.com/dathere/qsv/releases). Details: [Installation](Installation#sigill-illegal-instruction-on-x86_64).
+
 ### Windows: the Easy Installer said "Successfully installed" but `qsv` is missing or stale
 
 Easy Installer **v1.1.1 and earlier** extract a hardcoded `qsvp.exe` — the portable binary [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201) — and its update path returns no error, so it reports success even when nothing was installed.

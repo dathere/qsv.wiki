@@ -174,7 +174,7 @@ As of **21.1.0**, the prebuilt qsv binaries on native targets are **Profile-Guid
 
 ### `target-cpu=native`
 
-Prebuilt binaries for x86_64 are conservative to avoid `SIGILL` on older CPUs. If you build from source on your own machine, **opt into your CPU's full instruction set**:
+Prebuilt binaries for x86_64 are conservative to avoid `SIGILL` on older CPUs. (**Unreleased (after 23.0.1):** they target `x86-64-v3` — AVX2/FMA/BMI2 — so a native build then mainly adds newer extensions such as AVX-512.) If you build from source on your own machine, **opt into your CPU's full instruction set**:
 
 ```bash
 CARGO_BUILD_RUSTFLAGS='-C target-cpu=native' \
@@ -227,7 +227,7 @@ The single biggest Polars optimization is the **Polars schema** (`qsv schema --p
 - [ ] Set `QSV_MAX_JOBS` to share CPU; `QSV_MEMORY_CHECK=1` for safety
 - [ ] Build with `target-cpu=native` if compiling from source
 - [ ] Point `extsort`/`extdedup` at a fast spill location (NVMe preferred) with their tmp-dir flag (`extsort --tmp-dir`, `extdedup --temp-dir`), or the OS `TMPDIR`/`TEMP` env var
-- [ ] If on x86_64 and getting SIGILL, build from source for your own CPU — the portable `qsvp` variant was [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201)
+- [ ] If on x86_64 and getting SIGILL, build from source for your own CPU (**Unreleased (after 23.0.1):** expected on CPUs without AVX2) — the portable `qsvp` variant was [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201)
 
 ## See also
 

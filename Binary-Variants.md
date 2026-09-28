@@ -44,6 +44,9 @@ Reading the central directory of the 22.0.1 Linux archive confirmed it: `qsvplit
 
 **Still getting `Illegal instruction (SIGILL)` on an old x86_64 CPU?** The regular binary is the portable one now, so a SIGILL is a genuine bug — please [open an issue](https://github.com/dathere/qsv/issues). Building from source (`cargo build --release --bin qsv -F all_features`) is the reliable workaround in the meantime. ARM64 / IBM Power / s390x are unaffected.
 
+> [!WARNING]
+> **Unreleased (after 23.0.1):** the x86_64 prebuilts move from the baseline to [`x86-64-v3`](https://en.wikipedia.org/wiki/X86-64#Microarchitecture_levels) and **require AVX2/FMA/BMI2** ([#4649](https://github.com/dathere/qsv/issues/4649)) — `qsv`, `qsvlite`, `qsvmcp`, `qsvpy*`, the `.deb` and the MCPB bundle. **`qsvdp` is the one x86_64 variant that stays portable**, since DataPusher+ servers often run on VMs without AVX2. On a non-AVX2 CPU a SIGILL from the other variants is then expected rather than a bug. See [Installation](Installation#sigill-illegal-instruction-on-x86_64).
+
 > [!NOTE]
 > As of **22.0.1**, the `qsvpy` builds carry the **same feature set** as `qsv` (including [`viz`](Visualization)). Previously they were built from a narrower feature list, so a `qsvpy` binary could quietly lack features the release notes advertised.
 

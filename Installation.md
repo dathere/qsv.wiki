@@ -60,6 +60,13 @@ cargo install qsv --locked --features all_features
 
 Apple Silicon, Windows-on-ARM, IBM Power, and IBM Z mainframe builds always have CPU optimizations enabled (no SIGILL risk).
 
+> [!WARNING]
+> **Unreleased (after 23.0.1):** **the next release's x86_64 prebuilts require a CPU with AVX2, FMA and BMI1/BMI2** ([`x86-64-v3`](https://en.wikipedia.org/wiki/X86-64#Microarchitecture_levels), [#4649](https://github.com/dathere/qsv/issues/4649)). This covers `qsv`, `qsvlite`, `qsvmcp` and `qsvpy*` on Linux (gnu and musl) and Windows (msvc and gnu), plus the Debian package and the MCPB bundle. **`qsvdp` is exempt** and stays on the portable baseline, because DataPusher+ servers often run on VMs without AVX2. aarch64, ppc64le and s390x prebuilts are unchanged.
+>
+> Intel Haswell (2013) / AMD Excavator (2015) and newer qualify, **but not every newer machine does**: Intel Pentium/Celeron/Atom parts up to ~2020, and VMs with a conservative CPU model (QEMU/Proxmox `kvm64`/`qemu64`), lack AVX2. Check with `grep -o avx2 /proc/cpuinfo | head -1`; no output means no AVX2. On such a CPU those prebuilts die with `Illegal instruction` — that is expected, not a bug.
+>
+> **Do not run `qsv --update` on a non-AVX2 CPU once that release ships.** It installs a binary that cannot run, and so cannot update itself back. If that already happened, re-download a 23.0.x release from the [releases page](https://github.com/dathere/qsv/releases), or build from source (below), which still defaults to the portable baseline.
+
 ### Verifying the integrity of prebuilt binaries
 
 All prebuilt zip archives are signed with [zipsign](https://github.com/Kijewski/zipsign):
@@ -83,6 +90,9 @@ qsv --update
 ```
 
 `self_update` fetches only from [the official releases page](https://github.com/dathere/qsv/releases) and verifies the zipsign signature automatically.
+
+> [!WARNING]
+> **Unreleased (after 23.0.1):** x86_64 prebuilts from the next release on require AVX2 ([details](Installation#sigill-illegal-instruction-on-x86_64)). **On an x86_64 CPU without AVX2, don't `qsv --update` to that release** — it installs a binary that can't run, and so can't update itself back. Check first with `grep -o avx2 /proc/cpuinfo | head -1`.
 
 Running bare `qsv` with no command also does a **background check** for a newer release. That check is **throttled to twice a month** — a timestamp in the qsv cache directory (`QSV_CACHE_DIR`, else `~/.qsv-cache`) records the last check, so day-to-day use doesn't hit the network. Set [`QSV_NO_UPDATE=1`](Environment-Variables) to opt out entirely; the opt-out is honored before the cache directory is even touched.
 
@@ -130,6 +140,9 @@ echo "deb [signed-by=/usr/share/keyrings/qsv-deb.gpg] https://dathere.github.io/
 sudo apt update
 sudo apt install qsv
 ```
+
+> [!NOTE]
+> **Unreleased (after 23.0.1):** the `qsv` Debian package is built for `x86-64-v3` and requires AVX2 (see [above](#sigill-illegal-instruction-on-x86_64)). The `qsvdp` package stays on the portable baseline.
 
 ## Option 3 — Cargo install (`cargo install qsv`)
 

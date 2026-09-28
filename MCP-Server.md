@@ -167,6 +167,7 @@ Browse the full showcase at <https://dathere.github.io/peoples-api-demos/>.
 | `qsv binary not found` | Set `QSV_MCP_BIN_PATH` to the qsvmcp binary path |
 | Operation times out on huge file | Bump `QSV_MCP_OPERATION_TIMEOUT_MS` (max 30 min) |
 | MCP audit log fills disk | Set `QSV_MCP_LOG_LEVEL=error` or `off` |
+| `qsvmcp` exits with `Illegal instruction` on x86_64 | **Unreleased (after 23.0.1):** the MCPB bundle's x86_64 `qsvmcp` requires AVX2 — see [Installation](Installation#sigill-illegal-instruction-on-x86_64). Build `qsvmcp` from source on a CPU without AVX2 |
 
 For more, see [Troubleshooting](Troubleshooting).
 
