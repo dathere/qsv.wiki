@@ -14,7 +14,7 @@ These are the **performance primitives**. None of them transform data — they m
 |---|---|---|
 | Make `count`, `sample`, `slice`, `stats`, `frequency`, `split`, `schema` faster | `index` | One-time cost; speeds up 9 commands by 2-9× |
 | Auto-index files over a size threshold | `QSV_AUTOINDEX_SIZE` env var | See [Environment Variables](Environment-Variables) |
-| Count rows on a file that may contain **blank lines** | `count` | 23.0.0 makes the indexed and unindexed counts agree — [details](#blank-lines-the-index-and-the-polars-fast-path) |
+| Count rows on a file that may contain **blank lines** | `count` | 23.0.1 makes the indexed and unindexed counts agree — [details](#blank-lines-the-index-and-the-polars-fast-path) |
 | Get more accurate `sniff` type/date inference on a large file | `index`, then `sniff` | Distributed sample across the whole file, not just the first rows |
 | Compute a cryptographic fingerprint of a file | `blake3` | Cache keys, pipeline gating, integrity checks |
 | Diff two CSVs ludicrously fast | `diff` | 1M × 9 cols in <600 ms with a primary key |
@@ -68,7 +68,7 @@ export QSV_AUTOINDEX_SIZE=50000000
 
 ### Blank lines, the index, and the polars fast path
 
-**Fixed in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0).** Before 23.0.0, `count` could return **two different numbers for the same file** depending on whether an index happened to exist. The asymmetry is in the two readers:
+**Fixed in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1).** Before 23.0.1, `count` could return **two different numbers for the same file** depending on whether an index happened to exist. The asymmetry is in the two readers:
 
 | Reader | A literal blank line becomes… |
 |---|---|
@@ -85,7 +85,7 @@ Because `util::count_rows` funnels through the polars counter, that inflated num
 
 Each of them flipped to correct behavior the moment an index existed, which is what made the bug so disorienting to hit.
 
-23.0.0 detects files that may contain blank lines and falls back to the csv reader for those; all 13 `count_rows` consumers were audited and repaired. The detector is deliberately **conservative** — a blank-line byte pair inside a quoted multi-line field is a false positive — so the worst a false positive costs is the polars fast path on that one file, never a wrong count. ([`count --no-polars`](https://github.com/dathere/qsv/blob/master/docs/help/count.md) forces the same fallback explicitly.)
+23.0.1 detects files that may contain blank lines and falls back to the csv reader for those; all 13 `count_rows` consumers were audited and repaired. The detector is deliberately **conservative** — a blank-line byte pair inside a quoted multi-line field is a false positive — so the worst a false positive costs is the polars fast path on that one file, never a wrong count. ([`count --no-polars`](https://github.com/dathere/qsv/blob/master/docs/help/count.md) forces the same fallback explicitly.)
 
 > [!WARNING]
 > **Only the counting half is fixed.** polars-backed commands — `sqlp`, `joinp` and friends — still genuinely **process** the phantom all-null row that polars materializes for each blank line. On a 2-row file with one blank line in the middle:
@@ -101,7 +101,7 @@ Each of them flipped to correct behavior the moment an index existed, which is w
 
 ### Auto-indexing is race-free, atomic and permission-preserving
 
-**Fixed in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0).** `Config::index_files` — the resolver every command uses to answer "is there a usable index for this input?" — carried a fast path keyed on a **process-global** `AUTO_INDEXED` flag that was set whenever *any* file got auto-indexed. The flag carried no path, so it also fired for inputs that had never been indexed, and the file open it guarded was unconditional: a missing sibling index became a hard error instead of a graceful "no index, read sequentially".
+**Fixed in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1).** `Config::index_files` — the resolver every command uses to answer "is there a usable index for this input?" — carried a fast path keyed on a **process-global** `AUTO_INDEXED` flag that was set whenever *any* file got auto-indexed. The flag carried no path, so it also fired for inputs that had never been indexed, and the file open it guarded was unconditional: a missing sibling index became a hard error instead of a graceful "no index, read sequentially".
 
 ```bash
 # on 22.0.1 and earlier
@@ -109,7 +109,7 @@ QSV_AUTOINDEX_SIZE=1 qsv stats --infer-dates f.zip
 # io error: No such file or directory     (exit 1)
 ```
 
-| Before | 23.0.0 |
+| Before | 23.0.1 |
 |---|---|
 | A process-global flag could make one file's index "count" for another | Gone — index resolution is strictly per-path |
 | Concurrent stale-index rebuilds could race each other | Rebuilds are serialized and **atomic** — a half-written `.idx` is never visible |
@@ -285,7 +285,7 @@ As of v21.1.0, compressed inputs **just work** — qsv detects and decompresses 
 
 ### Converted temp files
 
-**Both fixed in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0).** A special-format input — `.gz`, `.zip`, `.parquet`, `.jsonl` — is not read in place; it is read through a **converted temp file**. Two bugs lived in that machinery.
+**Both fixed in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1).** A special-format input — `.gz`, `.zip`, `.parquet`, `.jsonl` — is not read in place; it is read through a **converted temp file**. Two bugs lived in that machinery.
 
 **The converted temp file is never auto-indexed.** Every `Config` instance used to resolve its *own* temp path, so auto-indexing the temp produced an index only the parent's `Config` could ever find. With auto-indexing in play, `qsv stats -E --cache-threshold -105 data.csv.gz` wrote a stats file with headers and **zero data rows, at exit code 0**, after printing worker panics to stderr — a panicking pool worker only unwinds its own thread. The narrow fix was to refuse to auto-index the temp, which meant always running sequentially; `stats` then **regained parallel processing** for these inputs via a shared-`Config` pattern, as did `split`, `search`, `searchset` and `pragmastat`.
 

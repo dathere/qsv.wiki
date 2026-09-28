@@ -51,11 +51,11 @@ See [Installation → Windows notes](Installation).
 
 ### What's the Rust MSRV?
 
-Rust 1.97 (bumped after 21.1.0; it was 1.96 for 21.0.0–21.1.0). The MSRV bumps occasionally — check the [README badge](https://github.com/dathere/qsv).
+Rust 1.98 (bumped for 23.0.1; it was 1.97 for 22.0.x). The MSRV bumps occasionally — check the [README badge](https://github.com/dathere/qsv).
 
 ### Does it run on ARM (Apple Silicon, Raspberry Pi, AWS Graviton)?
 
-Yes. Prebuilt binaries for `aarch64-apple-darwin` (macOS), `linux-aarch64-gnu`, and Windows-on-ARM. ARM builds have `target-cpu=native` enabled — fastest on those platforms.
+Yes. Prebuilt binaries for `aarch64-apple-darwin` (macOS), `linux-aarch64-gnu`, and Windows-on-ARM. The Apple Silicon and Windows-on-ARM builds have `target-cpu=native` enabled; `linux-aarch64-gnu` is built for the generic ARMv8 baseline so it runs on any 64-bit ARM Linux box.
 
 ### Does it run on IBM Power / Z mainframes?
 

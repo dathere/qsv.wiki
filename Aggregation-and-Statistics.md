@@ -13,7 +13,7 @@ These commands turn raw rows into numbers. The headline feature is **`stats`** �
 | If you want to… | Use | Notes |
 |---|---|---|
 | Compute mean/median/stddev/etc. with guaranteed type inference | `stats` | 48 metrics; sub-second on millions of rows |
-| Add bivariate, robust, and outlier stats to an existing stats CSV | `moarstats` | 25+ additional measures |
+| Add bivariate, robust, and outlier stats to an existing stats CSV | `moarstats` | 56 additional measures (**Unreleased (after 23.0.1):** 73) |
 | See the top-N values per column (and how often each occurs) | `frequency` | Apache DataSketches mode for huge cardinalities |
 | Robust median-of-pairwise stats (Hodges-Lehmann, Shamos) | `pragmastat` | Date/datetime aware via stats cache |
 | Drop duplicate rows | `dedup` | Streaming with `--sorted`, in-memory otherwise |
@@ -92,9 +92,9 @@ qsv stats --everything \
 `approx` uses Apache DataSketches (t-digest for quantiles, HyperLogLog for cardinality) — constant memory per column, ~1 % rank error. Use this when exact memory blows up.
 
 > [!IMPORTANT]
-> **New in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0) — your `approx` numbers move.** The `datasketches` dependency went 0.4.0 → 0.5.0, carrying upstream fixes to T-Digest interpolation/tail calculations and to HLL union estimate stability. **This is a visible output change**: re-running `stats` with either `approx` flag will not reproduce your 22.0.1 numbers. They are markedly more accurate — but the two flags move differently.
+> **New in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1) — your `approx` numbers move.** The `datasketches` dependency went 0.4.0 → 0.5.0, carrying upstream fixes to T-Digest interpolation/tail calculations and to HLL union estimate stability. **This is a visible output change**: re-running `stats` with either `approx` flag will not reproduce your 22.0.1 numbers. They are markedly more accurate — but the two flags move differently.
 >
-> The figures below were measured for the 23.0.0 release by building both dependency versions and diffing, on `resources/test/311011.csv` with the `exact` (non-approx) values as ground truth — see the [CHANGELOG entry](https://github.com/dathere/qsv/blob/master/CHANGELOG.md#2300---2026-09-11) for the full measurement. Note that qsv's own approx tests assert tolerance **envelopes** rather than exact values, so a drift of this kind is invisible to them.
+> The figures below were measured for the 23.0.1 release by building both dependency versions and diffing, on `resources/test/311011.csv` with the `exact` (non-approx) values as ground truth — see the [CHANGELOG entry](https://github.com/dathere/qsv/blob/master/CHANGELOG.md#2300---2026-09-11) for the full measurement. Note that qsv's own approx tests assert tolerance **envelopes** rather than exact values, so a drift of this kind is invisible to them.
 >
 > | Flag | Which runs change | Effect on accuracy |
 > |---|---|---|
@@ -110,10 +110,10 @@ qsv stats --everything \
 > [!IMPORTANT]
 > **New in [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0) — automatic on OOM.** When `util::mem_file_check` reports that the file is likely bigger than available RAM, `stats` now **auto-enables** `--quantile-method approx` and `--cardinality-method approx` and emits a `wwarn!` listing what got switched on. Pass `--quantile-method exact` / `--cardinality-method exact` to force the precise calculation regardless. The `stats` cache key includes the chosen mode, so switching between exact and approximate runs won't return stale results. Requires a little-endian target (Intel, AMD, Apple Silicon, ARM — everything except IBM s390x, which gets a clear error).
 
-### Correctness sweep in 23.0.0
+### Correctness sweep in 23.0.1
 
 > [!WARNING]
-> **New in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0).** A four-batch review of `stats.rs` (#4438, #4439, #4443, #4450) fixed panics, undefined behavior, a tempfile leak, stats-cache validity, and a cluster of **outright wrong results**. Several of these produced silently wrong numbers with exit code 0. **If you have stats caches — or anything derived from them — built by 22.0.1 or earlier, regenerate them:**
+> **New in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1).** A four-batch review of `stats.rs` (#4438, #4439, #4443, #4450) fixed panics, undefined behavior, a tempfile leak, stats-cache validity, and a cluster of **outright wrong results**. Several of these produced silently wrong numbers with exit code 0. **If you have stats caches — or anything derived from them — built by 22.0.1 or earlier, regenerate them:**
 >
 > ```bash
 > # --stats-jsonl is required. Bare --force rewrites only the human-readable
@@ -122,7 +122,7 @@ qsv stats --everything \
 > qsv stats --force --stats-jsonl myfile.csv
 > ```
 >
-> Regenerating is not optional politeness. 23.0.0 carries load-time mitigations that stop an old cache from hard-failing and strip its fabricated date zeros, but **nothing can reconstruct numbers that were wrong for the other reasons below** — an excluded epoch date, a prefix-cached parallel run, an inflated `record_count` denominator. Those only go away on recompute.
+> Regenerating is not optional politeness. 23.0.1 carries load-time mitigations that stop an old cache from hard-failing and strip its fabricated date zeros, but **nothing can reconstruct numbers that were wrong for the other reasons below** — an excluded epoch date, a prefix-cached parallel run, an inflated `record_count` denominator. Those only go away on recompute.
 
 Wrong results that are now right:
 
@@ -134,7 +134,7 @@ Wrong results that are now right:
 | **Date renderings are no longer coerced to `0.0`** (#4441) | On a Date/DateTime column the `median` cell is a type-dependent RFC3339 *rendering*, but it was typed as a float for the JSON conversion | Date medians were silently corrupted to `0.0` |
 | **A negative `--cache-threshold` cleanup targeted the wrong file** (#4443) | A negative `--cache-threshold` sets the autoindex size, and one ending in `5` also asks for the autoindex and stats cache to be deleted afterwards. The cleanup built its path with `with_extension("csv.idx")`, which **replaces** the input's extension, while `util::idx_path` — which wrote the file — **appends** `.idx` | On non-CSV inputs (`data.tsv` → written to `data.tsv.idx`, looked for at `data.csv.idx`) and on extensionless inputs, the index you explicitly asked to delete survived — silently, since the removal only logs a warning on failure. `.csv` inputs worked purely by coincidence |
 
-### Faster on unindexed files — new in 23.0.0
+### Faster on unindexed files — new in 23.0.1
 
 **The row-count pre-pass is gone on the unindexed path** (#4473). `run()` used to call `util::count_rows()` before the compute pass, reading the whole file **twice**, and used the result only as a capacity hint for the per-column accumulators. The hint is now skipped entirely when the requested stats don't consume it (the plain-stats default), and otherwise estimated from the file size and the average on-disk size of the first sampled records.
 
@@ -147,14 +147,15 @@ See also: [`/docs/help/stats.md`](https://github.com/dathere/qsv/blob/master/doc
 
 ## `moarstats`
 
-Adds 25+ univariate stats (Pearson's second skewness, IQR-to-range ratio, Z-scores of min/max/mode, quartile coefficient of dispersion, …) plus W3C XSD datatype mapping to an existing `.stats.csv`. Multithreaded with an index.
+Adds up to 56 more measures — univariate (Pearson's second skewness, IQR-to-range ratio, Z-scores of min/max/mode, quartile coefficient of dispersion, …), outlier, and `--bivariate` pair statistics — plus W3C XSD datatype mapping to an existing `.stats.csv`. Multithreaded with an index.
 
 `moarstats` looks for `<FILESTEM>.stats.csv` and runs `stats` first if it doesn't exist.
 
 **Example: extend allegheny property sales stats**
 
 ```bash
-qsv moarstats allegheny_property_sales.csv > allegheny.moarstats.csv
+# moarstats updates the stats CSV in place — use -o to write a separate file instead
+qsv moarstats allegheny_property_sales.csv -o allegheny.moarstats.csv
 ```
 
 **Example: build the cache first, then add moar stats**
@@ -167,7 +168,7 @@ qsv moarstats allegheny_property_sales.csv
 **Feeds `viz smart`:** running `moarstats` before [`viz smart`](Visualization#moarstats-informed-dashboards) lets the auto-dashboard use the extended stats to pick better charts — bimodal columns (high bimodality coefficient, needs `--advanced`) render as histograms instead of box plots, and box panels are annotated with skew direction and outlier share.
 
 > [!NOTE]
-> **New in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0) — four `moarstats` fixes.**
+> **New in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1) — four `moarstats` fixes.**
 > - **`--pct-thresholds` is now forwarded into the stats percentile list** (#4471). When `--use-percentiles` is set, `--pct-thresholds '10,90'` picks the winsorization/trimming pair — but a requested threshold that wasn't already in the percentile list was silently *not computed*. It is now merged in automatically.
 > - **Special-format inputs are read through `Config` rather than raw paths** (#4460, #4464, #4465) — so a `.gz`/`.zip`/`.parquet`/`.jsonl` input resolves the same way it does for `stats`.
 > - **The resolved input's delimiter is honored**, rather than the original path's.

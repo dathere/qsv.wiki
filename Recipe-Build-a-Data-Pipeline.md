@@ -78,9 +78,10 @@ qsv validate stage1_clean.csv stage1_clean.csv.schema.json
 
 ```bash
 # 4.1: Polars SQL aggregation — sales by year and property class
-qsv sqlp stage1_clean.csv \
+# --try-parsedates types sale_date as a date, so STRFTIME(value, format) can read it
+qsv sqlp --try-parsedates stage1_clean.csv \
   "SELECT
-     strftime('%Y', sale_date) AS year,
+     STRFTIME(sale_date, '%Y') AS year,
      property_class,
      COUNT(*) AS sales,
      SUM(sale_price) AS total_revenue,

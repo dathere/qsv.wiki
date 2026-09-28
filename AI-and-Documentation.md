@@ -32,7 +32,7 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | Use a local LLM (Ollama / Jan / LM Studio) | `describegpt -u http://localhost:11434/v1 --model ...` | Recommended for sensitive data; LLM timeout auto-disabled on localhost (21.1.0+) |
 | Feed describegpt extra dataset context | `describegpt --context-file notes.md ...` | Text/CSV/spreadsheet inlined as `{{ context }}`; PDF/image sent as a multimodal attachment (21.1.0+) |
 | Have the LLM propose each column's null sentinels | `describegpt --dictionary --infer-null-values ...` | Emits `null_values` (confirmed) + `null_candidates` (needs confirmation) into `x-qsv`; reported, never applied |
-| Narrate a Data Schematic tour for a given audience | `describegpt --dictionary --format jsonschema --tour-audience "..."` | Writes `x-qsv.tour`; default "Explain like I'm 10" (23.0.0+) |
+| Narrate a Data Schematic tour for a given audience | `describegpt --dictionary --format jsonschema --tour-audience "..."` | Writes `x-qsv.tour`; default "Explain like I'm 10" (23.0.1+) |
 | Condense a text column into a summary | `apply summarize <column> -c summary` | Per-row LLM summarization; OpenAI-compatible (21.1.0+) |
 | Generate a statistically-faithful fake CSV | `synthesize` | Preserves distributions + null rates; substitutes realistic fakes (20.1.0+) |
 
@@ -130,7 +130,7 @@ qsv describegpt NYC_311.csv \
 
 `--tag-vocab` constrains the LLM to choose from a list of approved tags — useful for CKAN harmonization.
 
-### `--tour-audience` — narrate a Data Schematic for a specific reader (new in 23.0.0)
+### `--tour-audience` — narrate a Data Schematic for a specific reader (new in 23.0.1)
 
 `viz smart` dashboards open with a [guided Tour](Visualization#guided-tour), and `--tour-audience` decides **who it is talking to**. It has `describegpt` write an `x-qsv.tour` narration into the dictionary during inference, addressed to that audience.
 
@@ -144,7 +144,7 @@ It defaults to **"Explain like I'm 10"**, and the same dataset will happily brie
 > [!NOTE]
 > Only meaningful with `--dictionary` when the format is `jsonschema`; ignored otherwise. `qsv viz smart --dictionary infer` forwards the flag automatically. **The audience shapes the tour prose only** — field labels and descriptions keep their normal register, so re-pitching the narration never quietly rewrites the dictionary.
 
-### Language detection is gated on chunk agreement (fixed in 23.0.0)
+### Language detection is gated on chunk agreement (fixed in 23.0.1)
 
 Automatic [content-language detection](#automatic-content-language-detection-new-in-2201) used to accept any reading that cleared a confidence threshold. A table of city, country and continent names was read as **Italian at 0.9308 confidence** — comfortably past the 0.8 gate — and `viz smart` then localized an entire Data Schematic to Italian.
 
@@ -167,7 +167,7 @@ Two `x-qsv` hints on a numeric measure drive the [`viz smart` **KPI overview row
 
 Also written here when their inferences run: **`x-qsv.role`** / **`x-qsv.concept`** (the analytical role and catalog concept that also drive semantic `viz smart` panel selection and the SemanticMd/OKF dictionaries), and, with [`--infer-null-values`](#--infer-null-values--llm-proposed-null-sentinels), the **`null_values`** / **`null_candidates`** sentinel lists.
 
-#### `x-qsv` annotations added in 23.0.0
+#### `x-qsv` annotations added in 23.0.1
 
 - **`x-qsv.unit`** — a per-field **[UCUM](https://ucum.org/) code** for a numeric measure. qsv already carried units piecemeal (`x-qsv.currency` is the unit for money, `x-qsv.denominator.unit` for an area denominator) and every other measure had none, so a chart axis read "temperature" rather than "temperature (°C)". `viz` renders the resolved symbol on the KPI tile, the panel subtitle, hover text and axis titles.
   > [!NOTE]

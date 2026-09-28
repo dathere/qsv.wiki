@@ -15,7 +15,7 @@ Two commands, big footprint. `geocode` handles forward geocoding, reverse geocod
 | If you want to… | Use | Notes |
 |---|---|---|
 | Find lat/lon from a city name | `geocode suggest` | Jaro-Winkler fuzzy matching |
-| Resolve **small-town** place names the default index misses | `geocode index-load 1000` | New in 23.0.0 — the denser `cities1000` prebuilt ([details](#choosing-a-population-floor)) |
+| Resolve **small-town** place names the default index misses | `geocode index-load 1000` | New in 23.0.1 — the denser `cities1000` prebuilt ([details](#choosing-a-population-floor)) |
 | Find the nearest city to a lat/lon | `geocode reverse` | Local index; no API rate limits |
 | Find country code from an IP | `geocode iplookup` | Needs MaxMind GeoLite2-City.mmdb |
 | Enrich with US state/county FIPS codes | `geocode suggest` / `reverse` with FIPS dyncols | Census data prep |
@@ -41,7 +41,7 @@ qsv geocode suggest --help    # first run triggers the download
 qsv geocode index-check                    # show index metadata; check for updates
 qsv geocode index-update                   # rebuild from the latest Geonames data
 qsv geocode index-load my_index.rkyv       # load a custom-built .rkyv index file
-qsv geocode index-load 1000                # NEW in 23.0.0 — fetch the denser cities1000 prebuilt
+qsv geocode index-load 1000                # NEW in 23.0.1 — fetch the denser cities1000 prebuilt
 qsv geocode index-reset                    # restore the default prebuilt cities15000 index
 ```
 
@@ -51,7 +51,7 @@ For IP-based lookups, manually download `GeoLite2-City.mmdb` from your [MaxMind 
 
 The default index is **`cities15000`** — every populated place with a population over 15,000. That floor is usually the binding constraint when a place name fails to resolve: the town exists in Geonames, just not in *this* index.
 
-**New in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0):** `index-load` accepts a published **population floor** as a shortcut, and `1000` now joins `15000` as a published prebuilt. So reaching the denser index is one command instead of a full local rebuild.
+**New in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1):** `index-load` accepts a published **population floor** as a shortcut, and `1000` now joins `15000` as a published prebuilt. So reaching the denser index is one command instead of a full local rebuild.
 
 | Floor | Places | Prebuilt index | Download | How to get it |
 |---|---|---|---|---|
@@ -67,16 +67,16 @@ The default index is **`cities15000`** — every populated place with a populati
 
 A floor this binary knows about can still be missing from the release it was built from. When that happens the download failure now names the release and points at the local-rebuild alternative instead of surfacing a bare 404.
 
-#### `index-load` fixes in 23.0.0
+#### `index-load` fixes in 23.0.1
 
-Three user-visible bugs in `index-load` were fixed in 23.0.0. The headline: **on 22.0.1 and earlier, `index-load` did not work at all.**
+Three user-visible bugs in `index-load` were fixed in 23.0.1. The headline: **on 22.0.1 and earlier, `index-load` did not work at all.**
 
 - **`index-load` no longer rejects every index as invalid** — including qsv's own published prebuilt. Both forms failed, and the command contradicted itself within a single run, printing `Valid: /tmp/15000.rkyv` and then a usage error saying that same file was in an unsupported format. The two code paths were asking different questions of the same file; validation now goes through the same metadata API that `index-check` uses, against the *resolved* path. The premature `Valid:` line is gone — it came from a helper that only checked the file's extension and existence, so it now reports `Found index file:` and validity is reported only once the index has actually loaded. This was never a recent regression: the bad gate shipped in 37 releases starting with 10.0.0, unnoticed because the subcommand had no success-path test. It has one now.
 - **The numeric shortcut no longer litters the working directory.** `qsv geocode index-load 1000` downloaded to its bare argument as a *relative* path, dropping files named `1000` and `1000.rkyv` into whatever directory you happened to run it from. The payload is now staged in the geocode cache dir under a descriptive name (`cities1000.rkyv.sz`), where it doubles as a warm copy for a later re-install. **Any stray `1000`, `1000.rkyv`, `15000` or `15000.rkyv` files left behind in old working directories are safe to delete.**
 - **`index-load` installs a working index, not a corrupt one it reports as a success.** Having accepted a valid index, it then *re-serialized* the loaded engine in order to install it, producing a file that came out short and could not be loaded at all (`Error initializing Engine: subtree pointer overran range`) — while the command printed a success message. It now **copies** the file, which is exact and cannot corrupt it, and a failed copy is an error rather than being silently ignored. This defect was only reachable *after* the validity fix above, so no released version could hit it — nothing to clean up retroactively.
 
 > [!CAUTION]
-> **A failed download is no longer written to disk as if it were the file.** Fixed in 23.0.0, and it reaches well past `geocode`. `util::download_file` streamed whatever the server returned and never checked the HTTP status, so a 404 page *became the payload* — an HTML "Not Found" body saved as a Geonames index, a [JSON Schema](Validation-and-Schema), or a CSV, with the failure surfacing much later as a baffling parse error about the *contents*. It now fails on any non-2xx response and names the status. This affected every download path: `geocode` index fetches, `validate`'s remote JSON Schema, and `sample` / `snappy` remote inputs. **Remediation:** check `~/.qsv-cache/` (or `$QSV_CACHE_DIR`) for an implausibly small index file — an HTML error body is a few hundred bytes where a real index is tens of megabytes.
+> **A failed download is no longer written to disk as if it were the file.** Fixed in 23.0.1, and it reaches well past `geocode`. `util::download_file` streamed whatever the server returned and never checked the HTTP status, so a 404 page *became the payload* — an HTML "Not Found" body saved as a Geonames index, a [JSON Schema](Validation-and-Schema), or a CSV, with the failure surfacing much later as a baffling parse error about the *contents*. It now fails on any non-2xx response and names the status. This affected every download path: `geocode` index fetches, `validate`'s remote JSON Schema, and `sample` / `snappy` remote inputs. **Remediation:** check `~/.qsv-cache/` (or `$QSV_CACHE_DIR`) for an implausibly small index file — an HTML error body is a few hundred bytes where a real index is tens of megabytes.
 
 ### Forward geocoding (`suggest`)
 

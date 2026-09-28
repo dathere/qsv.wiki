@@ -27,7 +27,7 @@ Easy Installer **v1.1.1 and earlier** extract a hardcoded `qsvp.exe` — the por
 
 ### `qsv <cmd> file.csv -o file.csv` produced an empty file
 
-**Fixed in 23.0.0.** Most commands created the `--output` writer *before* opening the input reader, so naming the input as the output truncated it to zero bytes — the command then read an empty file and **exited 0 with no warning**. `qsv fmt big.csv -o big.csv` silently destroyed the data.
+**Fixed in 23.0.1.** Most commands created the `--output` writer *before* opening the input reader, so naming the input as the output truncated it to zero bytes — the command then read an empty file and **exited 0 with no warning**. `qsv fmt big.csv -o big.csv` silently destroyed the data.
 
 qsv now detects that the input and output are the same file (by file identity, not by string comparison, so `./x.csv` and `x.csv` are caught too) and errors out instead. If you are on an older release, always write to a different path and rename afterwards.
 

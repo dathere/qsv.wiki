@@ -138,17 +138,17 @@ Each cache entry carries a **TTL** and a **refresh policy** that together decide
 
 ### Judging a cached entry before you reuse it
 
-As of **23.0.0**, `cache-list` reports each entry's **age** and whether it is **stale**, so you can judge a cached response *before* reusing it rather than after.
+As of **23.0.1**, `cache-list` reports each entry's **age** and whether it is **stale**, so you can judge a cached response *before* reusing it rather than after.
 
 "Stale" here means exactly one thing — **will this entry re-fetch on its next `dc:` use?** — and `cache-list` reads it from the same predicate the refresh path gates on, so the two can never disagree. An entry is due for refresh when its refresh policy is not `never`, its TTL is non-negative, and its age has reached that TTL. Note this is **TTL-driven, not policy-driven**: `--refresh always` does not make an entry due sooner, it only makes the eventual fetch unconditional.
 
 Age is clamped at zero, because `downloaded_at` can legitimately sit in the future — a backward clock step from an NTP correction or a resumed VM, or metadata written by another machine when `QSV_CACHE_DIR` points at a shared mount. A future timestamp reads as "just fetched" rather than as a negative age.
 
 > [!NOTE]
-> **A failed refresh of a stale entry no longer falls back to the stale copy silently** (23.0.0). Previously, if the network fetch that was meant to refresh a stale entry failed, qsv quietly served the old copy — so a pipeline could run for weeks on data it believed was fresh. The refresh path now **warns** when it falls back. For `ckan://` entries there is an extra hint: the CKAN API URL is persisted on the entry but the **token never is** (it's read from `QSV_CKAN_TOKEN` at refresh time), so a private resource silently stops refreshing in any shell without that variable set.
+> **A failed refresh of a stale entry no longer falls back to the stale copy silently** (23.0.1). Previously, if the network fetch that was meant to refresh a stale entry failed, qsv quietly served the old copy — so a pipeline could run for weeks on data it believed was fresh. The refresh path now **warns** when it falls back. For `ckan://` entries there is an extra hint: the CKAN API URL is persisted on the entry but the **token never is** (it's read from `QSV_CKAN_TOKEN` at refresh time), so a private resource silently stops refreshing in any shell without that variable set.
 
 <a name="not-available-in-qsvmcp"></a>
-### Not available in `qsvmcp` (breaking in 23.0.0)
+### Not available in `qsvmcp` (breaking in 23.0.1)
 
 > [!WARNING]
 > **The `qsvmcp` binary no longer ships `get` at all**, no longer accepts `dc:` prefixed inputs, and no longer reads cloud (`s3://`, `gs://`, `az://`) sources.
@@ -161,7 +161,7 @@ Age is clamped at zero, because `downloaded_at` can legitimately sit in the futu
 
 | Command | Purpose |
 |---|---|
-| `qsv get cache-list [--verify]` | List cached entries — including each entry's **age** and whether it is **stale** (new in 23.0.0). Add `--verify` to recompute each blob's BLAKE3 and report OK/FAIL — exits non-zero on any failure |
+| `qsv get cache-list [--verify]` | List cached entries — including each entry's **age** and whether it is **stale** (new in 23.0.1). Add `--verify` to recompute each blob's BLAKE3 and report OK/FAIL — exits non-zero on any failure |
 | `qsv get cache-info` | Summarize the cache (size, entry count) |
 | `qsv get cache-clear` | Remove **all** cache entries |
 | `qsv get cache-prune --older-than=<val>` | Remove entries older than an age — `<val>` is seconds or a value with an `s`/`m`/`h`/`d`/`w` suffix (e.g. `3600`, `90m`, `30d`, `2w`) |

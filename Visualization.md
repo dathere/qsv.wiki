@@ -67,11 +67,11 @@ _The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer
 | Plot lat/lon on an offline projection map | `viz geo` | no tiles/token; `--projection`; same encodings as `map` |
 | Fill whole regions by a value | `viz choropleth` | countries (ISO-3) / US states built-in, or custom `--geojson`; `--geocode` derives codes from lat/lon |
 | Bin lat/lon points into custom regions | `viz choropleth` | point-in-polygon into a `--geojson`, colored by count or a `--value` measure |
-| Map US counties/ZCTAs/tracts/places **without a GeoJSON** | `viz choropleth` | `--geojson auto` fetches Census TIGERweb boundaries — [details](#census-boundaries) *(23.0.0)* |
-| Map US regions named by **county or city name**, not code | `viz choropleth` | `--geojson auto` (+ `--region-state` for counties, `--geocode` for cities) — [details](#census-boundaries) *(23.0.0)* |
-| Chart a **rate** instead of a raw count | `viz choropleth` | `--denominator-key` / `--denominator` / `--denominator census` — [details](#rate-maps) *(23.0.0)* |
-| Find out why a choropleth shades nothing | `viz choropleth` | `--check-geojson-key` ranks every candidate `--feature-id-key` — [details](#census-boundaries) *(23.0.0)* |
-| Narrate a dashboard for a specific audience | `viz smart` | `--tour-audience "the City Council"`, `--tour-steps <n>` — [details](#guided-tour) *(23.0.0)* |
+| Map US counties/ZCTAs/tracts/places **without a GeoJSON** | `viz choropleth` | `--geojson auto` fetches Census TIGERweb boundaries — [details](#census-boundaries) *(23.0.1)* |
+| Map US regions named by **county or city name**, not code | `viz choropleth` | `--geojson auto` (+ `--region-state` for counties, `--geocode` for cities) — [details](#census-boundaries) *(23.0.1)* |
+| Chart a **rate** instead of a raw count | `viz choropleth` | `--denominator-key` / `--denominator` / `--denominator census` — [details](#rate-maps) *(23.0.1)* |
+| Find out why a choropleth shades nothing | `viz choropleth` | `--check-geojson-key` ranks every candidate `--feature-id-key` — [details](#census-boundaries) *(23.0.1)* |
+| Narrate a dashboard for a specific audience | `viz smart` | `--tour-audience "the City Council"`, `--tour-steps <n>` — [details](#guided-tour) *(23.0.1)* |
 
 <a name="viz-smart--the-auto-dashboard"></a>
 <a name="smart-panels"></a>
@@ -887,7 +887,7 @@ County FIPS and ZIP codes are both 5 digits, so qsv **probes** the candidate lay
 Each accepts an `@<year>` suffix to pin a vintage (e.g. `census:county@2021`). Vintages matter more than they look: `Litchfield County` exists in ACS2021 and `Northwest Hills Planning Region` in ACS2023, with no shared GEOID, so names and polygons are always fetched from the *same* vintage.
 
 > [!NOTE]
-> **`census:place` covers the full place universe as of 23.0.0.** A Census "place" is an incorporated place **or** a CDP — the unincorporated communities Census delineates for tabulation — but the layer previously matched incorporated places only, so every CDP row silently went missing. If a CDP-heavy `--locations` column now fails to resolve, that is deliberate: when too few values match a layer, qsv **refuses** rather than drawing a partial map.
+> **`census:place` covers the full place universe as of 23.0.1.** A Census "place" is an incorporated place **or** a CDP — the unincorporated communities Census delineates for tabulation — but the layer previously matched incorporated places only, so every CDP row silently went missing. If a CDP-heavy `--locations` column now fails to resolve, that is deliberate: when too few values match a layer, qsv **refuses** rather than drawing a partial map.
 
 #### Region *names*, not just codes
 
@@ -1084,7 +1084,7 @@ dictionary, computing correlations, rendering, …). It auto-hides when stderr i
 piped or redirected — and can be turned off by setting
 [`QSV_PROGRESSBAR`](Environment-Variables) to a falsy value (`0`/`false`/`off`).
 
-## Recent `viz` changes (23.0.0)
+## Recent `viz` changes (23.0.1)
 
 - **The dashboard explains what it left out.** Omissions used to go to stderr only, so the artifact people keep and share carried no record of them — a recipient saw five of twelve columns charted with no way to learn about the other seven. The `--dict-info` drawer now carries a per-column "not charted" note and a dataset-level panel-budget note.
 - **The extensive-vs-intensive guess reads the data's own language.** Deciding whether a measure headlines a Total or a Mean is done by reading the column *name* (`unit_price`, `failure_rate`, `avg_temp` are intensive; `revenue` is not) — and that vocabulary was English-only, so a Spanish dataset headlined "Total de Precio Unitario". Also fixed: `per capita` is now recognized in camelCase, and no longer fires inside `upper_capital_limit`.

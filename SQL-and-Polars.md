@@ -30,7 +30,7 @@ The optimization secret: feed it a **Polars schema** (`.pschema.json` generated 
 > [!WARNING]
 > **Literal blank lines become phantom all-null rows.** polars materializes every blank line in a CSV as a row of nulls, while qsv's own csv reader skips them — so `sqlp` (and `joinp`, and the other polars-backed commands) will see **more rows than `qsv count` reports** for the same file, and `SELECT *` emits an extra all-empty record per blank line.
 >
-> [`count` itself was fixed in 23.0.0](Indexing-Compression-Diff#blank-lines-the-index-and-the-polars-fast-path), but the processing half is **not** fixed. If your file may contain blank lines, normalize it first — `qsv input data.csv > clean.csv` reads through qsv's csv reader and drops them.
+> [`count` itself was fixed in 23.0.1](Indexing-Compression-Diff#blank-lines-the-index-and-the-polars-fast-path), but the processing half is **not** fixed. If your file may contain blank lines, normalize it first — `qsv input data.csv > clean.csv` reads through qsv's csv reader and drops them.
 
 ### How tables get their names
 
@@ -197,7 +197,7 @@ qsv sqlp wcp.csv \
   "WITH big AS (SELECT * FROM wcp WHERE Population >= 1000000)
    SELECT * FROM big WHERE STARTS_WITH(City, 'S')"
 
-# correlated-style IN subquery
+# IN subquery (uncorrelated — the inner query runs once)
 qsv sqlp wcp.csv country_continent.csv \
   "SELECT * FROM wcp
    WHERE Country IN (SELECT country FROM country_continent WHERE continent = 'EU')"

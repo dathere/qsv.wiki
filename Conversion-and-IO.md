@@ -15,7 +15,7 @@ The `clipboard` command is also covered in [Selection & Inspection → clipboard
 | If you want to… | Use | Notes |
 |---|---|---|
 | Convert Excel / ODS sheet → CSV | `excel` | Pick sheet by name (case-insensitive) or index |
-| Convert SAS / Stata / SPSS file → CSV | `readstat` | `.sas7bdat`, `.xpt`/`.xpt5`/`.xpt8`, `.dta`, `.sav`/`.zsav`/`.por` (new in 23.0.0) |
+| Convert SAS / Stata / SPSS file → CSV | `readstat` | `.sas7bdat`, `.xpt`/`.xpt5`/`.xpt8`, `.dta`, `.sav`/`.zsav`/`.por` (new in 23.0.1) |
 | CSV → Parquet / SQLite / Postgres / Excel / ODS / Data Package | `to` | Parquet supports zstd / gzip / snappy / lz4raw |
 | JSON array → CSV | `json` | Use `--jaq` for nested / awkward JSON |
 | JSONL → CSV | `jsonl` | First line determines headers |
@@ -61,7 +61,7 @@ See also: [`/docs/help/excel.md`](https://github.com/dathere/qsv/blob/master/doc
 
 ## `readstat`
 
-**New in 23.0.0.** Convert SAS, Stata & SPSS binary files to CSV.
+**New in 23.0.1.** Convert SAS, Stata & SPSS binary files to CSV.
 
 Decades of public-sector and academic data — health surveys, labor statistics, longitudinal panels, replication archives — are published *only* in the proprietary formats of the big statistical packages. `readstat` opens them with **no SAS/Stata/SPSS licence required**, and without the ReadStat C library or `pyreadstat`: it is powered by [`polars-readstat-rs`](https://crates.io/crates/polars-readstat-rs), which is **pure Rust**.
 

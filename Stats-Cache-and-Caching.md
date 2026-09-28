@@ -87,10 +87,10 @@ rm my_file.stats.csv my_file.stats.csv.data.jsonl my_file.stats.csv.json
 qsv stats --force --stats-jsonl my_file.csv
 ```
 
-### Stats cache fixes in 23.0.0
+### Stats cache fixes in 23.0.1
 
 > [!IMPORTANT]
-> **New in [23.0.0](https://github.com/dathere/qsv/releases/tag/23.0.0).** Three stats-cache bugs are fixed. All three were **silent** — no error, exit code 0 — and every stats-cache consumer (`schema`, `frequency`, `viz smart`, `describegpt`, `tojsonl`, `validate`, `pragmastat`, …) inherited the results. **Regenerate any stats cache built by 22.0.1 or earlier** with `qsv stats --force --stats-jsonl`.
+> **New in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1).** Three stats-cache bugs are fixed. All three were **silent** — no error, exit code 0 — and every stats-cache consumer (`schema`, `frequency`, `viz smart`, `describegpt`, `tojsonl`, `validate`, `pragmastat`, …) inherited the results. **Regenerate any stats cache built by 22.0.1 or earlier** with `qsv stats --force --stats-jsonl`.
 
 **1. An args-changed recompute left a stale sidecar behind** (#4439). Deleting `<FILESTEM>.stats.csv` on an args change did **not** delete its `<FILESTEM>.stats.csv.json` signature sidecar, so the next run validated against the stale sidecar and *trusted* it. The reproducer is three ordinary runs:
 

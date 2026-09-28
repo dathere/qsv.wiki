@@ -96,7 +96,7 @@ qsv extdedup --no-headers huge.log > unique.log
 ```bash
 qsv sqlp nyc311-full.csv \
   "SELECT Borough,
-          strftime('%Y-%m', \"Created Date\") AS year_month,
+          STRFTIME(STRPTIME(\"Created Date\", '%m/%d/%Y %I:%M:%S %p'), '%Y-%m') AS year_month,
           COUNT(*) AS complaints
    FROM nyc311_full
    GROUP BY Borough, year_month

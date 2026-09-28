@@ -39,10 +39,10 @@ See [Environment Variables → MCP server](Environment-Variables#mcp-server-qsvm
 
 ## Tool surface
 
-The `qsvmcp` binary carries **69** of qsv 23.0.0's 79 commands (see [Binary Variants](Binary-Variants#the-matrix)), of which **56** are exposed as skill-based MCP tools optimized for agent workflows.
+The `qsvmcp` binary carries **69** of qsv 23.0.1's 79 commands (see [Binary Variants](Binary-Variants#the-matrix)), of which **56** are exposed as skill-based MCP tools optimized for agent workflows.
 
 > [!WARNING]
-> **Breaking in 23.0.0:** `qsvmcp` no longer ships the **`get`** command, no longer accepts **`dc:`** disk-cache-prefix inputs, and no longer reads **cloud** (`s3://`, `gs://`, `az://`) sources. This is a `qsvmcp`-only change — `qsv`, `qsvdp` and the prebuilt `distrib_features` binaries keep full cloud support. Within `qsvmcp`, the `http(s)://`, `dathere://` and `ckan://` schemes still work, as does auto-decompression of compressed sources. See [Get & Disk Cache](Get-and-Disk-Cache#not-available-in-qsvmcp).
+> **Breaking in 23.0.1:** `qsvmcp` no longer ships the **`get`** command, no longer accepts **`dc:`** disk-cache-prefix inputs, and no longer reads **cloud** (`s3://`, `gs://`, `az://`) sources. This is a `qsvmcp`-only change — `qsv`, `qsvdp` and the prebuilt `distrib_features` binaries keep full cloud support. Within `qsvmcp`, the `http(s)://`, `dathere://` and `ckan://` schemes still work, as does auto-decompression of compressed sources. See [Get & Disk Cache](Get-and-Disk-Cache#not-available-in-qsvmcp).
 
 Neither `get` nor `fetch`/`fetchpost` is present in `qsvmcp` at all — an agent that needs to pull a remote file should be handed a local path, or an `http(s)://`/`ckan://` URL that the surviving schemes can resolve. Key tools:
 
@@ -61,7 +61,7 @@ The skill-based tools by area:
 | Joins / set ops | `join`, `joinp`, `exclude`, `implode`, `explode` |
 | SQL | `sqlp` |
 | Validation & schema | `validate`, `schema`, `diff`, `sortcheck` |
-| Convert | `to`, `excel`, `json`, `jsonl`, `tojsonl`, **`readstat`** *(SAS/Stata/SPSS → CSV, new in 23.0.0)* |
+| Convert | `to`, `excel`, `json`, `jsonl`, `tojsonl`, **`readstat`** *(SAS/Stata/SPSS → CSV, new in 23.0.1)* |
 | Geospatial | `geocode` |
 | Visualization | `viz` |
 

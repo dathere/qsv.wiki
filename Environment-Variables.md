@@ -183,6 +183,14 @@ Key ones:
 - **`QSV_MCP_NOTIFY_UPDATES`** — log update notifications when a new version is available (default `true`)
 - **`QSV_MCP_AUTO_REGENERATE_SKILLS`** — run `qsv --update-mcp-skills` automatically when the qsv version changes (default `false`)
 - **`QSV_MCP_GITHUB_REPO`** — repository used for update checks (default `dathere/qsv`)
+- **`QSV_MCP_CHECK_UPDATES_ON_STARTUP`** — check GitHub for a newer qsv release at startup (default `true`)
+- **`QSV_MCP_CONCURRENCY_WAIT_TIMEOUT_MS`** — how long a request waits for a free concurrency slot before being rejected; `0` rejects immediately (default 120,000 = 2 min)
+- **`QSV_MCP_PLUGIN_MODE`** — override plugin-mode detection; set `true` for non-Claude agent CLIs (e.g. Gemini CLI) whose host already provides filesystem isolation (default: auto-detect)
+- **`MCPB_EXTENSION_MODE`** — set automatically by Claude Desktop when qsv runs as an extension; enables stricter validation (fully qualified qsv path, version ≥ 17.0.0). Don't set it yourself
+
+### Claude Cowork plugin
+
+- **`QSV_NO_COWORK_SETUP`** — set to `1` to stop the [Cowork plugin](Claude-Cowork-Plugin) from auto-deploying its workflow-guidance `CLAUDE.md`. Set it in your shell before launching Claude Code
 
 ## Dotenv (`.env`) files
 

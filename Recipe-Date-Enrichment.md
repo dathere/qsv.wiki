@@ -141,17 +141,25 @@ The regex column selector matches any column whose name ends in `_date` (case-in
 ```bash
 qsv sqlp nyc311samp.csv \
   "SELECT
-     strftime('%Y-Q', \"Created Date\") || ((strftime('%m', \"Created Date\") - 1) / 3 + 1) AS quarter,
+     STRFTIME(ts, '%Y') || '-Q' || CAST(EXTRACT(QUARTER FROM ts) AS VARCHAR) AS quarter,
      Borough,
      COUNT(*) AS complaints,
-     AVG(julianday(\"Closed Date\") - julianday(\"Created Date\")) AS avg_tat_days
-   FROM nyc311samp
-   WHERE \"Closed Date\" != ''
+     ROUND(AVG(EXTRACT(EPOCH FROM closed) - EXTRACT(EPOCH FROM ts)) / 86400.0, 2) AS avg_tat_days
+   FROM (
+     SELECT Borough,
+            STRPTIME(\"Created Date\", '%m/%d/%Y %H:%M') AS ts,
+            STRPTIME(\"Closed Date\", '%m/%d/%Y %H:%M') AS closed
+     FROM nyc311samp
+     WHERE \"Closed Date\" != ''
+   ) t
    GROUP BY quarter, Borough
    ORDER BY quarter, complaints DESC"
 ```
 
-(Adjust `strftime` syntax for Polars SQL or DuckDB depending on the engine; see [SQL & Polars](SQL-and-Polars).)
+Polars SQL has no `julianday`, and its `STRFTIME` takes the value first and the format second. Its automatic date parsing also can't read US month/day/year, so the subquery parses both columns explicitly with `STRPTIME`. `nyc311samp.csv` stores `10/31/2017 8:45`; the full NYC 311 export uses `12/31/2014 11:59:45 PM`, which needs `'%m/%d/%Y %I:%M:%S %p'`. `EXTRACT(EPOCH FROM …)` turns each timestamp into seconds, so the difference ÷ 86,400 is the turnaround in days. See [SQL & Polars](SQL-and-Polars).
+
+> [!NOTE]
+> **Unreleased (after 23.0.1):** Polars SQL adds bare date-part functions, so the quarter label can be written `YEAR(ts) || '-Q' || QUARTER(ts)`. `YEAR` and `QUARTER` are rejected as unsupported functions on 23.0.1.
 
 ### Filter business-hours-only events
 

@@ -35,7 +35,7 @@ Alternatively, use [Gatekeeper settings](https://support.apple.com/en-us/HT20249
 **Windows** — A one-click **MSI Easy Installer** is available. Download the [`qsv-easy-installer_*.msi`](https://github.com/dathere/qsv-easy-windows-installer/releases) and run it, then click **Install qsv** inside the installer. It downloads the latest `qsv` and adds it to your `PATH`.
 
 > [!IMPORTANT]
-> **Upgrade the Easy Installer to v1.1.2 or later _before_ updating qsv to 23.0.0 — then confirm with `qsv --version`.**
+> **Upgrade the Easy Installer to v1.1.2 or later _before_ updating qsv to 23.0.1 — then confirm with `qsv --version`.**
 >
 > Installer versions **at or below v1.1.1** extract a hardcoded `qsvp.exe`, the [portable binary that is no longer published](Binary-Variants#portable-subvariants--retired-in-2201). Because the installer's update path returns no error, it shows you a **"Successfully installed qsv"** message regardless.
 >

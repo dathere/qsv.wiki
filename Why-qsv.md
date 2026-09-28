@@ -58,7 +58,7 @@ You don't have to load anything into a database. Files are the table. But if you
 - Sum, mean, stddev, variance, min, max, range, geometric/harmonic mean
 - Cardinality, mode/antimode (with weights), sortiness
 - Median, quartiles, percentiles, MAD, IQR, skewness, kurtosis
-- Plus extended outlier, robust, and bivariate stats via `moarstats` (55 more measures)
+- Plus extended outlier, robust, and bivariate stats via `moarstats` (56 more measures; **Unreleased (after 23.0.1):** 73)
 
 See [`docs/STATS_DEFINITIONS.md`](https://github.com/dathere/qsv/blob/master/docs/STATS_DEFINITIONS.md) for the full list and [Aggregation & Statistics](Aggregation-and-Statistics) for usage.
 
