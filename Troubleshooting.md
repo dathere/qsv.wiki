@@ -73,6 +73,8 @@ qsv input utf8.csv > clean.csv
 
 `qsv input` is lossy, not transcoding-correct. Use `iconv` first for known-source encodings. See [Transform & Reshape → input](Transform-and-Reshape#input).
 
+Mojibake in a **`fetch`/`fetchpost` response column** is a different problem: the server sent latin-1/windows-1252 text without a `charset` in its `Content-Type`, so it was decoded as UTF-8. **Unreleased (after 23.0.1):** pass `--default-encoding windows-1252` (see [HTTP & Web](HTTP-and-Web#fetch)).
+
 ### Wrong delimiter detected
 
 ```bash

@@ -98,6 +98,16 @@ qsv fetch URL data.csv --report d --new-column response > out.csv
 # Short (s) has the same six columns without the "qsv_fetch_" prefix.
 ```
 
+**Example: a legacy API that serves latin-1 without saying so** (**Unreleased (after 23.0.1):**)
+
+```bash
+# Used only when the response's Content-Type carries no charset; a declared charset always wins.
+# Takes WHATWG labels: utf-8 (default), windows-1252, iso-8859-1, shift_jis, …
+qsv fetch URL data.csv --default-encoding windows-1252 --new-column response > out.csv
+```
+
+The encoding is part of the disk/Redis cache key, so re-running the same URL under a different encoding re-decodes it instead of serving the earlier text. **Adding it to the key invalidates existing `fetch`/`fetchpost` disk and Redis cache entries** — a warm cache is re-fetched once after upgrading, even if you never pass the flag. (`--default-encoding` isn't in [`/docs/help/fetch.md`](https://github.com/dathere/qsv/blob/master/docs/help/fetch.md) yet; `qsv fetch --help` on a master build has it.)
+
 See also: [`/docs/help/fetch.md`](https://github.com/dathere/qsv/blob/master/docs/help/fetch.md), [`docs/Fetch.md`](https://github.com/dathere/qsv/blob/master/docs/Fetch.md), [jaq](https://github.com/01mf02/jaq), [Recipe: Fetch & Cache](Recipe-Fetch-and-Cache).
 
 ## `fetchpost`

@@ -81,7 +81,7 @@ See [AI & Documentation](AI-and-Documentation).
 - **`QSV_USER_AGENT`** — custom User-Agent header (supports `$QSV_VERSION`, `$QSV_TARGET`, `$QSV_BIN_NAME`, `$QSV_COMMAND` placeholders)
 - **`QSV_CKAN_API`** — CKAN action API endpoint for `ckan://` URL scheme
 - **`QSV_CKAN_TOKEN`** — CKAN access token (only required for private resources)
-- Plus standard `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`
+- Plus standard `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`. OS-level proxy configuration (macOS SystemConfiguration, Windows registry) is honored as well — in 23.0.1 by the full `qsv` binary only; **Unreleased (after 23.0.1):** also by `qsvlite`, `qsvdp` and `qsvmcp`, which additionally decode responses by their `Content-Type` charset instead of lossy UTF-8
 
 ## Geocoding
 
