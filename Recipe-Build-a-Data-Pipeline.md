@@ -76,6 +76,7 @@ qsv validate stage1_clean.csv stage1_clean.csv.schema.json
 
 ### Stage 4 — analyze
 
+<!-- illustrative: sale_date / property_class / sale_price stand in for the real Allegheny columns (SALEDATE, PRICE, ...) -->
 ```bash
 # 4.1: Polars SQL aggregation — sales by year and property class
 # --try-parsedates types sale_date as a date, so STRFTIME(value, format) can read it

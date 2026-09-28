@@ -153,8 +153,8 @@ Polars commands pick up the corrected `.pschema.json` automatically.
 
 **Unreleased (after 23.0.1):** the next release changes several Polars SQL behaviors ([details](SQL-and-Polars#sqlp)):
 
-- `could not find an appropriate format to parse dates` or ``conversion from `str` to `date` failed`` means a `CAST` to a date/time type hit a value it couldn't parse. Use `TRY_CAST`, or `STRPTIME(col, '%m/%d/%Y')` for US-style dates.
 - `no table or struct column named '<t>' found` means you aliased a table (`FROM t AS x`) but still refer to it as `t.col`. Use `x.col`.
+- `could not find an appropriate format to parse dates` is the new wording of an old error: a `CAST` to a date/time type hit a value it couldn't parse. That was already fatal on 23.0.1. Use `TRY_CAST`, or `STRPTIME(col, '%m/%d/%Y')` for US-style dates.
 
 ## Memory
 

@@ -105,7 +105,7 @@ If you're using the full `qsv` binary, use `apply` with the same operations:
 qsv apply operations trim,lower email step1.csv > step2.csv
 ```
 
-> There is no `cast` operation in `apply`/`applydp`. To coerce a column's type, use [`schema`](Validation-and-Schema)/[`validate`](Validation-and-Schema) or an [`sqlp`](SQL-and-Polars) `CAST(...)` expression. A string-to-date `CAST` fails the whole query on a value it can't parse; `TRY_CAST(...)` nulls that row instead. (**Unreleased (after 23.0.1):** string-to-date/time casts also go through format inference, which has no month/day/year pattern; use `STRPTIME` for those.)
+> There is no `cast` operation in `apply`/`applydp`. To coerce a column's type, use [`schema`](Validation-and-Schema)/[`validate`](Validation-and-Schema) or an [`sqlp`](SQL-and-Polars) `CAST(...)` expression. A string-to-date `CAST` fails the whole query on a value it can't parse; `TRY_CAST(...)` nulls that row instead. Format inference has no month/day/year pattern, so use `STRPTIME` for US-style dates.
 
 ### 7. Load into Postgres for DataPusher+
 
@@ -132,10 +132,12 @@ qsv profile step2.csv --validate --catalog -o step2.metadata.json
 
 # data.gov-bound: fail instead of warn when a Required field is missing
 qsv profile step2.csv --validate --strict --catalog \
-  --initial-context publisher.json -o step2.metadata.json
+  --initial-context dcat-init-context.json -o step2.metadata.json
 ```
 
-A bare CSV can't supply `description`, `contactPoint` or `identifier`, so `--strict` refuses it until you seed them with `--initial-context` (or a `--spec`). Without `--strict`, the gaps are listed in `projection_warnings`. See [Metadata & Profiling](Metadata-Profiling#validation). (**Unreleased (after 23.0.1):** the projection switches to canonical unprefixed DCAT-US v3 keys; the `ckan` block is unchanged.)
+A bare CSV can't supply `description`, `contactPoint` or `identifier`, so `--strict` refuses it until you seed them with `--initial-context` (or a `--spec`). Without `--strict`, the gaps are listed in `projection_warnings`. [`dcat-init-context.json`](https://github.com/dathere/qsv/blob/master/tests/resources/profile/dcat-init-context.json) is a fully populated example to copy. See [Metadata & Profiling](Metadata-Profiling#validation).
+
+**Unreleased (after 23.0.1):** the projection switches to canonical unprefixed DCAT-US v3 keys; the `ckan` block is unchanged. With the seed file above, that projection passes `--strict`. On 23.0.1 the same run is still rejected, for value shapes the next release fixes (`rights`, `inSeries`, `accrualPeriodicity`), so for a data.gov submission on 23.0.1 run without `--strict` and review `projection_warnings`.
 
 ## Solution — generate a CKAN-ready data dictionary
 
