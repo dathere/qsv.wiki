@@ -42,9 +42,20 @@ Skip blocks you don't need: `--no-projection` drops the projection block (keepin
 
 `--profile` also accepts a **path** to a custom YAML profile. Embedded names always win over same-named files, so give custom profiles a non-clashing name. See [`resources/profiles/README.md`](https://github.com/dathere/qsv/blob/master/resources/profiles/README.md) for the schema and authoring guide.
 
+> [!WARNING]
+> **Unreleased (after 23.0.1):** **the DCAT-US v3 projection switches to its canonical form — a breaking change to the `projection` block** ([#4632](https://github.com/dathere/qsv/pull/4632)). GSA dropped the JSON-LD form of DCAT-US v3: its [canonical examples](https://github.com/GSA/dcat-us/tree/main/jsonschema/examples) use **unprefixed keys and no `@context`**, and the CURIE-keyed output 23.0.1 emits is rejected by data.gov's own validator at <https://harvest.data.gov/validate/>. The projection now emits `title`, `description`, `contactPoint`, `dataset`, `distribution`, … with matching `@type` values (`Dataset`, `Distribution`, `Catalog`, …). **Anything reading `projection.dct:*` / `projection.dcat:*` must read the bare names instead.** The `ckan` block DataPusher+ consumes is unchanged, and `dcat-us:bureauCode`, `dcat-us:programCode` and `dcat-us:accessLevel` keep their prefixes (they are Project Open Data fields, not v3 properties). Publisher markup discovered with `dct:`-style keys is normalized, so it still fills the matching slot.
+
 ## Validation
 
 `--validate` checks the emitted projection against the active profile's declared validators (see table above). By default violations are appended to `projection_warnings`. Add `--strict` to **fail the command** on JSON Schema violations or non-Info external-validator findings (Required/Recommended severities) instead of just warning.
+
+> [!NOTE]
+> **Unreleased (after 23.0.1):** DCAT-US validation gets stricter and more precise ([#4632](https://github.com/dathere/qsv/pull/4632), [#4633](https://github.com/dathere/qsv/pull/4633)):
+> - **`--strict` aborts only on Required-severity findings**, with severity read from the GSA schema's own `requirementLevel` annotations for the class that owns the path. Previously every `type`/`enum`/`pattern` failure counted as Recommended, while `--strict` aborted on any finding at all.
+> - **`--validate` asserts string formats.** JSON Schema 2020-12 treats `format` as an annotation only, so a malformed `date-time` or URL used to pass locally and fail at data.gov. Dates are normalized to UTC (`Z`); an offset-less CKAN timestamp gets a `Z`, and anything unparseable is omitted rather than emitted invalid.
+> - **Unknown keys in the projection are reported** — typos, removed properties, wrong namespaces.
+> - **The vendored GSA schema bundle is refreshed** to [`1ca074b6`](https://github.com/GSA/dcat-us/tree/1ca074b67dd1ad3cea8f0dd4ae951864491fd104/jsonschema/definitions): `publisher` is now Recommended rather than Mandatory, `inSeries` is gone, and `accessRestriction`, `cuiRestriction`, `useRestriction`, `inventoried` and `license` are new.
+> - **The validator is tested against GSA's own `good`/`bad` conformance fixtures**, and the emitted Catalog passes <https://harvest.data.gov/validate/>.
 
 > [!IMPORTANT]
 > RFC 4180 structural failures from `qsv validate` (emitted when a spec declares `validators`) are *always* appended as warnings, regardless of `--strict`.
@@ -53,14 +64,14 @@ External validators (`pyshacl`, `mlcroissant`) are Python tools you must have in
 
 ## URL inputs & DCAT discovery
 
-When `<input>` is a URL whose response carries DCAT markup (HTTP `Link: rel=describedBy`), `profile` discovers the publisher's stated metadata and merges it as a **base layer** beneath the inferred projection. Disable with `--no-dcat-discovery`; tune the per-probe timeout with `--dcat-discovery-timeout <secs>` (default 5). Stdin and URL inputs are materialized to a tempfile so the rest of the pipeline sees a normal file path; the output's `input` field reads `stdin` for piped input.
+When `<input>` is a URL whose response carries DCAT markup (HTTP `Link: rel=describedBy`), `profile` discovers the publisher's stated metadata and merges it as a **base layer** beneath the inferred projection. Disable with `--no-dcat-discovery`; tune the per-probe timeout with `--dcat-discovery-timeout <secs>` (default 5). (**Unreleased (after 23.0.1):** discovery decodes a landing page by its declared `charset`, so a windows-1252 page no longer ends discovery silently.) Stdin and URL inputs are materialized to a tempfile so the rest of the pipeline sees a normal file path; the output's `input` field reads `stdin` for piped input.
 
 ## Seeding & overriding values
 
 `--initial-context <json>` provides seed values for the package / resource dicts plus optional JSON-Pointer overrides for the final projection. Top-level keys: `package`, `resource`, `dataset_info`. Wrap any leaf as `{"value": ..., "force": true}` to mark it as overriding **both** URL-discovered DCAT markup **and** qsv's own inference:
 
 - `dataset_info` entries override their target path verbatim.
-- `package` / `resource` entries route through the active profile's `field_mappings:` table (e.g. `package.title force=true` lands at `/projection/dct:title`, beating inference and discovery).
+- `package` / `resource` entries route through the active profile's `field_mappings:` table (e.g. `package.title force=true` lands at `/projection/dct:title`, beating inference and discovery; **Unreleased (after 23.0.1):** `/projection/title`).
 - Forced values for slots the profile doesn't surface are silently dropped (no-op).
 
 See [`tests/resources/profile/dcat-init-context.README.md`](https://github.com/dathere/qsv/blob/master/tests/resources/profile/dcat-init-context.README.md) for a fully-populated example. (This flag replaces the older `--package-meta` / `--resource-meta` flags.)

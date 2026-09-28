@@ -14,6 +14,7 @@ qsv lives inside larger pipelines. This page maps the major integration surfaces
 - **`to postgres`** — bulk load into the CKAN Datastore's underlying PostgreSQL
 - **`dynamicEnum` with `ckan://` URLs** — validate column values against any CKAN-hosted reference CSV
 - **`sniff`** — health-check remote CKAN resources without downloading
+- **`profile`** — emits the `ckan` metadata block DataPusher+ consumes plus a DCAT-US v3 projection validated against GSA's schema (see [Metadata & Profiling](Metadata-Profiling))
 
 See [Recipe: CKAN Integration](Recipe-CKAN-Integration) for the full pipeline.
 

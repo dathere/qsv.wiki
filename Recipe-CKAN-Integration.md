@@ -124,6 +124,19 @@ qsv to datapackage --stats datapackage.json step2.csv
 
 `--stats` embeds `qsv stats` output in the Data Package descriptor — gives downstream consumers schema + range information without an extra round-trip.
 
+### 9. Generate CKAN + DCAT-US metadata with `profile`
+
+```bash
+# ckan block (what DataPusher+ consumes) + a DCAT-US v3 Catalog, validated against GSA's JSON Schema
+qsv profile step2.csv --validate --catalog -o step2.metadata.json
+
+# data.gov-bound: fail instead of warn when a Required field is missing
+qsv profile step2.csv --validate --strict --catalog \
+  --initial-context publisher.json -o step2.metadata.json
+```
+
+A bare CSV can't supply `description`, `contactPoint` or `identifier`, so `--strict` refuses it until you seed them with `--initial-context` (or a `--spec`). Without `--strict`, the gaps are listed in `projection_warnings`. See [Metadata & Profiling](Metadata-Profiling#validation). (**Unreleased (after 23.0.1):** the projection switches to canonical unprefixed DCAT-US v3 keys; the `ckan` block is unchanged.)
+
 ## Solution — generate a CKAN-ready data dictionary
 
 ```bash
