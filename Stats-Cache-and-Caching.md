@@ -16,7 +16,7 @@ qsv leans heavily on **sidecar files** next to your CSV. Run `stats` once, and d
 | `<csv>.stats.csv` | `qsv stats` | Human-readable; not parsed by other commands |
 | `<csv>.stats.csv.data.jsonl` | `qsv stats --stats-jsonl` | The actual cache used by `frequency`, `schema`, `validate`, `pragmastat`, `pivotp`, `sqlp scoresql`, `tojsonl`, `sample`, `describegpt` |
 | `<csv>.stats.csv.json` | `qsv stats` | `stats` itself — records the arguments and qsv version used to build the cache; checked on the next run to decide whether the cache is still valid or must be recomputed |
-| `<csv>.freq.csv.data.jsonl` | `qsv frequency --frequency-jsonl` | `describegpt`, `scoresql`, future smart commands |
+| `<csv>.freq.csv.data.jsonl` | `qsv frequency --frequency-jsonl` | `frequency` itself (cache hits), `describegpt`, `scoresql`, `viz` |
 | `<csv>.schema.json` | `qsv schema` | `validate` |
 | `<csv>.pschema.json` | `qsv schema --polars` | `sqlp`, `joinp`, `pivotp` |
 
@@ -76,6 +76,8 @@ The cache is **timestamp-keyed against the source CSV**. If the source file's `m
 
 > [!IMPORTANT]
 > **Two validators, two files — they are not the same check.** `stats` itself also compares the **arguments and the qsv version** recorded in the `<csv>.stats.csv.json` signature sidecar before reusing its own `.stats.csv`. Downstream consumers read `<csv>.stats.csv.data.jsonl` and judge it by **mtime and parsing options only — no version check.** So after a qsv upgrade, `stats` recomputes while a `.data.jsonl` written by the older version keeps being served to `schema`, `frequency`, `tojsonl` and `viz smart` until the source CSV's mtime changes. On upgrade, regenerate deliberately: `qsv stats --force --stats-jsonl <file>`.
+>
+> **Unreleased (after 23.0.1):** `moarstats` and `pragmastat` now also treat the baseline as stale when its `.stats.csv.json` sidecar was written by a different qsv version, so their appended columns are recomputed after an upgrade ([#4655](https://github.com/dathere/qsv/pull/4655)). `--flexible` is part of the parsing-options key: a cache built from ragged data under `--flexible` is refused to a strict run, while a strict cache can still serve a `--flexible` run ([#4616](https://github.com/dathere/qsv/pull/4616)). And the `.stats.csv` / `.stats.csv.data.jsonl` pair is never more readable than its source CSV — a `0600` input gets `0600` caches, a world-readable one gets reusable ones ([#4622](https://github.com/dathere/qsv/pull/4622)).
 
 Deliberate bust:
 
@@ -133,6 +135,9 @@ Stored as JSONL with metadata per column. Two sentinel values appear for memory-
 ### Invalidation
 
 Same as the stats cache: stale if source CSV's mtime is newer. The cache is **NOT used** when `--ignore-case`, `--no-trim`, or `--weight` are active (those change how values are bucketed). Use `--force` to regenerate.
+
+> [!NOTE]
+> **Unreleased (after 23.0.1):** the frequency cache also checks the **qsv version** that wrote it ([#4618](https://github.com/dathere/qsv/pull/4618)). A plain `frequency` run that finds a cache from another version, for the same column selection, recomputes and **rewrites it in place** — it refreshes an existing cache but never creates one. `viz` rejects a version-stale cache without rewriting it and computes its own. `--flexible` is part of the key too (see above).
 
 ## The Polars schema cache
 

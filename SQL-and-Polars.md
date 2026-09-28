@@ -393,7 +393,7 @@ With `--agg smart` (the default), `pivotp` reads the [stats cache](Stats-Cache-a
 - [`moarstats`](Aggregation-and-Statistics) adds outlier profile, MAD/stddev and mean/median divergence, and quartile dispersion,
 - `moarstats --advanced` adds kurtosis, bimodality, entropy, and the Gini coefficient.
 
-In practice: a clean numeric column → `sum`; heavy-tailed / outlier-laden / skewed → `median`; mixed-sign → `mean` (to avoid `sum` cancellation); sparse or near-uniform → `len`; a single distinct value → `item`. The chosen function and the reasoning are printed to stderr (silence with `-q`). Smart only engages with a single value column; with multiple value columns it falls back to `first`.
+In practice: a clean numeric column → `sum`; heavy-tailed / outlier-laden / skewed → `median`; mixed-sign → `mean` (to avoid `sum` cancellation); sparse or near-uniform → `len`; a single distinct value → `item`. (**Unreleased (after 23.0.1):** a column is only treated as bimodal when its bimodality coefficient clears 0.555 **and** its excess kurtosis is negative, so heavily skewed single-peaked columns — amounts, counts, durations — are no longer mistaken for bimodal ones.) The chosen function and the reasoning are printed to stderr (silence with `-q`). Smart only engages with a single value column; with multiple value columns it falls back to `first`.
 
 ### Totals & subtotals
 

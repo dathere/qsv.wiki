@@ -100,6 +100,8 @@ qsv fixlengths ragged.csv > fixed.csv
 
 Or pass `--flexible` to commands that accept it (`count --flexible`).
 
+**Unreleased (after 23.0.1):** `stats` and `frequency` accept `--flexible` too. Without it, a ragged record used to kill them silently with no output (exit 133 / 139); they now report the error ([#4614](https://github.com/dathere/qsv/pull/4614)).
+
 ### BOM in the first column header
 
 Strip with:

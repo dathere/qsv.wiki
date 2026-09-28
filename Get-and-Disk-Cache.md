@@ -86,6 +86,7 @@ qsv sqlp      dc:big.csv "SELECT * FROM big WHERE amount > 100"
 
 - The **logical name** is set with `--name`. If omitted, it defaults to the source's terminal path segment (e.g. `big.csv` from `…/big.csv`). `--name` is ignored when multiple sources are given.
 - Reading a `dc:` handle transparently decompresses the blob to a temp CSV with a sibling `.idx`.
+- **Unreleased (after 23.0.1):** a `frequency --frequency-jsonl dc:<name>` cache is saved into the durable disk cache beside the stats cache and restored when the temp CSV is recreated, so the next `frequency`/`viz` run on the same `dc:` dataset hits it instead of recomputing ([#4641](https://github.com/dathere/qsv/pull/4641)). `get cache-prune`/`cache-clear` reclaim it. Re-materializing a `dc:` dataset also now streams the blob to disk rather than decoding it in memory first.
 - **Stale `dc:` entries are auto-refreshed** according to the entry's refresh policy (see below) — a `dc:` read can trigger a conditional revalidation before handing the data to the command.
 
 ### Sampling preview (`--sample`)
