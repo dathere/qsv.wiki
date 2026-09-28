@@ -32,6 +32,13 @@ The optimization secret: feed it a **Polars schema** (`.pschema.json` generated 
 >
 > [`count` itself was fixed in 23.0.1](Indexing-Compression-Diff#blank-lines-the-index-and-the-polars-fast-path), but the processing half is **not** fixed. If your file may contain blank lines, normalize it first — `qsv input data.csv > clean.csv` reads through qsv's csv reader and drops them.
 
+> [!IMPORTANT]
+> **Unreleased (after 23.0.1):** the next release moves Polars forward, and **four SQL behaviors change in ways that can break an existing query**:
+> - **String → date/time casts go through format inference and are strict.** `CAST(<string> AS DATE/TIME/TIMESTAMP)` fails the whole query on the first value it can't parse (`could not find an appropriate format to parse dates`, or ``conversion from `str` to `date` failed`` when only some rows parse). Use `TRY_CAST` to null just the bad rows, or `STRPTIME(col, '<format>')` for non-ISO layouts such as `10/31/2017` — inference has no month/day/year pattern.
+> - **Alias scope follows Postgres.** Once a table is aliased, its original name is out of scope: `SELECT wcp.City FROM wcp AS w` now errors with `no table or struct column named 'wcp' found` (it worked on 23.0.1). Refer to it as `w.City`.
+> - **A scalar subquery's aggregate binds to its own table**, so aggregating an outer-table column inside the subquery is an error instead of silently resolving.
+> - **Unaliased constants in a `GROUP BY` query** come out as `literal`, `literal:1`, `literal:2`, … instead of colliding on one column. Alias them.
+
 ### How tables get their names
 
 Each input file is registered as a table named after its **file stem** — `wcp.csv` → `wcp`, `country_continent.csv` → `country_continent`. You can also address inputs positionally as `_t_1`, `_t_2`, … (1-based, in argument order). Quote column names that contain spaces with double quotes (escaped as `\"` inside a double-quoted shell string).
@@ -207,7 +214,38 @@ qsv sqlp wcp.csv \
   "SELECT City, Country, Population,
      ROW_NUMBER() OVER (PARTITION BY Country ORDER BY Population DESC) AS rank_in_country
    FROM wcp"
+
+# correlated EXISTS: countries with at least one city over 10 million
+qsv sqlp wcp.csv \
+  "SELECT DISTINCT w.Country FROM wcp w
+   WHERE EXISTS (SELECT 1 FROM wcp b WHERE b.Country = w.Country AND b.Population > 10000000)"
 ```
+
+**Unreleased (after 23.0.1):** the next release adds more Polars SQL surface:
+
+```bash
+# ROLLUP subtotals, with GROUPING() telling a subtotal's NULL key apart from a NULL in the data.
+# --wnull-value labels the subtotal keys (they are otherwise written as empty fields).
+qsv sqlp --wnull-value '(all)' allegheny_property_sales.csv \
+  "SELECT INSTRTYPDESC, SALEDESC, COUNT(*) AS sales, GROUPING(SALEDESC) AS is_subtotal
+   FROM allegheny_property_sales
+   WHERE INSTRTYPDESC IN ('DEED','SHERIFF DEED') AND SALEDESC IN ('VALID SALE','OTHER')
+   GROUP BY ROLLUP(INSTRTYPDESC, SALEDESC)
+   ORDER BY INSTRTYPDESC, is_subtotal, SALEDESC"
+
+# approximate (sketch-based) quantile — faster than QUANTILE_CONT on large inputs
+qsv sqlp wcp.csv \
+  "SELECT Country, APPROX_QUANTILE(Population, 0.9) AS p90
+   FROM wcp WHERE Population IS NOT NULL GROUP BY Country"
+
+# bare date parts, typed DATE literals, and date +/- whole days
+qsv sqlp wcp.csv \
+  "SELECT WEEK(DATE '2024-12-31') AS wk, DAYOFWEEK(DATE '2024-12-31') AS dow,
+          DATE '2024-12-31' + 7 AS next_week FROM wcp LIMIT 1"
+# -> 1,2,2025-01-07
+```
+
+Also new: `GROUPING SETS (…)` and `CUBE(…)` alongside `ROLLUP`, plus `GROUPING_ID(k, …)`, which packs one bit per argument, most significant first, so argument order matters. There are bare `YEAR`, `QUARTER`, `MONTH`, `WEEK`, `DAY`, `DAYOFWEEK`, `DAYOFYEAR`, `HOUR`, `MINUTE` and `SECOND` functions. **`WEEK` and `DAYOFWEEK` are ISO-based**: `WEEK('2024-12-31')` is 1, because that day belongs to ISO week 1 of 2025, and Monday is day 1. `OVER` works on multi-argument aggregates (`CORR`, `COVAR_*`, `QUANTILE_*`, `STRING_AGG`). `NULLS FIRST/LAST` works inside a window's `ORDER BY`, but only with a single sort key; with two or more it is silently ignored ([pola-rs/polars#29390](https://github.com/pola-rs/polars/issues/29390)). `JOIN … ON (…)` constraints can be parenthesized. On 23.0.1 each of these is rejected as an unsupported function or syntax.
 
 ### SQL scripts (multi-query)
 
@@ -409,6 +447,8 @@ qsv pivotp 'Property Class' allegheny_property_sales.csv \
 ```
 
 `--grand-total` needs at least one index column; `--subtotal` needs at least two (the label lands in the second index column) and is pivot-mode only.
+
+For subtotals in long (un-pivoted) form, `sqlp` gains `GROUP BY ROLLUP(…)` in the next release — see [CTEs, subqueries & window functions](#ctes-subqueries--window-functions).
 
 ### Ordering, validation & parsing
 
