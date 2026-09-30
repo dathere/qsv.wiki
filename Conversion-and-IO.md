@@ -85,7 +85,9 @@ The format is picked from the **file extension**, so **stdin is not supported** 
 | Flag | Type | Description | Default |
 |---|---|---|---|
 | `--metadata <fmt>` | string | Dump variable metadata instead of the data. Valid values: `none`, `csv`, `json`, `pretty-json`. | `none` |
-| `--value-labels` | flag | Decode coded values to their label strings (e.g. `1` becomes `"Male"`) instead of writing the underlying codes. **Stata & SPSS only** — SAS keeps its value labels in a separate `.sas7bcat` catalog, which this command does not read yet. | |
+| `--value-labels` | flag | Decode coded values to their label strings (e.g. `1` becomes `"Male"`) instead of writing the underlying codes. **Stata & SPSS only** — SAS keeps its value labels in a separate `.sas7bcat` catalog, which this command does not read yet. **Unreleased (after 23.0.1):** SAS `.sas7bdat` files too, using the format catalog named by `--sas7bcat`, else `<name>.sas7bcat` or `formats.sas7bcat` beside the data file. Still not supported for `.xpt`. | |
+| `--sas7bcat <file>` | string | **Unreleased (after 23.0.1).** The SAS format catalog holding a `.sas7bdat` file's value labels. Implies `--value-labels`. | |
+| `--compress-numeric` | flag | **Unreleased (after 23.0.1).** Write float variables that only ever hold whole numbers as integers (`3.0` becomes `3`). Decided per variable over the whole file, so the file is read twice. | |
 | `-j, --jobs <arg>` | integer | Number of reader threads. Raising it speeds up large uncompressed files at the cost of memory, as out-of-order chunks have to be buffered to keep the rows in source order. **Row order is preserved either way.** | `1` |
 | `-b, --batch <size>` | integer | Number of rows to read into memory at a time. Does **not** apply to SPSS portable (`.por`) files — they have no chunked reader upstream, so they are read whole & memory scales with the file. | `50000` |
 | `-o, --output <file>` | string | Write output to `<file>` instead of stdout. | |
@@ -104,7 +106,7 @@ qsv stats nhanes.csv | qsv table
 # default: the underlying codes survive, so `frequency`/`stats` see real numbers
 qsv readstat survey.sav | qsv frequency --select sex
 
-# --value-labels decodes them to "Male"/"Female" instead (Stata & SPSS only)
+# --value-labels decodes them to "Male"/"Female" instead (Stata & SPSS; SAS too, unreleased)
 qsv readstat --value-labels survey.sav --output survey_labelled.csv
 ```
 
@@ -129,8 +131,16 @@ These formats store a coded value (`1`) alongside a *value label* (`"Male"`) hel
 
 Pass `--value-labels` when you want the human-readable strings instead. It is **Stata & SPSS only**: SAS keeps value labels in a separate `.sas7bcat` catalog that is not wired into the data path, so the command **errors on a SAS file** rather than silently ignoring the flag.
 
+**Unreleased (after 23.0.1):** SAS labels are supported ([#4626](https://github.com/dathere/qsv/issues/4626)). `--value-labels` on a `.sas7bdat` file uses its format catalog: `<name>.sas7bcat`, then `formats.sas7bcat`, beside the data file. `--sas7bcat <file>` names one explicitly. If no catalog is found, the command fails with a hint instead of silently writing codes. `--metadata` then includes each labeled SAS variable's `value_labels`.
+
+```bash
+qsv readstat --sas7bcat formats.sas7bcat survey.sas7bdat --output survey_labelled.csv
+```
+
 > [!NOTE]
 > **Numeric variables arrive as floats.** These formats store every numeric as a double, so an integer-looking column converts with a decimal point — a `YEAR` of `1948` becomes `1948.0`, and a coded `sex` of `1` becomes `1.0`. `QSV_POLARS_FLOAT_PRECISION` controls how many decimal places are written (see [Environment Variables](Environment-Variables)).
+>
+> **Unreleased (after 23.0.1):** `--compress-numeric` writes such variables as integers (`1948`, `1`) when every value in them is a whole number ([#4661](https://github.com/dathere/qsv/issues/4661)).
 
 ### Variable metadata
 
