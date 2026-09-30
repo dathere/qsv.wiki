@@ -153,6 +153,8 @@ qsv readstat --metadata pretty-json panel.dta > panel_dictionary.json
 
 > [!NOTE]
 > **Stata extended missing values** (`.a` through `.z`) render as `NaN`, not as empty cells. Ordinary missing values do come out empty.
+>
+> **Unreleased (after 23.0.1):** fixed upstream in polars-readstat-rs 0.23.2 ([#4627](https://github.com/dathere/qsv/issues/4627)). Stata `.a`-`.z` now come out as empty cells in every storage type. To keep them, use `--sentinels-as value|label`, which also works for SAS and SPSS user-defined missing values ([#4625](https://github.com/dathere/qsv/issues/4625)).
 
 ### Current limitation — conversion only
 
