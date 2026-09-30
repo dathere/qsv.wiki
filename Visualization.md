@@ -543,6 +543,25 @@ claim the data does not support:
 > [!TIP]
 > Prefer **`--denominator-key`** when the boundary file already carries the figure.
 
+<a name="region-map-measure"></a>
+### What the region map colors
+
+**Unreleased (after 23.0.1)** ([#4683](https://github.com/dathere/qsv/issues/4683)). A `viz smart` map keyed by a region-code column draws up to four panels:
+
+1. **Count** of rows per region. It is skipped when every region has exactly the same number of rows, which is typical of pre-aggregated data (one row per state × year × type). There the count map is a single flat shade, and its rate map would only redraw the denominator upside down. A note on stderr says so; `--agg count` keeps the map.
+2. **Count rate** beside it, when a denominator is available (see above).
+3. **Total of the additive measure** per region, e.g. "Total Payment Amount (USD) by State Code (2019–2025)". The title names the date span when the data covers several years, because the total is cumulative.
+4. **That total's rate**, e.g. "… per resident", when a denominator is available.
+
+Which measure is totalled:
+
+- **Only a measure whose aggregation is `sum`.** That is its `x-qsv.aggregation`, or the default for its concept after qsv's intensive-measure check. A money column declared `aggregation: mean` (a pre-averaged payment) is never totalled.
+- **Money and amounts come before counts** ([#4684](https://github.com/dathere/qsv/issues/4684)), then decimals before whole numbers, then the leftmost column.
+- **Populations, areas and declared denominators are never totalled.** Nor is any column that repeats one value on every row of its region: such a column describes the region, not its rows, so summing it multiplies it by the row count. The map shows the region's own value instead, with a note. The flip side is that a genuinely per-row amount that happens to be identical within every region (a flat fee per region) is shown the same way rather than totalled.
+- **With no additive measure**, the third panel is the per-region **median** of a tagged measure, as before.
+
+**`--value` / `--agg` override the choice.** `--value <col>` maps that column's per-region total; add `--agg mean|min|max` for an average, minimum or maximum instead (no rate panel for those, since dividing an average by a population means nothing). Both flags need `--geojson`. `--agg` other than `count` needs `--value`, and `--value` must be numeric. If no region-code map gets built (a point-in-polygon map, or image output), qsv says the flags were not applied.
+
 <a name="pipelines"></a>
 ### Declaring a pipeline — funnel or bridge
 
@@ -1106,6 +1125,7 @@ piped or redirected — and can be turned off by setting
 - **Year labels no longer drop out of mid-width time axes** ([#4686](https://github.com/dathere/qsv/issues/4686)). The label-thinning script now measures label widths and uses an even stride, so all seven years of a 2019–2025 series show from about 400 px (about 600 px before).
 - **`--geojson census:state`: automatic state boundaries** ([#4681](https://github.com/dathere/qsv/issues/4681)). `auto` resolves columns of USPS codes or state FIPS against the Census States layer, so `viz smart --geojson auto --denominator census` now works on state-level data. In `viz smart`, a state column is tried only after every county, ZIP, tract, place and city column has failed, so datasets that carry a state column for disambiguation keep their county maps.
 - **`--denominator census` excludes and reports what it can't cover** ([#4680](https://github.com/dathere/qsv/issues/4680)). Territory and military codes (AS, GU, MP, VI, AA/AE/AP, FM/MH/PW), and counties in states the ACS doesn't cover, used to abort the run. They are now left out of the rate and listed on stderr.
+- **Region maps total the additive measure, not just count rows** ([#4683](https://github.com/dathere/qsv/issues/4683), [#4684](https://github.com/dathere/qsv/issues/4684)). The measure panel of a `viz smart` region-code map now shows each region's **total** of the dictionary's additive measure (e.g. payment dollars by state), with its own rate panel when a denominator is available. The per-region median is now only the fallback. Money ranks ahead of counts, and pre-aggregated data no longer gets a flat count map. See [What the region map colors](#region-map-measure).
 - **Seasonality rings: cycles are detected, not assumed** ([#4672](https://github.com/dathere/qsv/pull/4672)). Hour of day, day of week and month of year are each scored, and every cycle that passes gets its own polar ring, side by side in one panel, strongest first. A dataset with no real cycle gets no panel.
   - Rings plot each slot relative to its local average (`1.84× average`) instead of raw counts.
   - A cycle is drawn only if it repeats consistently, is large enough to see, and passes a significance test at the 1% level. Counts are first compared with a moving average one cycle wide, which removes trend and uneven date coverage, and monthly counts are adjusted for month length.
