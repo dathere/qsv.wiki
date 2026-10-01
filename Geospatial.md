@@ -101,6 +101,20 @@ qsv geocode suggest city_col --country US -f \
 
 The `%dyncols:` directive expands to multiple new columns named on the left of each `:` pair.
 
+**Restricting to a state or province (`--admin1`)**
+
+```bash
+# a column of Florida city names
+qsv geocode suggest city --admin1 US.FL -f "{name}, {admin1}" fl_cities.csv
+```
+
+**Unreleased (after 23.0.1)** ([#4687](https://github.com/dathere/qsv/issues/4687)):
+
+- **`--admin1` is a strict filter.** Only a place inside the listed admin1s is returned. A value with no match there is left unchanged (or set to `--invalid-result`), and stderr reports how many. Before, `suggest` fell back to the best match anywhere, so `Inverness` under `US.FL` came back as Inver Grove Heights, **Minnesota**. Small towns missing from the default index are the usual cause of a miss, and `index-load 1000` finds more of them ([choosing a population floor](#choosing-a-population-floor)).
+- **US territories work:** `US.PR`, `US.VI`, `US.GU`, `US.AS` and `US.MP`. Geonames files them as countries of their own, so `--admin1 US.PR` used to find no Puerto Rico place at all (Ponce came back as Ponca City). An explicit `--country US` admits them too.
+- **Mixed code lists infer every country**, so `--admin1 US.NY,US.PR` needs no `--country`. Admin1 *names* still need `--country`.
+- **Exact names win.** The fuzzy search treats any name that merely starts with the value as a perfect match and breaks ties by population, so "Davis" used to return San Diego. A place whose own name is the value now wins, with or without `--admin1`.
+
 ### Reverse geocoding (`reverse`)
 
 **Example: reverse-geocode NYC 311 lat/lon to Borough / NTA**
