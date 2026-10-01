@@ -333,6 +333,14 @@ qsv describegpt sensor_readings.csv --all \
   -u https://api.openai.com/v1 -m gpt-4o -k "$OPENAI_API_KEY"
 ```
 
+**Declare the columns you added.** If you enriched the extract before describing it (a lookup, a join, a computed field), say so in the context file. Otherwise the gaps in those columns read as defects of the *source* data. **Unreleased (after 23.0.1)**, documented in [#4690](https://github.com/dathere/qsv/issues/4690): on a CMS Open Payments extract with a ZIP→county lookup, the description reported its 57 blank counties as "geographic data is incomplete". With this one line added, gemma-4-31b called them "Enrichment Gaps … not missing from the original CMS source" in 2 of 2 runs:
+
+```markdown
+- County_FIPS / County_Name are NOT part of the CMS file. They were added afterwards by looking up
+  each ZIP code in the Census 2020 ZCTA-to-county relationship file. A blank county means that ZIP
+  had no county match; it is a gap in that enrichment step, not missing CMS data.
+```
+
 ### Content Types — semantic column labels (new in 20.1.0)
 
 Pass `--infer-content-type` and `describegpt` asks the LLM to tag each column with a **semantic Content Type** from a curated 49-token vocabulary that covers people (`first_name`, `last_name`, `full_name`, `job_title`, …), addresses (`building_number`, `street_name`, `street_address`, `city`, `state`, `state_abbr`, `zip_code`, `country`, `country_code`, …), contact info (`email`, `phone`, `username`), technical identifiers (`ip_address`, `ipv6_address`, `mac_address`, `uuid`, `url`), payment (`credit_card`, `currency_code`, `isbn`), and more (`industry`, `profession`, `license_plate`, …). The full token list and the faker each token maps to lives in [`src/cmd/synthesize/faker_map.rs`](https://github.com/dathere/qsv/blob/master/src/cmd/synthesize/faker_map.rs).
