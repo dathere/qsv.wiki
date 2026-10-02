@@ -86,7 +86,7 @@ The format is picked from the **file extension**, so **stdin is not supported** 
 |---|---|---|---|
 | `--metadata <fmt>` | string | Dump variable metadata instead of the data. Valid values: `none`, `csv`, `json`, `pretty-json`. | `none` |
 | `--value-labels` | flag | Decode coded values to their label strings (e.g. `1` becomes `"Male"`) instead of writing the underlying codes. **Stata & SPSS only** — SAS keeps its value labels in a separate `.sas7bcat` catalog, which this command does not read yet. **Unreleased (after 23.0.1):** SAS `.sas7bdat` files too, using the format catalog named by `--sas7bcat`, else `<name>.sas7bcat` or `formats.sas7bcat` beside the data file. Still not supported for `.xpt`. | |
-| `--sas7bcat <file>` | string | **Unreleased (after 23.0.1).** The SAS format catalog holding a `.sas7bdat` file's value labels. Implies `--value-labels`. | |
+| `--sas7bcat <file>` | string | **Unreleased (after 23.0.1).** Names the SAS format catalog holding a `.sas7bdat` file's value labels, for `--value-labels`, `--sentinels-as label` or `--metadata`. On its own it is refused for the data. | |
 | `--compress-numeric` | flag | **Unreleased (after 23.0.1).** Write float variables that only ever hold whole numbers as integers (`3.0` becomes `3`). Decided per variable over the whole file, so the file is read twice. | |
 | `-j, --jobs <arg>` | integer | Number of reader threads. Raising it speeds up large uncompressed files at the cost of memory, as out-of-order chunks have to be buffered to keep the rows in source order. **Row order is preserved either way.** | `1` |
 | `-b, --batch <size>` | integer | Number of rows to read into memory at a time. Does **not** apply to SPSS portable (`.por`) files — they have no chunked reader upstream, so they are read whole & memory scales with the file. | `50000` |
@@ -131,7 +131,7 @@ These formats store a coded value (`1`) alongside a *value label* (`"Male"`) hel
 
 Pass `--value-labels` when you want the human-readable strings instead. It is **Stata & SPSS only**: SAS keeps value labels in a separate `.sas7bcat` catalog that is not wired into the data path, so the command **errors on a SAS file** rather than silently ignoring the flag.
 
-**Unreleased (after 23.0.1):** SAS labels are supported ([#4626](https://github.com/dathere/qsv/issues/4626)). `--value-labels` on a `.sas7bdat` file uses its format catalog: `<name>.sas7bcat`, then `formats.sas7bcat`, beside the data file. `--sas7bcat <file>` names one explicitly. If no catalog is found, the command fails with a hint instead of silently writing codes. `--metadata` then includes each labeled SAS variable's `value_labels`.
+**Unreleased (after 23.0.1):** SAS labels are supported ([#4626](https://github.com/dathere/qsv/issues/4626)). `--value-labels` on a `.sas7bdat` file uses its format catalog: `<name>.sas7bcat`, then `formats.sas7bcat`, beside the data file. `--sas7bcat <file>` names one explicitly. If no catalog is found, the command fails with a hint instead of silently writing codes. `--metadata` then includes each labeled SAS variable's `value_labels`. `--sentinels-as label` uses the same catalog to label only the sentinels `.A`-`.Z` & `._`, leaving the values as codes unless `--value-labels` is also given. `--metadata` lists sentinel labels as `MISSING_A`, etc.
 
 ```bash
 qsv readstat --sas7bcat formats.sas7bcat survey.sas7bdat --output survey_labelled.csv
