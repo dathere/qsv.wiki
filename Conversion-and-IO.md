@@ -89,7 +89,7 @@ The format is picked from the **file extension**, so **stdin is not supported** 
 | `--sas7bcat <file>` | string | **Unreleased (after 23.0.1).** Names the SAS format catalog holding a `.sas7bdat` file's value labels, for `--value-labels`, `--sentinels-as label` or `--metadata`. On its own it is refused for the data. | |
 | `--compress-numeric` | flag | **Unreleased (after 23.0.1).** Write float variables that only ever hold whole numbers as integers (`3.0` becomes `3`). Decided per variable over the whole file, so the file is read twice. | |
 | `-j, --jobs <arg>` | integer | Number of reader threads. Raising it speeds up large uncompressed files at the cost of memory, as out-of-order chunks have to be buffered to keep the rows in source order. **Row order is preserved either way.** | `1` |
-| `-b, --batch <size>` | integer | Number of rows to read into memory at a time. Does **not** apply to SPSS portable (`.por`) files — they have no chunked reader upstream, so they are read whole & memory scales with the file. | `50000` |
+| `-b, --batch <size>` | integer | Number of rows to read into memory at a time. Does **not** apply to SPSS portable (`.por`) files — they have no chunked reader upstream, so they are read whole & memory scales with the file. **Unreleased (after 23.0.1):** nor to SPSS `.sav`/`.zsav` files while their sentinels are tracked (see below), which also reads them whole. | `50000` |
 | `-o, --output <file>` | string | Write output to `<file>` instead of stdout. | |
 | `-d, --delimiter <arg>` | string | The delimiter to use when writing CSV data. Must be a single character. | `,` |
 
@@ -158,6 +158,8 @@ qsv readstat --metadata pretty-json panel.dta > panel_dictionary.json
 
 > [!WARNING]
 > **SPSS portable (`.por`) files are read whole.** There is no chunked reader for `.por` upstream, so `--batch` does **not** bound its memory — peak usage scales with the file size. This is the only reason the command is marked 🤯; every other supported format streams with constant memory. For a large `.por`, convert on a machine with headroom (or ask the publisher for a `.sav`).
+>
+> **Unreleased (after 23.0.1):** SPSS `.sav`/`.zsav` files are also read whole while their user-defined missing values are tracked: with `--sentinels-as value|label`, or by the default sentinel check below when a variable declares missing values. Pass `--sentinels-as none` to stream them.
 
 **`--jobs` trades memory, not order.** Row order is preserved at *any* `--jobs` setting. Above one thread the readers take a chunk-interleaving path, and out-of-order chunks are buffered back into source order — which costs memory, not correctness. The default of `1` therefore keeps memory flat; raise it to speed up large uncompressed files.
 
@@ -165,6 +167,12 @@ qsv readstat --metadata pretty-json panel.dta > panel_dictionary.json
 > **Stata extended missing values** (`.a` through `.z`) render as `NaN`, not as empty cells. Ordinary missing values do come out empty.
 >
 > **Unreleased (after 23.0.1):** fixed upstream in polars-readstat-rs 0.23.2 ([#4627](https://github.com/dathere/qsv/issues/4627)). Stata `.a`-`.z` now come out as empty cells in every storage type. To keep them, use `--sentinels-as value|label`, which also works for SAS and SPSS user-defined missing values ([#4625](https://github.com/dathere/qsv/issues/4625)).
+>
+> **Unreleased (after 23.0.1): dropped sentinels are reported** ([#4708](https://github.com/dathere/qsv/issues/4708)). Without `--sentinels-as`, `readstat` still writes them as empty cells, but warns at the end how many it dropped, in which variables, with an example:
+> ```
+> 5 sentinels (user-defined missing values) in 3 variables (income, rating, name) were written as empty cells, e.g. 99 in income. Use --sentinels-as value to keep them, or --sentinels-as none to skip this check.
+> ```
+> The output is unchanged. `--sentinels-as none` skips the check. It is also skipped at `--jobs` above 1, because tracking sentinels reads the file on a single thread. For SPSS files that declare missing values, the check costs about +76% time and reads the file whole (see above).
 
 ### Current limitation — conversion only
 
