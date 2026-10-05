@@ -147,9 +147,11 @@ See also: [`/docs/help/stats.md`](https://github.com/dathere/qsv/blob/master/doc
 
 ## `moarstats`
 
-Adds up to 56 more measures — univariate (Pearson's second skewness, IQR-to-range ratio, Z-scores of min/max/mode, quartile coefficient of dispersion, …), outlier, and `--bivariate` pair statistics — plus W3C XSD datatype mapping to an existing `.stats.csv`. Multithreaded with an index.
+Adds up to 73 more measures (56 before 24.0.0) — univariate (Pearson's second skewness, IQR-to-range ratio, Z-scores of min/max/mode, quartile coefficient of dispersion, …), outlier, and `--bivariate` pair statistics — plus W3C XSD datatype mapping to an existing `.stats.csv`. Multithreaded with an index.
 
 `moarstats` looks for `<FILESTEM>.stats.csv` and runs `stats` first if it doesn't exist.
+
+Worked example of the 24.0.0 measures as data-quality checks: [Recipe: Data-Quality Signals with moarstats](Recipe-Data-Quality-moarstats).
 
 **Example: extend allegheny property sales stats**
 

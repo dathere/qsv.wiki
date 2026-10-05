@@ -138,6 +138,55 @@ Three integration shapes:
 2. **Claude Cowork Plugin** — 15 skills + 3 agents on top of the MCP server, for Claude Desktop. See [Claude Cowork Plugin](Claude-Cowork-Plugin).
 3. **`qsv describegpt`** — qsv calls any OpenAI-compatible LLM directly (including Ollama / LM Studio / Jan local LLMs). See [AI & Documentation](AI-and-Documentation).
 
+## Agents & pipelines — tool definitions from the binary
+
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0).** Any agent framework or pipeline can get JSON tool definitions straight from the qsv on its `PATH`, with no MCP server involved. Because the binary generates them from its own usage text, they always match the installed version and feature set. ([What the flags are](AI-and-Documentation#machine-readable-command-definitions).)
+
+**Export everything once:**
+
+```bash
+qsv --export-tool-definitions defs/
+# Exported 75 tool definition(s) to defs/tool-definitions and help Markdown to defs/help
+ls defs
+# help  manifest.json  tool-definitions
+```
+
+`defs/tool-definitions/` holds one file per command (`qsv-count.json`, `qsv-writestat.json`, …). `defs/help/` holds the matching help Markdown. `manifest.json` describes this particular binary:
+
+```bash
+jq '{qsv_version, binary, commands: (.commands|length), mcp_skills: (.mcp_skills|length)}' defs/manifest.json
+# { "qsv_version": "24.0.0", "binary": "qsv", "commands": 75, "mcp_skills": 57 }
+```
+
+**Gate a pipeline on what's installed.** Prebuilts and custom builds carry different feature sets, so check before you call a command:
+
+```bash
+jq -e '.commands | index("writestat")' defs/manifest.json >/dev/null \
+  || { echo "this qsv has no writestat (needs 24.0.0+ with the readstat feature)"; exit 1; }
+
+# commands this binary has that are outside the MCP skill set
+jq -c '.commands - .mcp_skills' defs/manifest.json
+# ["apply","behead","clean","color","denull","edit","fetch","fetchpost","fixedwidth","flatten","foreach","geoconvert","lens","luau","pro","profile","scoresql","snappy"]
+```
+
+**Read one command's definition.** Each file is a `{name, version, description, category, command: {subcommand, args, options}, examples, hints}` object. You can also get it without exporting:
+
+```bash
+qsv writestat --help --format json | jq -r '.command.options[] | "\(.flag)\t\(.type)"'
+# --compress    flag
+# --delimiter   string
+# --dictionary  string
+# --format      string
+# --lossy       flag
+# --output      string
+# --table-name  string
+
+qsv frequency --help --format json | jq -c '.command.options[] | select(.flag=="--limit")'
+# {"flag":"--limit","type":"number","description":"Limit the frequency table to the N most common items. ...","default":10}
+```
+
+Feed these files to whatever tool-registration format your agent framework expects. Regenerate them after every `qsv --update`, because the definitions follow the binary.
+
 ## qsv pro Bridge
 
 The **`qsv pro`** command bridges to the [qsv pro](https://qsvpro.dathere.com) desktop API. qsv pro must be running on the same machine. Two subcommands:

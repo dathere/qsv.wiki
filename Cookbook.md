@@ -38,6 +38,7 @@ Task-oriented recipes. Each recipe follows the same shape: **Problem** → **Dat
 | Recipe | Tier | Anchor dataset | Commands used |
 |---|---|---|---|
 | [Stats → Insights](Recipe-Stats-to-Insights) | Intermediate | NYC 311 | `stats`, `moarstats`, `pragmastat`, `describegpt` |
+| [Data-Quality Signals with moarstats](Recipe-Data-Quality-moarstats) | Intermediate | NYC capital projects | `moarstats` (Benford MAD, robust z, lag-1, Cramér's V) |
 | [Build a Data Pipeline](Recipe-Build-a-Data-Pipeline) | Advanced | Allegheny property sales | `safenames`, `schema`, `validate`, `sqlp`, `pivotp`, `template` |
 
 ### Combine & compare
@@ -64,6 +65,7 @@ Task-oriented recipes. Each recipe follows the same shape: **Problem** → **Dat
 | Recipe | Tier | Anchor dataset | Commands used |
 |---|---|---|---|
 | [CKAN Integration](Recipe-CKAN-Integration) | Intermediate | any CKAN portal | `safenames`, `applydp`, `to postgres`, DataPusher+ |
+| [DCAT-US v3 for data.gov](Recipe-DCAT-US-data-gov) | Intermediate | `boston311-100.csv` | `profile --validate --strict` |
 
 For a per-command reference (vs. per-task), see the [Command Reference](Command-Reference).
 

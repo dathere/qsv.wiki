@@ -33,12 +33,12 @@ Skip blocks you don't need: `--no-projection` drops the projection block (keepin
 
 | `--profile` | Vocabulary | Consumed by | Validator (`--validate`) |
 |---|---|---|---|
-| [`dcat-us-v3`](https://github.com/dathere/qsv/blob/master/resources/profiles/dcat-us-v3.yaml) *(default)* | [DCAT-US v3](https://resources.data.gov/resources/dcat-us3/) JSON-LD | data.gov harvesters | vendored GSA JSON Schema |
+| [`dcat-us-v3`](https://github.com/dathere/qsv/blob/master/resources/profiles/dcat-us-v3.yaml) *(default)* | [DCAT-US v3](https://resources.data.gov/resources/dcat-us3/) JSON (canonical, unprefixed — no longer JSON-LD as of 24.0.0) | data.gov harvesters | vendored GSA JSON Schema |
 | [`dcat-ap-v3`](https://github.com/dathere/qsv/blob/master/resources/profiles/dcat-ap-v3.yaml) | [DCAT-AP v3](https://semiceu.github.io/DCAT-AP/releases/3.0.0/) | EU data portals | `pyshacl` over bundled SHACL shapes |
 | [`croissant`](https://github.com/dathere/qsv/blob/master/resources/profiles/croissant.yaml) | [Croissant 1.1](https://docs.mlcommons.org/croissant/docs/croissant-spec-1.1.html) JSON-LD | mlcommons / Hugging Face / Kaggle | `mlcroissant` |
 | [`geoconnex`](https://github.com/dathere/qsv/blob/master/resources/profiles/geoconnex.yaml) | [Geoconnex](https://docs.geoconnex.us/reference/overview) JSON-LD | Internet of Water tooling | `pyshacl` over bundled SHACL shapes |
 
-`geoconnex` is gated behind the `geoconnex` cargo feature — on by default in `qsv` (via `distrib_features`), opt-in for `qsvdp` (`-F datapusher_plus,geoconnex`).
+`geoconnex` is gated behind the `geoconnex` cargo feature. **No prebuilt binary includes it**: build from source with `-F geoconnex` (it is part of `distrib_features`/`all_features`), or `-F datapusher_plus,geoconnex` for `qsvdp`. On a prebuilt, `--profile geoconnex` fails with `unknown --profile`.
 
 `--profile` also accepts a **path** to a custom YAML profile. Embedded names always win over same-named files, so give custom profiles a non-clashing name. See [`resources/profiles/README.md`](https://github.com/dathere/qsv/blob/master/resources/profiles/README.md) for the schema and authoring guide.
 
@@ -48,6 +48,8 @@ Skip blocks you don't need: `--no-projection` drops the projection block (keepin
 ## Validation
 
 `--validate` checks the emitted projection against the active profile's declared validators (see table above). By default violations are appended to `projection_warnings`. Add `--strict` to **fail the command** on Required-severity findings instead of just warning (24.0.0+; on 23.0.1 and earlier it aborted on any finding).
+
+Step-by-step, from a bare CSV to a projection that passes `--strict`: [Recipe: DCAT-US v3 for data.gov](Recipe-DCAT-US-data-gov).
 
 > [!NOTE]
 > **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** DCAT-US validation is stricter and more precise ([#4632](https://github.com/dathere/qsv/pull/4632), [#4633](https://github.com/dathere/qsv/pull/4633)):

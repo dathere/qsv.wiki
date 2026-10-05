@@ -35,7 +35,7 @@ ls NYC_311_SR_2010-2020-sample-1M.csv.*
 
 Two sidecar files are written: a human-readable `.stats.csv` and a machine-readable `.data.jsonl`. Every "smart" command after this (frequency, schema, pragmastat, pivotp, sqlp scoresql, describegpt) picks up the JSONL automatically.
 
-### 2. Extended stats — 56 more measures via moarstats
+### 2. Extended stats — 73 more measures via moarstats
 
 ```bash
 qsv moarstats NYC_311_SR_2010-2020-sample-1M.csv
