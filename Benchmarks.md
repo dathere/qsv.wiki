@@ -7,12 +7,11 @@ sample of NYC's 311 data, timed with [hyperfine](https://github.com/sharkdp/hype
 for the methodology and the raw CSVs.
 
 > [!NOTE]
-> **23.0.1 — un-indexed regression, under investigation.** Un-indexed `count` is ~8.6x slower
-> than 22.0.1, and several other un-indexed benchmarks fell 34-58%, while their indexed
-> counterparts improved. The un-indexed row count routes through polars, and this release moved
-> polars from crates.io 0.55.2 to the `py-1.44.2` git pin; the indexed path reads the index
-> instead and is unaffected. Tracked in [#4603](https://github.com/dathere/qsv/issues/4603) — building an index sidesteps it
-> entirely.
+> **23.0.1 un-indexed regression — fixed in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0).** On 23.0.1,
+> un-indexed `count` was ~8.6x slower than 22.0.1, and several other un-indexed benchmarks fell
+> 34-58%: the polars bump had made the un-indexed row count single-threaded. 24.0.0 makes it
+> multithreaded again ([#4603](https://github.com/dathere/qsv/issues/4603)). The charts below were
+> generated for 23.0.1 and still show the regression until they are regenerated.
 
 > Looking for the **full per-command timing tables**? See the classic
 > [tabular benchmarks at qsv.dathere.com](https://qsv.dathere.com/benchmarks). This page is the

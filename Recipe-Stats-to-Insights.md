@@ -47,7 +47,7 @@ qsv moarstats NYC_311_SR_2010-2020-sample-1M.csv
 #  - ...
 ```
 
-**Unreleased (after 23.0.1):** `moarstats` adds 17 more measures (73 in all). Worth reaching for here: `mad_normalized`/`iqr_normalized` (outlier-resistant estimates of sigma — compare them with `stddev` to see how much the tail inflates it), `zero_share` (zero-inflation), and with `--advanced`: `moment_skewness`, the L-moments, `lag1_autocorrelation` (drift or clustering in file order) and `benford_mad` (first-digit conformity, a fabrication / data-entry signal).
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** `moarstats` adds 17 more measures (73 in all). Worth reaching for here: `mad_normalized`/`iqr_normalized` (outlier-resistant estimates of sigma — compare them with `stddev` to see how much the tail inflates it), `zero_share` (zero-inflation), and with `--advanced`: `moment_skewness`, the L-moments, `lag1_autocorrelation` (drift or clustering in file order) and `benford_mad` (first-digit conformity, a fabrication / data-entry signal).
 
 These extras matter when your data has outliers or asymmetric distributions — exactly the case for NYC 311 (TAT has a heavy right tail).
 

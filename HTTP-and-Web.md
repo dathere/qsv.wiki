@@ -98,7 +98,7 @@ qsv fetch URL data.csv --report d --new-column response > out.csv
 # Short (s) has the same six columns without the "qsv_fetch_" prefix.
 ```
 
-**Example: a legacy API that serves latin-1 without saying so** (**Unreleased (after 23.0.1):**)
+**Example: a legacy API that serves latin-1 without saying so** (**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0)**)
 
 ```bash
 # Used only when the response's Content-Type carries no charset; a declared charset always wins.

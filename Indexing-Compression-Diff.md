@@ -117,7 +117,7 @@ QSV_AUTOINDEX_SIZE=1 qsv stats --infer-dates f.zip
 | Each parallel worker rebuilt its own resolved `Config` | Resolved `Config`s are **shared** with the workers |
 
 > [!NOTE]
-> **Unreleased (after 23.0.1):** in 23.0.1 only *auto*-indexing was atomic — a failed `qsv index`, or the index `stats`/`frequency`/`moarstats` build internally, could leave a truncated `.idx` that later commands trusted, reporting a wrong row count at exit 0. **All three index writers now build into a temp file and rename into place**, and a malformed or truncated `.idx` from any source is ignored with a warning instead of being used ([#4631](https://github.com/dathere/qsv/pull/4631)).
+> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** in 23.0.1 only *auto*-indexing was atomic — a failed `qsv index`, or the index `stats`/`frequency`/`moarstats` build internally, could leave a truncated `.idx` that later commands trusted, reporting a wrong row count at exit 0. **All three index writers now build into a temp file and rename into place**, and a malformed or truncated `.idx` from any source is ignored with a warning instead of being used ([#4631](https://github.com/dathere/qsv/pull/4631)).
 
 Net effect: stale or wrong index reuse is gone, and an index whose permissions you deliberately tightened stays that way across rebuilds.
 

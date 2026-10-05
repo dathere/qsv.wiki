@@ -7,7 +7,7 @@ Every qsv command, grouped by category. This page is the **index** — each row 
 The exact set of commands in your binary depends on the [variant](Binary-Variants) and its enabled feature flags — run `qsv --list` to see what's available.
 
 > [!NOTE]
-> **How to read this table.** The category page tells you *when* to reach for a command and *how* it composes. The `/docs/help/<cmd>.md` page tells you *exactly which flags exist*. Use both.
+> **How to read this table.** The category page tells you *when* to reach for a command and *how* it composes. The `/docs/help/<cmd>.md` page tells you *exactly which flags exist*. Use both. Since [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0) the binary can also print it: `qsv <command> --help --format md` (help Markdown) or `--format json` (a JSON tool definition) — see [AI & Documentation](AI-and-Documentation#machine-readable-command-definitions).
 
 ## Legend
 
@@ -82,7 +82,7 @@ Numbers, distributions, dedup, ext-* commands.
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
 | [stats](Aggregation-and-Statistics#stats) | 📇🤯🏎️👆🪄 | 48 summary stats + guaranteed type inference | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/stats.md) |
-| [moarstats](Aggregation-and-Statistics#moarstats) | 📇🏎️ | +56 more stats (outliers, robust, bivariate); **Unreleased (after 23.0.1):** 73 | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/moarstats.md) |
+| [moarstats](Aggregation-and-Statistics#moarstats) | 📇🏎️ | +73 more stats (outliers, robust, L-moments, Benford, bivariate) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/moarstats.md) |
 | [frequency](Aggregation-and-Statistics#frequency) | 📇😣🏎️👆🪄 | Frequency distribution per column | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/frequency.md) |
 | [pragmastat](Aggregation-and-Statistics#pragmastat) | 📇🤯🪄 | Pragmatic stats (date/datetime aware) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pragmastat.md) |
 | [dedup](Aggregation-and-Statistics#dedup) | 🤯🚀👆 | Drop duplicate rows (streaming & full) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/dedup.md) |
@@ -130,7 +130,8 @@ Move between formats: Parquet, Excel, ODS, SAS/Stata/SPSS, JSON, JSONL, SQLite, 
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
 | [excel](Conversion-and-IO#excel) | 🚀 | Export Excel/ODS sheets to CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/excel.md) |
-| [readstat](Conversion-and-IO#readstat) | ✨🤯🐻‍❄️🚀 | SAS/Stata/SPSS → CSV — codes by default, `--value-labels` to decode, `--metadata` to dump the variable dictionary; streams except SPSS portable `.por`, which is read whole (new in 23.0.1) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/readstat.md) |
+| [readstat](Conversion-and-IO#readstat) | ✨🤯🐻‍❄️🚀 | SAS/Stata/SPSS → CSV — codes by default, `--value-labels` to decode, `--metadata` to dump the variable metadata, `--dictionary` to write a JSON Schema data dictionary (24.0.0); streams except SPSS portable `.por`, which is read whole (new in 23.0.1) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/readstat.md) |
+| [writestat](Conversion-and-IO#writestat) | ✨🤯🐻‍❄️ | CSV → SPSS (`.sav`/`.por`), Stata (`.dta`) or SAS transport (`.xpt`); with a `readstat --dictionary`, restores labels & missing values (new in 24.0.0) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/writestat.md) |
 | [to](Conversion-and-IO#to) | ✨🗄️🐻‍❄️🚀 | CSV → Parquet, SQLite, Postgres, Excel, ODS, Data Package | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/to.md) |
 | [json](Conversion-and-IO#json) | 👆 | JSON array → CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/json.md) |
 | [jsonl](Conversion-and-IO#jsonl) | 🚀🔣 | JSONL → CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/jsonl.md) |

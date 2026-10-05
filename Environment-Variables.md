@@ -81,7 +81,7 @@ See [AI & Documentation](AI-and-Documentation).
 - **`QSV_USER_AGENT`** — custom User-Agent header (supports `$QSV_VERSION`, `$QSV_TARGET`, `$QSV_BIN_NAME`, `$QSV_COMMAND` placeholders)
 - **`QSV_CKAN_API`** — CKAN action API endpoint for `ckan://` URL scheme
 - **`QSV_CKAN_TOKEN`** — CKAN access token (only required for private resources)
-- Plus standard `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`. OS-level proxy configuration (macOS SystemConfiguration, Windows registry) is honored as well — in 23.0.1 by the full `qsv` binary only; **Unreleased (after 23.0.1):** also by `qsvlite`, `qsvdp` and `qsvmcp`, which additionally decode responses by their `Content-Type` charset instead of lossy UTF-8
+- Plus standard `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`. OS-level proxy configuration (macOS SystemConfiguration, Windows registry) is honored as well — in 23.0.1 and earlier by the full `qsv` binary only; **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** also by `qsvlite`, `qsvdp` and `qsvmcp`, which additionally decode responses by their `Content-Type` charset instead of lossy UTF-8
 
 ## Geocoding
 
@@ -110,7 +110,7 @@ These two are **not** `QSV_*` variables and do **not** appear in `qsv --envlist`
 directly by [`plotly_static`](https://crates.io/crates/plotly_static), which backs `viz` static
 image export. They only matter when writing a chart to PNG/SVG/PDF/JPEG/WebP.
 
-- **`WEBDRIVER_PATH`** — full path to the `chromedriver` to render with. On 23.0.1, set it yourself whenever static export can't find a driver. **Unreleased (after 23.0.1):** when unset, *or not pointing at an executable file*, qsv probes `$WEBDRIVER_INSTALL_PATH`, `~/.local/bin`, your `PATH`, then (Unix only) `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`, and sets the variable to the first `chromedriver` it finds — which is what repairs prebuilt binaries, whose baked-in path points into the build machine's home directory ([#4620](https://github.com/dathere/qsv/issues/4620)). Firefox/`geckodriver` is not supported. The driver's MAJOR version must match your Chrome
+- **`WEBDRIVER_PATH`** — full path to the `chromedriver` to render with. On 23.0.1 and earlier, you had to set it yourself whenever static export couldn't find a driver. **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** when unset, *or not pointing at an executable file*, qsv probes `$WEBDRIVER_INSTALL_PATH`, `~/.local/bin`, your `PATH`, then (Unix only) `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`, and sets the variable to the first `chromedriver` it finds — which is what repairs prebuilt binaries, whose baked-in path points into the build machine's home directory ([#4620](https://github.com/dathere/qsv/issues/4620)). Firefox/`geckodriver` is not supported. The driver's MAJOR version must match your Chrome
 - **`BROWSER_PATH`** — full path to a Chrome/Chromium binary, when it isn't the system default
 
 See [Visualization](Visualization).

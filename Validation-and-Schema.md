@@ -17,6 +17,7 @@ For the deep-dive, see [`docs/Validate.md`](https://github.com/dathere/qsv/blob/
 | Check a CSV is valid RFC 4180 + UTF-8 | `validate` (no schema) | Run before commands that assume well-formed input (especially `stats`) |
 | Validate against a JSON Schema 2020-12 spec | `validate <data.csv> <schema.json>` | Outputs `.valid.csv`, `.invalid.csv`, `.validation-errors.tsv` |
 | Generate a JSON Schema from representative data | `schema` | `.schema.json` sidecar; edit to tighten rules |
+| Get a JSON Schema for a SAS / Stata / SPSS file from its *own* metadata | [`readstat --dictionary`](Conversion-and-IO#a-data-dictionary-from-the-files-own-metadata) | Variable & value labels, declared missing values; `enum` only when labels cover every value, so `validate` never rejects the data it describes. No LLM (24.0.0+) |
 | Generate a Polars schema for `sqlp` / `joinp` / `pivotp` | `schema --polars` | `.pschema.json` sidecar; speeds up Polars commands |
 | Quickly probe an unknown CSV / URL | `sniff` | Faster than schema; samples the first N rows |
 | Generate standards-based metadata (DCAT / Croissant / CKAN) | [`profile`](Metadata-Profiling) | `.metadata.json`; FAIRification for data portals & ML registries |

@@ -172,7 +172,7 @@ qsv lens wcp.csv
 
 ## What just happened?
 
-You used **count, headers, stats, sample, search, slice, flatten, select, sort, table, lens, clipboard, index** — 12 of qsv's 79 commands. Every one composes via stdin/stdout, every one is multithreaded where it makes sense, and every result is cached on disk if useful.
+You used **count, headers, stats, sample, search, slice, flatten, select, sort, table, lens, clipboard, index** — 12 of qsv's 80 commands. Every one composes via stdin/stdout, every one is multithreaded where it makes sense, and every result is cached on disk if useful.
 
 ## Next steps
 

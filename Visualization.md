@@ -87,8 +87,8 @@ It is [neuro-symbolic](https://en.wikipedia.org/wiki/Neuro-symbolic_AI) by const
 
 - **KPI overview row** — when the dataset has headline numeric measures, the dashboard **leads** with a strip of "big number" tiles, one per measure (**summed** for extensive quantities, **averaged** for intensive ones). With a [`--dictionary`](#dictionary-guided-panel-selection-experimental), two optional per-field hints in the field's `x-qsv` object upgrade a tile: a validated **`x-qsv.gauge_range`** `[min, max]` that contains the value renders it as a **GAUGE** on that canonical scale (e.g. `[0,1]` for a ratio, `[0,100]` for a percent), and an **`x-qsv.target`** number adds a **"vs target" DELTA** (value − target). `describegpt --dictionary` now emits `gauge_range` for canonical-scale measures; `target` is a goal you hand-author (never fabricated). Overall dataset completeness stays a quiet "Completeness:" line in the header metadata, not a tile. Omitted for static image exports and for datasets with no headline measure.
 - **Correlation heatmap** — a Pearson matrix when there are 2+ continuous numeric columns, plus a **correlated-pair drill-down** of the strongest pair beside it: a scatter, or — for large datasets where a scatter would overplot — a **2D density contour** (which embeds only a fixed bin grid). With 3+ numeric columns, a **3D scatter** of the strongest-correlation triple is added as well.
-- **Time-series trend** — a line of the first continuous numeric column over a detected date/datetime column. (**Unreleased (after 23.0.1):** with a [`--dictionary`](#dictionary-guided-panel-selection-experimental), a column of 4-digit years tagged as time — e.g. `Program_Year`, concept `time.date` — also serves as a yearly axis; `stats` types bare years as Integer, not Date.)
-- **Seasonality profile** — a polar panel that folds record volume from the date/datetime column onto one repeating cycle: **hour of day** for datetimes, otherwise **month** when the dates span 60+ days, else **day of week**. It shows raw counts and is drawn whenever three slots have records, so it doesn't test whether the cycle is real. HTML only. (**Unreleased (after 23.0.1):** each cycle is scored, and every real one gets its own ring — see [Upcoming `viz` changes](#upcoming-viz-changes).)
+- **Time-series trend** — a line of the first continuous numeric column over a detected date/datetime column. (**New in 24.0.0:** with a [`--dictionary`](#dictionary-guided-panel-selection-experimental), a column of 4-digit years tagged as time — e.g. `Program_Year`, concept `time.date` — also serves as a yearly axis; `stats` types bare years as Integer, not Date.)
+- **Seasonality rings** — a polar panel that scores hour of day, day of week and month of year from the date/datetime column, and draws a ring for every cycle that is real, strongest first; each slot is plotted relative to its local average. A dataset with no real cycle gets no panel. HTML only. (**New in 24.0.0** — on 23.0.1 and earlier the panel folded onto one cycle chosen by column type and plotted raw counts without testing the cycle; see [Recent `viz` changes (24.0.0)](#recent-viz-changes-2400).)
 - **Part-to-whole hierarchy** — when 2+ low-cardinality dimensions are present, a full-width **treemap** (shallow 2-level hierarchy — area encodes size), **sunburst** (deeper 3-level hierarchy — concentric rings), or **icicle** (level-aligned stacked bars) nesting them. `auto` follows best practice for the depth; override with `--hierarchy-style auto|treemap|sunburst|icicle`. A panel is only auto-built when the dimensions are **actually associated** (bias-corrected Cramér's V ≥ 0.10 across every pair) — nesting statistically independent categoricals just replicates each level's marginal at every branch and tells you nothing the separate frequency bars don't, so that case is skipped with a note on stderr. An explicit `--hierarchy-style treemap|sunburst|icicle` bypasses the screen and forces the panel.
 - **Pipeline funnel** — a *declared* process (planned → committed → spent, or Impression → Click → Lead → Conversion) drawn as a single panel instead of leaving the drop-off scattered across three unrelated box titles as "% zeros" annotations. This panel's **only** source is a [`--dictionary`](#dictionary-guided-panel-selection-experimental): a dataset-level `x-qsv.relationships` entry with `"kind": "pipeline"`, in either of two hand-editable encodings — stages as **columns** (`members` lists the stage columns in process order, **widest/upstream first**) or stages as **row values** (`stage_column` names the category column, `stages` lists its values in order, optional `value_column` names the measure to sum). **Declared order is authoritative and is never re-sorted by size**, so a stage that outruns its predecessor stays visible: the panel switches to a **bridge** rather than drawing a funnel that widens. A declaration naming a missing column, or a stage that is an average/rate rather than a summable amount, is skipped with a note instead of erroring.
 - **Geographic map** — when a latitude/longitude column pair is detected (by header name + numeric type + plausible coordinate ranges), a map **leads the dashboard on a full-width row**: a **MapLibre tile map** for a local extent, or an offline **`ScatterGeo` projection world-overview** (no tiles or token) when the coordinates span a continental/global area. Points far from the cluster centroid (beyond the Tukey far-out fence of all point-to-centroid distances) are flagged as **geographic outliers** — drawn with a distinct marker and excluded from the core extent, so a few strays don't inflate the zoom. With the [`geocode`](Geospatial) feature, the core extent's bounding box is **reverse-geocoded** against the local Geonames index and drawn as a labeled box plus a location summary (e.g. *"New York & New Jersey, United States"*); when outliers exist, a second dotted box marks the full extent and the HTML map gains **"Core extent" / "Full extent"** buttons to jump between views. In **static image export** the map renders as an offline `ScatterGeo` projection fit to the data extent (US-spanning data uses `albers-usa`) — only the **MapLibre tile map and 3D scatter stay HTML-only**. A dense point map opens as individual points with an in-map **"Clusters/Points" toggle** that collapses crowded areas into native MapLibre count bubbles (expanding back to hoverable points on zoom-in); **`--cluster auto|on|off`** controls when the toggle is offered (auto: markers-only cores past ~1,000 points), and **`--heatmap-density <n>`** opts back into a static `DensityMap` heat surface at or above `<n>` points instead.
@@ -100,14 +100,14 @@ It is [neuro-symbolic](https://en.wikipedia.org/wiki/Neuro-symbolic_AI) by const
 
 When one bucket **dwarfs** the rest (e.g. a dominant `(NULL)` or `Other`), the panel switches its y-axis to a **logarithmic scale** so the small categories stay readable. This is controlled by `--log-scale auto|on|off` (default `auto`, which kicks in only on high-dynamic-range panels; `on` forces it on every frequency panel, `off` keeps everything linear). A log panel carries two redundant cues so it's never mistaken for linear: a **`count (log)`** y-axis title, and **diagonal hatching** on the muted-grey `(NULL)`/`Other` bars.
 
-ID-like (near-unique) and high-cardinality text columns are reported and skipped. (**Unreleased (after 23.0.1):** a near-unique **Float** is treated as a measure, not an ID.) By default the dashboard **fits the data** (up to 64 panels) for **both HTML and static image export**: up to 8 cartesian panels render as one typed subplot grid; beyond 8, HTML switches to an inline-div grid of independent plots and static export uses domain-positioned axes to fit them all in a single image. Cap the count with `--max-charts`.
+ID-like (near-unique) and high-cardinality text columns are reported and skipped. (**24.0.0+:** a near-unique **Float** is treated as a measure, not an ID.) By default the dashboard **fits the data** (up to 64 panels) for **both HTML and static image export**: up to 8 cartesian panels render as one typed subplot grid; beyond 8, HTML switches to an inline-div grid of independent plots and static export uses domain-positioned axes to fit them all in a single image. Cap the count with `--max-charts`.
 
 <a name="skew-aware-encoding"></a>
 ### Skew-aware encoding 🪄
 
 With `--smarter` (see **moarstats-informed dashboards** below, or a pre-extended stats cache), `smart` reacts to a measure's **skew** rather than plotting it flat:
 
-- **Inequality panels** — for a heavily concentrated additive measure (spend, payments, population), `smart` adds a **Lorenz curve** with its **Gini coefficient**, which says "how unequally is this distributed?" in a way a box plot can't. (**Unreleased (after 23.0.1):** the panel also shows the **Hoover index** — the share of the total that would have to move to reach equality.)
+- **Inequality panels** — for a heavily concentrated additive measure (spend, payments, population), `smart` adds a **Lorenz curve** with its **Gini coefficient**, which says "how unequally is this distributed?" in a way a box plot can't. (**New in 24.0.0:** the panel also shows the **Hoover index** — the share of the total that would have to move to reach equality.)
 - **Log-scale boxes** — a right-skewed money-like column draws its distribution panel on a **log axis** so the bulk of the data isn't crushed against zero by a long tail, with an explicit on-chart cue that the axis is logarithmic.
 
 `examples/viz/cms_medicare_providers.csv` (30,007 Medicare practitioners) is the worked example — see the [gallery](https://dathere.github.io/qsv/gallery.html).
@@ -120,8 +120,8 @@ If you run [`moarstats`](Aggregation-and-Statistics#moarstats) before `viz smart
 > [!TIP]
 > Pass **`--smarter`** to do this in one step — `viz smart` runs `moarstats --advanced` for you (one extra pass over the data, writing the `.stats.csv` sidecars + an `.idx` index) before building the dashboard.
 
-- **Bimodal → histogram.** A continuous column flagged bimodal/multimodal (high *bimodality coefficient*) renders as a **histogram** instead of a box plot — a box plot summarizes by quartiles and would hide the separate peaks. Needs `moarstats --advanced` (the bimodality coefficient derives from kurtosis). (**Unreleased (after 23.0.1):** plain `viz smart` computes it itself from exact moments, so `--smarter` is no longer needed for this.)
-- **Box shape hints.** Box panels are annotated with the column's skew direction and outlier share — e.g. `account_age_days (right-skewed, 4.7% outliers)` — from the Pearson skewness and outlier-percentage stats. These work from a plain `qsv moarstats` run. (**Unreleased (after 23.0.1):** skew uses moment skewness G1 with a 0.5 cut, and titles show as many hints as fit — see [Upcoming `viz` changes](#upcoming-viz-changes).)
+- **Bimodal → histogram.** A continuous column flagged bimodal/multimodal (high *bimodality coefficient*) renders as a **histogram** instead of a box plot — a box plot summarizes by quartiles and would hide the separate peaks. Plain `viz smart` computes the bimodality coefficient itself from exact moments, the same way `moarstats --advanced` does, so `--smarter` isn't needed for this (24.0.0+; on 23.0.1 and earlier it needed `moarstats --advanced`).
+- **Box shape hints.** Box panels are annotated with the column's skew direction and outlier share — e.g. `account_age_days (right-skewed, 4.7% outliers)` — from the moment skewness (G1, cut at 0.5) and outlier-percentage stats, and titles show as many hints as fit, listing the rest on hover. These work from a plain `qsv moarstats` run. (24.0.0+; 23.0.1 and earlier used Pearson's second skewness coefficient and showed at most two hints — see [Recent `viz` changes (24.0.0)](#recent-viz-changes-2400).)
 - **Concentrated categoricals.** A high-cardinality categorical that would normally be skipped as ID-like noise is kept as a top-N bar when its *normalized entropy* is low (a few dominant categories rather than near-uniform noise).
 
 ```bash
@@ -382,7 +382,7 @@ qsv viz smart customer_spend.csv --dictionary customer_spend.schema.json -o spen
 
 The dictionary `--dictionary` feeds `viz smart` is not a black box — it's an ordinary **JSON Schema file you can edit by hand**. Every column is a property carrying an **`x-qsv`** object, and a few of its keys decide *which chart* the column gets and *which measures headline the KPI row*. Edit them, re-run, and the dashboard changes — no LLM, no code.
 
-**1. Get an editable schema.** Two ways to land a `<stem>.schema.json` you can edit:
+**1. Get an editable schema.** Three ways to land a `<stem>.schema.json` you can edit:
 
 ```bash
 # A) let viz smart infer one — it's saved beside the input as customer_spend.schema.json
@@ -391,7 +391,12 @@ qsv viz smart customer_spend.csv --dictionary infer --dict-info -o dash.html
 
 # B) or generate it directly with describegpt
 qsv describegpt customer_spend.csv --dictionary --format jsonschema -o customer_spend.schema.json
+
+# C) from a SAS/Stata/SPSS file's own metadata — no LLM (24.0.0+)
+qsv readstat survey.sav --dictionary survey.schema.json -o survey.csv
 ```
+
+With C), variable labels become titles, value labels and declared missing values go under `x-qsv`, and SPSS measure becomes the `x-qsv.role` viz charts by. Named `<stem>.schema.json` after the CSV, `viz smart` finds it on its own — see [`readstat`](Conversion-and-IO#readstat).
 
 Open the result with **`--dict-info`** to *see* how each column was classified (a "Data Dictionary" link plus a per-panel info icon), then edit the schema and re-run with `--dictionary customer_spend.schema.json`.
 
@@ -454,7 +459,7 @@ The 49-token semantic label ([full list](AI-and-Documentation#content-types--sem
 | everything else (IDs, PII, addresses, technical, free-text) | **skipped** |
 
 > [!NOTE]
-> `unique_id`, `date`, and `datetime` are **reserved** — qsv stamps them from the data itself (cardinality and stats type), so setting them by hand has no effect (**Unreleased (after 23.0.1):** Float columns are exempt from the `unique_id` stamp); describegpt only adds the optional strftime suffix (e.g. `datetime:%m/%d/%Y`).
+> `unique_id`, `date`, and `datetime` are **reserved** — qsv stamps them from the data itself (cardinality and stats type), so setting them by hand has no effect (**24.0.0+:** Float columns are exempt from the `unique_id` stamp); describegpt only adds the optional strftime suffix (e.g. `datetime:%m/%d/%Y`).
 
 <a name="kpi-row"></a>
 #### Tuning the KPI overview row
@@ -546,7 +551,7 @@ claim the data does not support:
 <a name="region-map-measure"></a>
 ### What the region map colors
 
-**Unreleased (after 23.0.1)** ([#4683](https://github.com/dathere/qsv/issues/4683)). A `viz smart` map keyed by a region-code column draws up to four panels:
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0)** ([#4683](https://github.com/dathere/qsv/issues/4683)). A `viz smart` map keyed by a region-code column draws up to four panels:
 
 1. **Count** of rows per region. It is skipped when every region has exactly the same number of rows, which is typical of pre-aggregated data (one row per state × year × type). There the count map is a single flat shade, and its rate map would only redraw the denominator upside down. A note on stderr says so; `--agg count` keeps the map.
 2. **Count rate** beside it, when a denominator is available (see above).
@@ -903,7 +908,7 @@ County FIPS and ZIP codes are both 5 digits, so qsv **probes** the candidate lay
 | `census:zcta` | ZIP Code Tabulation Areas |
 | `census:tract` | Census tracts |
 | `census:place` | Places — **incorporated places *and* Census Designated Places** |
-| `census:state` | States, DC, Puerto Rico and the island areas (AS, GU, MP, VI), from USPS codes (`PA`), state FIPS (`42`) or full state names (`Pennsylvania`, `U.S. Virgin Islands`; exact, any case). The map keys on `properties.STUSAB` or `properties.GEOID` to match the column; names are joined to that key, so the hover keeps the Census name. A column of bare county names that are also state names (`Washington`) needs `--region-state` to be read as counties. **Unreleased (after 23.0.1).** |
+| `census:state` | States, DC, Puerto Rico and the island areas (AS, GU, MP, VI), from USPS codes (`PA`), state FIPS (`42`) or full state names (`Pennsylvania`, `U.S. Virgin Islands`; exact, any case). The map keys on `properties.STUSAB` or `properties.GEOID` to match the column; names are joined to that key, so the hover keeps the Census name. A column of bare county names that are also state names (`Washington`) needs `--region-state` to be read as counties. **New in 24.0.0.** |
 
 Each accepts an `@<year>` suffix to pin a vintage (e.g. `census:county@2021`). Vintages matter more than they look: `Litchfield County` exists in ACS2021 and `Northwest Hills Planning Region` in ACS2023, with no shared GEOID, so names and polygons are always fetched from the *same* vintage.
 
@@ -1047,8 +1052,8 @@ Static export renders in a **headless Chrome/Chromium** that Plotly drives throu
 `plotly_static/chromedriver`, and the chromedriver/geckodriver features are mutually exclusive
 upstream, so pointing at a `geckodriver` cannot work no matter how it is configured.
 
-**From the release after 23.0.1**, qsv finds the driver for you, in this order (on 23.0.1 and
-earlier you must set `WEBDRIVER_PATH` yourself — see the note at the end of this section):
+**As of 24.0.0**, qsv finds the driver for you, in this order (on 23.0.1 and
+earlier you had to set `WEBDRIVER_PATH` yourself — see the note at the end of this section):
 
 1. `WEBDRIVER_PATH`, if set **and** it points at an executable file
 2. `$WEBDRIVER_INSTALL_PATH/chromedriver`
@@ -1107,19 +1112,10 @@ dictionary, computing correlations, rendering, …). It auto-hides when stderr i
 piped or redirected — and can be turned off by setting
 [`QSV_PROGRESSBAR`](Environment-Variables) to a falsy value (`0`/`false`/`off`).
 
-## Recent `viz` changes (23.0.1)
+<a name="recent-viz-changes-2400"></a>
+## Recent `viz` changes (24.0.0)
 
-- **The dashboard explains what it left out.** Omissions used to go to stderr only, so the artifact people keep and share carried no record of them — a recipient saw five of twelve columns charted with no way to learn about the other seven. The `--dict-info` drawer now carries a per-column "not charted" note and a dataset-level panel-budget note.
-- **The extensive-vs-intensive guess reads the data's own language.** Deciding whether a measure headlines a Total or a Mean is done by reading the column *name* (`unit_price`, `failure_rate`, `avg_temp` are intensive; `revenue` is not) — and that vocabulary was English-only, so a Spanish dataset headlined "Total de Precio Unitario". Also fixed: `per capita` is now recognized in camelCase, and no longer fires inside `upper_capital_limit`.
-- **`--geocode` no longer searches every populated place on Earth**, so a US dataset stops resolving abroad.
-- **Region-constant columns** — a population, an area, a fleet size that repeats identically on every row of a region — are no longer summed across rows; the KPI tile headlines the region-deduped total.
-- **Hover fixes:** a `%` in a hover no longer prints as `%%`, and a `%{...}`-shaped column header is no longer eaten. Map-hover gap-filling suppression is resolved per row rather than per column.
-- **The tour no longer describes a logarithmic bar panel as linear**, and always spotlights a frequency distribution (panel selection used to push one panel per distinct overview kind first, so per-column picks were truncated away entirely on a rich dashboard).
-- **Vendored DataTables bundle** bumped to `dt-3.0.3/b-4.0.2/cc-2.0.1/date-2.0.0/sb-2.0.0` — upstream patch releases only, notably an empty-string `^$` search-regex fix.
-
-## Upcoming `viz` changes
-
-**Unreleased (after 23.0.1):**
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):**
 
 - **Bare-year time axes** ([#4685](https://github.com/dathere/qsv/issues/4685)). A dictionary-tagged column of 4-digit years such as a program or fiscal year now drives the time-series panel as a yearly axis, where before it drew nothing unless the years were rewritten as `2019-01-01`. On stderr it is listed as `Program_Year (time axis)` rather than as a bare "skipped", and a timestamp column that can't be the axis says why.
 - **Year labels no longer drop out of mid-width time axes** ([#4686](https://github.com/dathere/qsv/issues/4686)). The label-thinning script now measures label widths and uses an even stride, so all seven years of a 2019–2025 series show from about 400 px (about 600 px before).
@@ -1140,8 +1136,22 @@ piped or redirected — and can be turned off by setting
 - **A dictionary inferred before that fix keeps the old classification.** `--dictionary infer` (and so `--bivariate`) reuses `<stem>.schema.json`, so delete it or set `QSV_VIZ_DICT_FRESH=1` for one run.
 - **A unit is never stated twice** — "Depth (km)" no longer becomes "Depth (km) (km)".
 - **Choropleth click-to-filter pages are byte-stable** across regenerations ([#4645](https://github.com/dathere/qsv/issues/4645)).
-- **Vendored DataTables bundle** bumped to `dt-3.1.1/b-4.1.1/cc-2.1.1/date-2.1.1/sb-2.1.0`, a packaging release with no functional change for the data viewer.
+- **Nationwide Census boundaries no longer fail with "Census response is not valid JSON"** ([#4682](https://github.com/dathere/qsv/issues/4682)). TIGERweb's firewall refused the full-resolution pages qsv requested for a country-wide dataset. Geometry is now generalized server-side (nationwide counties drop from ~300 MB to ~11 MB), a refused page is retried at half the page size, and a refusal is reported as a firewall rejection with its support ID. Boundaries cached by earlier builds are retired, so maps look very slightly smoother.
+- **`--denominator census` on county data sends one request per state, not per county** ([#4698](https://github.com/dathere/qsv/issues/4698)).
+- **A constant date column no longer hides the time series** — a publication date stamped on every row used to outrank the real event date.
+- **A schema from [`readstat --dictionary`](Conversion-and-IO#readstat)** is a ready-made `--dictionary` for SAS/Stata/SPSS data, built from the file's own labels with no LLM — see [Hand-tuning the Data Dictionary](#hand-tuning-the-data-dictionary).
+- **Vendored DataTables bundle** bumped to `dt-3.1.3/b-4.1.2/cc-2.1.2/date-2.1.2/sb-2.1.1`, packaging releases whose only change the data viewer sees is smoother `scrollX` trackpad scrolling.
 - **Static export finds `chromedriver` itself** — see [Driver setup](#driver-setup).
+
+## Earlier `viz` changes (23.0.1)
+
+- **The dashboard explains what it left out.** Omissions used to go to stderr only, so the artifact people keep and share carried no record of them — a recipient saw five of twelve columns charted with no way to learn about the other seven. The `--dict-info` drawer now carries a per-column "not charted" note and a dataset-level panel-budget note.
+- **The extensive-vs-intensive guess reads the data's own language.** Deciding whether a measure headlines a Total or a Mean is done by reading the column *name* (`unit_price`, `failure_rate`, `avg_temp` are intensive; `revenue` is not) — and that vocabulary was English-only, so a Spanish dataset headlined "Total de Precio Unitario". Also fixed: `per capita` is now recognized in camelCase, and no longer fires inside `upper_capital_limit`.
+- **`--geocode` no longer searches every populated place on Earth**, so a US dataset stops resolving abroad.
+- **Region-constant columns** — a population, an area, a fleet size that repeats identically on every row of a region — are no longer summed across rows; the KPI tile headlines the region-deduped total.
+- **Hover fixes:** a `%` in a hover no longer prints as `%%`, and a `%{...}`-shaped column header is no longer eaten. Map-hover gap-filling suppression is resolved per row rather than per column.
+- **The tour no longer describes a logarithmic bar panel as linear**, and always spotlights a frequency distribution (panel selection used to push one panel per distinct overview kind first, so per-column picks were truncated away entirely on a rich dashboard).
+- **Vendored DataTables bundle** bumped to `dt-3.0.3/b-4.0.2/cc-2.0.1/date-2.0.0/sb-2.0.0` — upstream patch releases only, notably an empty-string `^$` search-regex fix.
 
 ## See also
 

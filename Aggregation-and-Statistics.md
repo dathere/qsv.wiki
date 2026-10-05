@@ -13,7 +13,7 @@ These commands turn raw rows into numbers. The headline feature is **`stats`** �
 | If you want to… | Use | Notes |
 |---|---|---|
 | Compute mean/median/stddev/etc. with guaranteed type inference | `stats` | 48 metrics; sub-second on millions of rows |
-| Add bivariate, robust, and outlier stats to an existing stats CSV | `moarstats` | 56 additional measures (**Unreleased (after 23.0.1):** 73) |
+| Add bivariate, robust, and outlier stats to an existing stats CSV | `moarstats` | 73 additional measures |
 | See the top-N values per column (and how often each occurs) | `frequency` | Apache DataSketches mode for huge cardinalities |
 | Robust median-of-pairwise stats (Hodges-Lehmann, Shamos) | `pragmastat` | Date/datetime aware via stats cache |
 | Drop duplicate rows | `dedup` | Streaming with `--sorted`, in-memory otherwise |
@@ -165,7 +165,7 @@ qsv stats --everything --stats-jsonl allegheny_property_sales.csv
 qsv moarstats allegheny_property_sales.csv
 ```
 
-**Feeds `viz smart`:** running `moarstats` before [`viz smart`](Visualization#moarstats-informed-dashboards) lets the auto-dashboard use the extended stats to pick better charts — bimodal columns (high bimodality coefficient, needs `--advanced`) render as histograms instead of box plots, and box panels are annotated with skew direction and outlier share. (**Unreleased (after 23.0.1):** plain `viz smart` computes the bimodality coefficient itself, identically to `moarstats --advanced`, so the histogram switch no longer needs `moarstats` — see [Visualization](Visualization#moarstats-informed-dashboards).)
+**Feeds `viz smart`:** running `moarstats` before [`viz smart`](Visualization#moarstats-informed-dashboards) lets the auto-dashboard use the extended stats to pick better charts — bimodal columns (high bimodality coefficient, needs `--advanced`) render as histograms instead of box plots, and box panels are annotated with skew direction and outlier share. (**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** plain `viz smart` computes the bimodality coefficient itself, identically to `moarstats --advanced`, so the histogram switch no longer needs `moarstats` — see [Visualization](Visualization#moarstats-informed-dashboards).)
 
 > [!NOTE]
 > **New in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1) — four `moarstats` fixes.**
@@ -175,7 +175,7 @@ qsv moarstats allegheny_property_sales.csv
 > - **The primary header stays primary.**
 
 > [!NOTE]
-> **Unreleased (after 23.0.1):** **`moarstats` grows from 56 to 73 measures, and three `--advanced` values change.**
+> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** **`moarstats` grows from 56 to 73 measures, and three `--advanced` values change.**
 > - **From the stats cache, no extra pass:** `mad_normalized` (MAD/0.6745) and `iqr_normalized` (IQR/1.349) — robust, normal-consistent estimates of sigma; `robust_min_zscore`/`robust_max_zscore` (Iglewicz-Hoaglin modified z-scores of the extremes); `kelly_skewness` and `percentile_ratio_90_10` (from P10/P90); `zero_share`, which flags zero-inflation; and `berger_parker_dominance`, the mode's share of rows (any field type).
 > - **`--advanced`:** `moment_skewness` (G1); the L-moment ratios `l_cv`, `l_skewness` and `l_kurtosis` — bounded, outlier-resistant analogues of CV, skewness and kurtosis; `lag1_autocorrelation` in file order, which exposes trends, drift and clustered blocks; `hoover_index`; and `benford_mad`, Nigrini's first-digit conformity test as a data-quality / fabrication signal (only emitted for numeric data with ≥ 100 non-zero values spanning at least two orders of magnitude).
 > - **`--bivariate`:** `cramersv` (Cramér's V, for any pair of field types) and `regression` (`regression_slope`, `regression_intercept`, `r_squared` of field2 on field1). Both are in `--bivariate-stats all`.
@@ -183,7 +183,7 @@ qsv moarstats allegheny_property_sales.csv
 > - **Upgrades recompute automatically:** a `.stats.csv` whose sidecar was written by another qsv version is treated as stale, so the appended columns are recomputed rather than kept from the old release ([#4655](https://github.com/dathere/qsv/pull/4655)).
 > - **Repeated header names** each get their own statistics instead of sharing the first one's ([#4663](https://github.com/dathere/qsv/issues/4663)).
 
-**Example: bivariate pair statistics** (**Unreleased (after 23.0.1):** `cramersv` and `regression` are new)
+**Example: bivariate pair statistics** (`cramersv` and `regression` are new in 24.0.0)
 
 ```bash
 qsv moarstats allegheny_property_sales.csv --bivariate -S pearson,spearman,cramersv,regression
@@ -191,7 +191,7 @@ qsv moarstats allegheny_property_sales.csv --bivariate -S pearson,spearman,crame
 # field1,field2,pearson_correlation,spearman_correlation,cramers_v,regression_slope,regression_intercept,r_squared,n_pairs
 ```
 
-**Unreleased (after 23.0.1):** three `--bivariate` behavior changes:
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** three `--bivariate` behavior changes:
 - **All-unique numeric pairs are kept** ([#4654](https://github.com/dathere/qsv/pull/4654)). A column whose every value is distinct — typical for prices, coordinates and durations at full precision — used to be dropped from the sidecar entirely. Now its correlation, covariance and regression are reported, with only the frequency statistics (mutual information, Theil's U, Cramér's V) left empty.
 - **String columns are no longer correlated** ([#4656](https://github.com/dathere/qsv/pull/4656)). Pearson/Spearman/Kendall/covariance/regression use only Integer, Float, Date, DateTime and Boolean columns; a String column still takes part in the frequency statistics.
 - **The sidecar is always rewritten** — header-only when no pair qualifies — so a stale one from an earlier run can't pass for this run's result.
@@ -257,6 +257,14 @@ qsv frequency --stats-filter "type == 'Float' or nullcount > 1000" data.csv
 
 `--stats-filter` requires the `luau` feature and the stats cache.
 
+> [!NOTE]
+> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** **faster, and four output fixes.**
+> - **1.5× faster by default, 2× with `--weight`**, with lower peak memory: columns are ranked in parallel and chunk tables are merged as they arrive ([#4716](https://github.com/dathere/qsv/pull/4716), [#4718](https://github.com/dathere/qsv/pull/4718)). Output is unchanged.
+> - **`--lmt-threshold` limited the wrong columns** ever since it was added: limits applied to columns with *at most* the threshold's unique values. They now apply, as documented, only to columns with *at least* that many.
+> - **`--other-sorted`** was ignored by CSV output and applied differently by JSON; both now share one implementation.
+> - **`--weight`**: equal fractional totals (`10.1 + 10.2` vs `20.3`) are no longer split or merged by a tolerance, and the "Other" row is no longer dropped when a column has NULLs.
+> - `frequency` (and `stats`) accept `--flexible` for ragged CSVs, and no longer die silently on them — see [Troubleshooting](Troubleshooting).
+
 See also: [`/docs/help/frequency.md`](https://github.com/dathere/qsv/blob/master/docs/help/frequency.md), [`stats`](#stats) (pre-populate the cache for speed), [Stats Cache & Caching](Stats-Cache-and-Caching).
 
 ## `pragmastat`
@@ -266,7 +274,7 @@ Robust statistics from the [Pragmastat](https://pragmastat.dev/) library — des
 By default, `pragmastat` appends 7 `ps_*` columns to the existing stats cache.
 
 > [!NOTE]
-> **Unreleased (after 23.0.1):** **`ps_*` columns now land on the right row** ([#4665](https://github.com/dathere/qsv/issues/4665)). They were matched to stats rows by column name, so repeated header names all got the last one's values, and with `--no-headers` each row got the previous column's. Rows are now matched to columns exactly. A reused cache that can't be matched unambiguously leaves the `ps_*` cells empty with a warning; delete the cache (`--force` recomputes only the `ps_*` columns, never the baseline) to regenerate it.
+> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** **`ps_*` columns now land on the right row** ([#4665](https://github.com/dathere/qsv/issues/4665)). They were matched to stats rows by column name, so repeated header names all got the last one's values, and with `--no-headers` each row got the previous column's. Rows are now matched to columns exactly. A reused cache that can't be matched unambiguously leaves the `ps_*` cells empty with a warning; delete the cache (`--force` recomputes only the `ps_*` columns, never the baseline) to regenerate it.
 
 
 **Example: robust spread for Allegheny property sales (highly skewed)**

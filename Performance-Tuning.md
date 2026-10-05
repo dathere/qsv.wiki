@@ -166,6 +166,16 @@ qsv frequency --sketch-method frequent_items --sketch-map-size 16384 data.csv
 
 Both add ~1.5% error in exchange for O(1) memory per column. Use when exact methods OOM.
 
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** parallel `stats` runs **warn when exact mode & cardinality tracking may not fit in memory** (estimated > 80% of available). Those tables hold every distinct value of every column, and each chunk keeps its own copy, so `--everything` on a 1M-row, 44-column NYC 311 file peaks at 607 MB with `--jobs 1` but 1.2 GB with `--jobs 16`. The fix the warning suggests: cap the tables, keeping approximate cardinalities.
+
+```bash
+qsv stats --everything --mode-cardinality-cap 10000 --cardinality-method approx data.csv
+```
+
+On that file a cap of 10000 cut peak memory by ~65% and runtime by half. Defaults and output are unchanged.
+
+Also new in 24.0.0: `frequency` is 1.5× faster by default (2× with `--weight`) with lower peak memory, and `stats --infer-dates` (1.43×) and `sniff` (1.81×) no longer contend for shared regex locks across threads.
+
 ## Build-time optimizations
 
 ### PGO-optimized prebuilt binaries
@@ -174,7 +184,7 @@ As of **21.1.0**, the prebuilt qsv binaries on native targets are **Profile-Guid
 
 ### `target-cpu=native`
 
-Prebuilt binaries for x86_64 are conservative to avoid `SIGILL` on older CPUs. (**Unreleased (after 23.0.1):** they target `x86-64-v3` — AVX2/FMA/BMI2 — so a native build then mainly adds newer extensions such as AVX-512.) If you build from source on your own machine, **opt into your CPU's full instruction set**:
+Through 23.0.x, x86_64 prebuilts targeted the baseline instruction set to avoid `SIGILL` on older CPUs. **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** they target `x86-64-v3` — AVX2/FMA/BMI2 — so a native build mainly adds newer extensions such as AVX-512. If you build from source on your own machine, **opt into your CPU's full instruction set**:
 
 ```bash
 CARGO_BUILD_RUSTFLAGS='-C target-cpu=native' \
@@ -227,7 +237,7 @@ The single biggest Polars optimization is the **Polars schema** (`qsv schema --p
 - [ ] Set `QSV_MAX_JOBS` to share CPU; `QSV_MEMORY_CHECK=1` for safety
 - [ ] Build with `target-cpu=native` if compiling from source
 - [ ] Point `extsort`/`extdedup` at a fast spill location (NVMe preferred) with their tmp-dir flag (`extsort --tmp-dir`, `extdedup --temp-dir`), or the OS `TMPDIR`/`TEMP` env var
-- [ ] If on x86_64 and getting SIGILL, build from source for your own CPU (**Unreleased (after 23.0.1):** expected on CPUs without AVX2) — the portable `qsvp` variant was [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201)
+- [ ] If on x86_64 and getting SIGILL, build from source for your own CPU (expected on CPUs without AVX2 since 24.0.0) — the portable `qsvp` variant was [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201)
 
 ## See also
 

@@ -33,12 +33,12 @@ The optimization secret: feed it a **Polars schema** (`.pschema.json` generated 
 > [`count` itself was fixed in 23.0.1](Indexing-Compression-Diff#blank-lines-the-index-and-the-polars-fast-path), but the processing half is **not** fixed. If your file may contain blank lines, normalize it first — `qsv input data.csv > clean.csv` reads through qsv's csv reader and drops them.
 
 > [!IMPORTANT]
-> **Unreleased (after 23.0.1):** the next release moves Polars forward, and **three SQL behaviors change in ways that can break an existing query**:
+> **Breaking in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** 24.0.0 moves Polars forward, and **three SQL behaviors changed in ways that can break an existing query**:
 > - **Alias scope follows Postgres.** Once a table is aliased, its original name is out of scope: `SELECT wcp.City FROM wcp AS w` now errors with `no table or struct column named 'wcp' found` (it worked on 23.0.1). Refer to it as `w.City`.
 > - **A scalar subquery's aggregate binds to its own table**, so aggregating an outer-table column inside the subquery is an error instead of silently resolving.
 > - **Unaliased constants in a `GROUP BY` query** come out as `literal`, `literal:1`, `literal:2`, … instead of colliding on one column. Alias them.
 >
-> String → date/time `CAST` is strict on both versions: one unparseable value fails the whole query. Use `TRY_CAST` to null just the bad rows, or `STRPTIME(col, '<format>')` for non-ISO layouts such as `10/31/2017`, since format inference has no month/day/year pattern. The next release routes `CAST` through format inference, which drops 23.0.1's deprecation warning and changes the error text (`could not find an appropriate format to parse dates`, or ``conversion from `str` to `date` failed``).
+> String → date/time `CAST` is strict on both 23.0.1 and 24.0.0: one unparseable value fails the whole query. Use `TRY_CAST` to null just the bad rows, or `STRPTIME(col, '<format>')` for non-ISO layouts such as `10/31/2017`, since format inference has no month/day/year pattern. 24.0.0 routes `CAST` through format inference, which drops 23.0.1's deprecation warning and changes the error text (`could not find an appropriate format to parse dates`, or ``conversion from `str` to `date` failed``).
 
 ### How tables get their names
 
@@ -222,7 +222,7 @@ qsv sqlp wcp.csv \
    WHERE EXISTS (SELECT 1 FROM wcp b WHERE b.Country = w.Country AND b.Population > 10000000)"
 ```
 
-**Unreleased (after 23.0.1):** the next release adds more Polars SQL surface:
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** more Polars SQL surface:
 
 ```bash
 # ROLLUP subtotals, with GROUPING() telling a subtotal's NULL key apart from a NULL in the data.
@@ -239,14 +239,14 @@ qsv sqlp wcp.csv \
   "SELECT Country, APPROX_QUANTILE(Population, 0.9) AS p90
    FROM wcp WHERE Population IS NOT NULL GROUP BY Country"
 
-# bare date parts, and date +/- whole days (typed DATE '...' literals already work on 23.0.1)
+# bare date parts, and date +/- whole days (typed DATE '...' literals already worked on 23.0.1)
 qsv sqlp wcp.csv \
   "SELECT WEEK(DATE '2024-12-31') AS wk, DAYOFWEEK(DATE '2024-12-31') AS dow,
           DATE '2024-12-31' + 7 AS next_week FROM wcp LIMIT 1"
 # -> 1,2,2025-01-07
 ```
 
-Also new: `GROUPING SETS (…)` and `CUBE(…)` alongside `ROLLUP`, plus `GROUPING_ID(k, …)`, which packs one bit per argument, most significant first, so argument order matters. There are bare `YEAR`, `QUARTER`, `MONTH`, `WEEK`, `DAY`, `DAYOFWEEK`, `DAYOFYEAR`, `HOUR`, `MINUTE` and `SECOND` functions. **`WEEK` and `DAYOFWEEK` are ISO-based**: `WEEK('2024-12-31')` is 1, because that day belongs to ISO week 1 of 2025, and Monday is day 1. `JOIN … ON (…)` constraints can be parenthesized. None of these work on 23.0.1. Separately, note that `NULLS FIRST/LAST` inside a window's `ORDER BY` is honored only with a single sort key, and with two or more it is silently ignored ([pola-rs/polars#29390](https://github.com/pola-rs/polars/issues/29390)).
+Also new: `GROUPING SETS (…)` and `CUBE(…)` alongside `ROLLUP`, plus `GROUPING_ID(k, …)`, which packs one bit per argument, most significant first, so argument order matters. There are bare `YEAR`, `QUARTER`, `MONTH`, `WEEK`, `DAY`, `DAYOFWEEK`, `DAYOFYEAR`, `HOUR`, `MINUTE` and `SECOND` functions. **`WEEK` and `DAYOFWEEK` are ISO-based**: `WEEK('2024-12-31')` is 1, because that day belongs to ISO week 1 of 2025, and Monday is day 1. `JOIN … ON (…)` constraints can be parenthesized. None of these work on 23.0.1 and earlier. Separately, note that `NULLS FIRST/LAST` inside a window's `ORDER BY` is honored only with a single sort key, and with two or more it is silently ignored ([pola-rs/polars#29390](https://github.com/pola-rs/polars/issues/29390)).
 
 ### SQL scripts (multi-query)
 
@@ -432,7 +432,7 @@ With `--agg smart` (the default), `pivotp` reads the [stats cache](Stats-Cache-a
 - [`moarstats`](Aggregation-and-Statistics) adds outlier profile, MAD/stddev and mean/median divergence, and quartile dispersion,
 - `moarstats --advanced` adds kurtosis, bimodality, entropy, and the Gini coefficient.
 
-In practice: a clean numeric column → `sum`; heavy-tailed / outlier-laden / skewed → `median`; mixed-sign → `mean` (to avoid `sum` cancellation); sparse or near-uniform → `len`; a single distinct value → `item`. (**Unreleased (after 23.0.1):** a column is only treated as bimodal when its bimodality coefficient clears 0.555 **and** its excess kurtosis is negative, so heavily skewed single-peaked columns — amounts, counts, durations — are no longer mistaken for bimodal ones.) The chosen function and the reasoning are printed to stderr (silence with `-q`). Smart only engages with a single value column; with multiple value columns it falls back to `first`.
+In practice: a clean numeric column → `sum`; heavy-tailed / outlier-laden / skewed → `median`; mixed-sign → `mean` (to avoid `sum` cancellation); sparse or near-uniform → `len`; a single distinct value → `item`. (**24.0.0+:** a column is only treated as bimodal when its bimodality coefficient clears 0.555 **and** its excess kurtosis is negative, so heavily skewed single-peaked columns — amounts, counts, durations — are no longer mistaken for bimodal ones.) The chosen function and the reasoning are printed to stderr (silence with `-q`). Smart only engages with a single value column; with multiple value columns it falls back to `first`.
 
 ### Totals & subtotals
 
@@ -449,7 +449,7 @@ qsv pivotp 'Property Class' allegheny_property_sales.csv \
 
 `--grand-total` needs at least one index column; `--subtotal` needs at least two (the label lands in the second index column) and is pivot-mode only.
 
-For subtotals in long (un-pivoted) form, `sqlp` gains `GROUP BY ROLLUP(…)` in the next release — see [CTEs, subqueries & window functions](#ctes-subqueries--window-functions).
+For subtotals in long (un-pivoted) form, `sqlp` has `GROUP BY ROLLUP(…)` (24.0.0+) — see [CTEs, subqueries & window functions](#ctes-subqueries--window-functions).
 
 ### Ordering, validation & parsing
 

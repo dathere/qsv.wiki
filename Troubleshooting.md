@@ -20,7 +20,7 @@ cargo install qsv --locked --features all_features
 Apple Silicon / Windows-on-ARM / IBM Power / s390x are unaffected.
 
 > [!WARNING]
-> **Unreleased (after 23.0.1):** this changes with the next release: its x86_64 prebuilts (every variant except `qsvdp`) require **AVX2/FMA/BMI2** ([#4649](https://github.com/dathere/qsv/issues/4649)). On a CPU without them, `Illegal instruction` is the expected result, not a bug — check with `grep -o avx2 /proc/cpuinfo | head -1` (Linux) and, if it prints nothing, build from source as above or stay on a 23.0.x release. If `qsv --update` already put you on a binary that won't start, it can't update itself back: re-download 23.0.x from the [releases page](https://github.com/dathere/qsv/releases). Details: [Installation](Installation#sigill-illegal-instruction-on-x86_64).
+> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** the x86_64 prebuilts (every variant except `qsvdp`) require **AVX2/FMA/BMI2** ([#4649](https://github.com/dathere/qsv/issues/4649)). On a CPU without them, `Illegal instruction` is the expected result, not a bug — check with `grep -o avx2 /proc/cpuinfo | head -1` (Linux) and, if it prints nothing, build from source as above or stay on a 23.0.x release. If `qsv --update` already put you on a binary that won't start, it can't update itself back: re-download 23.0.x from the [releases page](https://github.com/dathere/qsv/releases). Details: [Installation](Installation#sigill-illegal-instruction-on-x86_64).
 
 ### Windows: the Easy Installer said "Successfully installed" but `qsv` is missing or stale
 
@@ -73,7 +73,7 @@ qsv input utf8.csv > clean.csv
 
 `qsv input` is lossy, not transcoding-correct. Use `iconv` first for known-source encodings. See [Transform & Reshape → input](Transform-and-Reshape#input).
 
-Mojibake in a **`fetch`/`fetchpost` response column** is a different problem: the server sent latin-1/windows-1252 text without a `charset` in its `Content-Type`, so it was decoded as UTF-8. **Unreleased (after 23.0.1):** pass `--default-encoding windows-1252` (see [HTTP & Web](HTTP-and-Web#fetch)).
+Mojibake in a **`fetch`/`fetchpost` response column** is a different problem: the server sent latin-1/windows-1252 text without a `charset` in its `Content-Type`, so it was decoded as UTF-8. **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** pass `--default-encoding windows-1252` (see [HTTP & Web](HTTP-and-Web#fetch)).
 
 ### Wrong delimiter detected
 
@@ -102,7 +102,7 @@ qsv fixlengths ragged.csv > fixed.csv
 
 Or pass `--flexible` to commands that accept it (`count --flexible`).
 
-**Unreleased (after 23.0.1):** `stats` and `frequency` accept `--flexible` too. Without it, a ragged record used to kill them silently with no output (exit 133 / 139); they now report the error ([#4614](https://github.com/dathere/qsv/pull/4614)).
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** `stats` and `frequency` accept `--flexible` too. Without it, a ragged record used to kill them silently with no output (exit 133 / 139) — undefined behavior in the record reader, not a clean error; they now report it ([#4614](https://github.com/dathere/qsv/pull/4614)).
 
 ### BOM in the first column header
 
@@ -151,10 +151,10 @@ Polars commands pick up the corrected `.pschema.json` automatically.
 
 ### `sqlp` query that worked before now fails
 
-**Unreleased (after 23.0.1):** the next release changes several Polars SQL behaviors ([details](SQL-and-Polars#sqlp)):
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** several Polars SQL behaviors changed ([details](SQL-and-Polars#sqlp)):
 
 - `no table or struct column named '<t>' found` means you aliased a table (`FROM t AS x`) but still refer to it as `t.col`. Use `x.col`.
-- `could not find an appropriate format to parse dates` is the new wording of an old error: a `CAST` to a date/time type hit a value it couldn't parse. That was already fatal on 23.0.1. Use `TRY_CAST`, or `STRPTIME(col, '%m/%d/%Y')` for US-style dates.
+- `could not find an appropriate format to parse dates` is the new wording of an old error: a `CAST` to a date/time type hit a value it couldn't parse. That was already fatal on 23.0.1 and earlier. Use `TRY_CAST`, or `STRPTIME(col, '%m/%d/%Y')` for US-style dates.
 
 ## Memory
 

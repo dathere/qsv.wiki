@@ -1,12 +1,12 @@
 # Conversion & I/O
 
 **Tier:** [Intermediate](Tier-Legend)
-**Commands covered:** `excel`, `readstat`, `to`, `json`, `jsonl`, `tojsonl`, `snappy`, `geoconvert`, `prompt`, `clipboard`
+**Commands covered:** `excel`, `readstat`, `writestat`, `to`, `json`, `jsonl`, `tojsonl`, `snappy`, `geoconvert`, `prompt`, `clipboard`
 
 > [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
-These commands bridge between CSV and **other formats**: Excel/ODS, the SAS/Stata/SPSS statistical formats, JSON (array & JSONL), Parquet, SQLite, PostgreSQL, Snappy-compressed, GeoJSON/SHP, plus the OS clipboard and file picker dialogs.
+These commands bridge between CSV and **other formats**: Excel/ODS, the SAS/Stata/SPSS statistical formats (both directions), JSON (array & JSONL), Parquet, SQLite, PostgreSQL, Snappy-compressed, GeoJSON/SHP, plus the OS clipboard and file picker dialogs.
 
 The `clipboard` command is also covered in [Selection & Inspection → clipboard](Selection-and-Inspection#clipboard). The `geoconvert` command is also covered in [Geospatial → geoconvert](Geospatial#geoconvert). This page focuses on the *I/O* angle.
 
@@ -15,7 +15,8 @@ The `clipboard` command is also covered in [Selection & Inspection → clipboard
 | If you want to… | Use | Notes |
 |---|---|---|
 | Convert Excel / ODS sheet → CSV | `excel` | Pick sheet by name (case-insensitive) or index |
-| Convert SAS / Stata / SPSS file → CSV | `readstat` | `.sas7bdat`, `.xpt`/`.xpt5`/`.xpt8`, `.dta`, `.sav`/`.zsav`/`.por` (new in 23.0.1) |
+| Convert SAS / Stata / SPSS file → CSV | `readstat` | `.sas7bdat`, `.xpt`/`.xpt5`/`.xpt8`, `.dta`, `.sav`/`.zsav`/`.por` (new in 23.0.1); `--dictionary` also writes a JSON Schema data dictionary (24.0.0) |
+| Write a CSV as SPSS / Stata / SAS transport | `writestat` | `.sav`/`.por`, `.dta`, `.xpt` — restores labels & missing values from a `readstat --dictionary` (new in 24.0.0) |
 | CSV → Parquet / SQLite / Postgres / Excel / ODS / Data Package | `to` | Parquet supports zstd / gzip / snappy / lz4raw |
 | JSON array → CSV | `json` | Use `--jaq` for nested / awkward JSON |
 | JSONL → CSV | `jsonl` | First line determines headers |
@@ -85,11 +86,18 @@ The format is picked from the **file extension**, so **stdin is not supported** 
 | Flag | Type | Description | Default |
 |---|---|---|---|
 | `--metadata <fmt>` | string | Dump variable metadata instead of the data. Valid values: `none`, `csv`, `json`, `pretty-json`. | `none` |
-| `--value-labels` | flag | Decode coded values to their label strings (e.g. `1` becomes `"Male"`) instead of writing the underlying codes. **Stata & SPSS only** — SAS keeps its value labels in a separate `.sas7bcat` catalog, which this command does not read yet. **Unreleased (after 23.0.1):** SAS `.sas7bdat` files too, using the format catalog named by `--sas7bcat`, else `<name>.sas7bcat` or `formats.sas7bcat` beside the data file. Still not supported for `.xpt`. | |
-| `--sas7bcat <file>` | string | **Unreleased (after 23.0.1).** Names the SAS format catalog holding a `.sas7bdat` file's value labels, for `--value-labels`, `--sentinels-as label` or `--metadata`. On its own it is refused for the data. | |
-| `--compress-numeric` | flag | **Unreleased (after 23.0.1).** Write float variables that only ever hold whole numbers as integers (`3.0` becomes `3`). Decided per variable over the whole file, so the file is read twice. | |
+| `--value-labels` | flag | Decode coded values to their label strings (e.g. `1` becomes `"Male"`) instead of writing the underlying codes. For SAS `.sas7bdat` files (24.0.0+), the labels come from the format catalog named by `--sas7bcat`, else `<name>.sas7bcat` or `formats.sas7bcat` beside the data file. Not supported for `.xpt`. (23.0.1 was Stata & SPSS only.) | |
+| `--sas7bcat <file>` | string | *24.0.0+.* Names the SAS format catalog holding a `.sas7bdat` file's value labels, for `--value-labels`, `--sentinels-as label` or `--metadata`. On its own it is refused for the data. | |
+| `--dictionary <file>` | string | *24.0.0+.* Also write a **JSON Schema data dictionary** of the CSV, built from the file's own metadata — see [below](#a-data-dictionary-from-the-files-own-metadata). | |
+| `--compress-numeric` | flag | *24.0.0+.* Write float variables that only ever hold whole numbers as integers (`3.0` becomes `3`). Decided per variable over the rows written, so the file is read twice. | |
+| `--sentinels-as <mode>` | string | *24.0.0+.* Keep user-defined missing values ("sentinels") instead of writing empty cells: `value` (the code, e.g. `.A` or `99`), `label` (its value label), or `none` (empty cells, and skip the dropped-sentinel check). Each eligible variable gets a `<name>_null` column. | |
+| `--sentinels-embedded` | flag | *24.0.0+.* Write each sentinel into its variable's own column instead of a `<name>_null` column. Requires `--sentinels-as`. | |
+| `--sentinels-columns <list>` | string | *24.0.0+.* Only keep sentinels for these variables. Requires `--sentinels-as`. | |
+| `--select <cols>` | string | *24.0.0+.* Read only these variables, in this order, using qsv's [select syntax](Selection-and-Inspection#select) (names, indices, `q1-q20`, `/regex/`, `!` to exclude). Skipped variables are never decoded. Also narrows `--metadata`. | |
+| `--offset <n>` / `--limit <n>` | integer | *24.0.0+.* Read a window of rows. Stata, uncompressed SPSS & SAS transport files jump straight to the offset. | `0` / |
+| `--sample <n>` / `--seed <n>` | integer | *24.0.0+.* Write a random sample of `n` rows from that window, in file order; `--seed` makes it reproducible. | |
 | `-j, --jobs <arg>` | integer | Number of reader threads. Raising it speeds up large uncompressed files at the cost of memory, as out-of-order chunks have to be buffered to keep the rows in source order. **Row order is preserved either way.** | `1` |
-| `-b, --batch <size>` | integer | Number of rows to read into memory at a time. Does **not** apply to SPSS portable (`.por`) files — they have no chunked reader upstream, so they are read whole & memory scales with the file. **Unreleased (after 23.0.1):** nor to SPSS `.sav`/`.zsav` files while their sentinels are tracked (see below), which also reads them whole. | `50000` |
+| `-b, --batch <size>` | integer | Number of rows to read into memory at a time. Does **not** apply to SPSS portable (`.por`) files — they have no chunked reader upstream, so they are read whole & memory scales with the file. Since 24.0.0, nor to SPSS `.sav`/`.zsav` files while their sentinels are tracked (see below), which also reads them whole. | `50000` |
 | `-o, --output <file>` | string | Write output to `<file>` instead of stdout. | |
 | `-d, --delimiter <arg>` | string | The delimiter to use when writing CSV data. Must be a single character. | `,` |
 
@@ -106,7 +114,7 @@ qsv stats nhanes.csv | qsv table
 # default: the underlying codes survive, so `frequency`/`stats` see real numbers
 qsv readstat survey.sav | qsv frequency --select sex
 
-# --value-labels decodes them to "Male"/"Female" instead (Stata & SPSS; SAS too, unreleased)
+# --value-labels decodes them to "Male"/"Female" instead (Stata & SPSS; SAS too, 24.0.0+)
 qsv readstat --value-labels survey.sav --output survey_labelled.csv
 ```
 
@@ -122,6 +130,13 @@ qsv readstat --metadata csv panel.dta | qsv table
 qsv readstat data.sas7bdat | qsv stats --everything
 ```
 
+**Example: peek at part of a large file (24.0.0+)**
+
+```bash
+qsv readstat --select id,age,income --limit 1000 survey.sav
+qsv readstat --sample 500 --seed 42 data.sas7bdat
+```
+
 ### Codes vs. labels — why codes are the default
 
 These formats store a coded value (`1`) alongside a *value label* (`"Male"`) held in a separate dictionary. `readstat` writes **the code**, not the label. That is deliberate, and lossless:
@@ -129,9 +144,9 @@ These formats store a coded value (`1`) alongside a *value label* (`"Male"`) hel
 - `stats`, `schema`, `frequency` and `describegpt` then see the numbers the file actually stores, so type inference is correct and the coding survives a round trip.
 - The labels are not lost — `--metadata` dumps the full value-label map for every variable.
 
-Pass `--value-labels` when you want the human-readable strings instead. It is **Stata & SPSS only**: SAS keeps value labels in a separate `.sas7bcat` catalog that is not wired into the data path, so the command **errors on a SAS file** rather than silently ignoring the flag.
+Pass `--value-labels` when you want the human-readable strings instead. On 23.0.1 it was **Stata & SPSS only** and errored on a SAS file.
 
-**Unreleased (after 23.0.1):** SAS labels are supported ([#4626](https://github.com/dathere/qsv/issues/4626)). `--value-labels` on a `.sas7bdat` file uses its format catalog: `<name>.sas7bcat`, then `formats.sas7bcat`, beside the data file. `--sas7bcat <file>` names one explicitly. If no catalog is found, the command fails with a hint instead of silently writing codes. `--metadata` then includes each labeled SAS variable's `value_labels`. `--sentinels-as label` uses the same catalog to label only the sentinels `.A`-`.Z` & `._`, leaving the values as codes unless `--value-labels` is also given. `--metadata` lists sentinel labels as `MISSING_A`, etc.
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** SAS labels are supported ([#4626](https://github.com/dathere/qsv/issues/4626)). `--value-labels` on a `.sas7bdat` file uses its format catalog: `<name>.sas7bcat`, then `formats.sas7bcat`, beside the data file. `--sas7bcat <file>` names one explicitly. If no catalog is found, the command fails with a hint instead of silently writing codes. `--metadata` then includes each labeled SAS variable's `value_labels`. `--sentinels-as label` uses the same catalog to label only the sentinels `.A`-`.Z` & `._`, leaving the values as codes unless `--value-labels` is also given. `--metadata` lists sentinel labels as `MISSING_A`, etc.
 
 ```bash
 qsv readstat --sas7bcat formats.sas7bcat survey.sas7bdat --output survey_labelled.csv
@@ -140,7 +155,7 @@ qsv readstat --sas7bcat formats.sas7bcat survey.sas7bdat --output survey_labelle
 > [!NOTE]
 > **Numeric variables arrive as floats.** These formats store every numeric as a double, so an integer-looking column converts with a decimal point — a `YEAR` of `1948` becomes `1948.0`, and a coded `sex` of `1` becomes `1.0`. `QSV_POLARS_FLOAT_PRECISION` controls how many decimal places are written (see [Environment Variables](Environment-Variables)).
 >
-> **Unreleased (after 23.0.1):** `--compress-numeric` writes such variables as integers (`1948`, `1`) when every value in them is a whole number ([#4661](https://github.com/dathere/qsv/issues/4661)).
+> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** `--compress-numeric` writes such variables as integers (`1948`, `1`) when every value in them is a whole number ([#4661](https://github.com/dathere/qsv/issues/4661)).
 
 ### Variable metadata
 
@@ -154,21 +169,35 @@ qsv readstat --metadata pretty-json panel.dta > panel_dictionary.json
 > [!NOTE]
 > In the JSON forms the per-variable array is named **`columns` for SAS** and **`variables` for Stata/SPSS**, and the keys inside it differ by family too. The `csv` form flattens whichever shape it finds, deriving its columns from the data, so you do not have to branch on the source package.
 
+### A data dictionary from the file's own metadata
+
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** `--dictionary <file>` writes, alongside the CSV, a draft 2020-12 **JSON Schema data dictionary** in the same shape `describegpt --dictionary` writes — but built from the file's own metadata, **with no LLM involved** ([#4728](https://github.com/dathere/qsv/issues/4728)). Name it `<stem>.schema.json` after the CSV and `viz smart` finds it on its own.
+
+```bash
+qsv readstat --dictionary survey.schema.json survey.sav -o survey.csv
+qsv validate survey.csv survey.schema.json      # validate against it
+qsv viz smart survey.csv                        # picks up survey.schema.json
+```
+
+- Variable labels become each column's `title`; value labels go under `x-qsv.value_labels`; SPSS declared missing values under `x-qsv.missing_values`; SPSS measure becomes `x-qsv.role` (`measure` / `dimension`).
+- `enum` is added only when the labels cover every value written, so `validate` never rejects the data the dictionary describes.
+- It describes the CSV **as written** — `--value-labels`, `--compress-numeric`, `--select`/`--limit`/`--sample` all shape it — and records the options used under `x-qsv.readstat_flags`, which is what lets [`writestat`](#writestat) undo them.
+
 ### Memory & ordering
 
 > [!WARNING]
 > **SPSS portable (`.por`) files are read whole.** There is no chunked reader for `.por` upstream, so `--batch` does **not** bound its memory — peak usage scales with the file size. This is the only reason the command is marked 🤯; every other supported format streams with constant memory. For a large `.por`, convert on a machine with headroom (or ask the publisher for a `.sav`).
 >
-> **Unreleased (after 23.0.1):** SPSS `.sav`/`.zsav` files are also read whole while their user-defined missing values are tracked: with `--sentinels-as value|label`, or by the default sentinel check below when a variable declares missing values. Pass `--sentinels-as none` to stream them.
+> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** SPSS `.sav`/`.zsav` files are also read whole while their user-defined missing values are tracked: with `--sentinels-as value|label`, or by the default sentinel check below when a variable declares missing values. Pass `--sentinels-as none` to stream them.
 
 **`--jobs` trades memory, not order.** Row order is preserved at *any* `--jobs` setting. Above one thread the readers take a chunk-interleaving path, and out-of-order chunks are buffered back into source order — which costs memory, not correctness. The default of `1` therefore keeps memory flat; raise it to speed up large uncompressed files.
 
 > [!NOTE]
-> **Stata extended missing values** (`.a` through `.z`) render as `NaN`, not as empty cells. Ordinary missing values do come out empty.
+> **Stata extended missing values** (`.a` through `.z`) rendered as `NaN`, not as empty cells, on 23.0.1. Ordinary missing values do come out empty.
 >
-> **Unreleased (after 23.0.1):** fixed upstream in polars-readstat-rs 0.23.2 ([#4627](https://github.com/dathere/qsv/issues/4627)). Stata `.a`-`.z` now come out as empty cells in every storage type. To keep them, use `--sentinels-as value|label`, which also works for SAS and SPSS user-defined missing values ([#4625](https://github.com/dathere/qsv/issues/4625)).
+> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** fixed upstream in polars-readstat-rs 0.23.2 ([#4627](https://github.com/dathere/qsv/issues/4627)). Stata `.a`-`.z` now come out as empty cells in every storage type. To keep them, use `--sentinels-as value|label`, which also works for SAS and SPSS user-defined missing values ([#4625](https://github.com/dathere/qsv/issues/4625)).
 >
-> **Unreleased (after 23.0.1): dropped sentinels are reported** ([#4708](https://github.com/dathere/qsv/issues/4708)). Without `--sentinels-as`, `readstat` still writes them as empty cells, but warns at the end how many it dropped, in which variables, with an example:
+> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0): dropped sentinels are reported** ([#4708](https://github.com/dathere/qsv/issues/4708)). Without `--sentinels-as`, `readstat` still writes them as empty cells, but warns at the end how many it dropped, in which variables, with an example:
 > ```
 > 5 sentinels (user-defined missing values) in 3 variables (income, rating, name) were written as empty cells, e.g. 99 in income. Use --sentinels-as value to keep them, or --sentinels-as none to skip this check.
 > ```
@@ -177,11 +206,48 @@ qsv readstat --metadata pretty-json panel.dta > panel_dictionary.json
 ### Current limitation — conversion only
 
 > [!NOTE]
-> **`readstat` is a standalone conversion command** ([#4542](https://github.com/dathere/qsv/issues/4542) remains open). SAS/Stata/SPSS files are **not** yet transparently readable as input by other qsv commands the way `.zip` / `.gz` / Parquet inputs are — `qsv stats data.sas7bdat` will not work. Convert to CSV first. The variable metadata is likewise not yet fed into `schema` / `describegpt`; use `--metadata` and supply it yourself in the meantime.
+> **`readstat` is a standalone conversion command** ([#4542](https://github.com/dathere/qsv/issues/4542) remains open). SAS/Stata/SPSS files are **not** yet transparently readable as input by other qsv commands the way `.zip` / `.gz` / Parquet inputs are — `qsv stats data.sas7bdat` will not work. Convert to CSV first. To carry the variable metadata along, use `--dictionary` (24.0.0+), which `validate`, `viz smart` and `writestat` read.
 
 `readstat` rides on the `polars` feature (✨🤯🐻‍❄️🚀) — it is in `qsv`, `qsvpy*` and `qsvmcp`, but **not** in `qsvlite` or `qsvdp`, and like `viz` it is absent from the big-endian targets (s390x, ppc64 BE). See [Binary Variants](Binary-Variants).
 
 See also: [`/docs/help/readstat.md`](https://github.com/dathere/qsv/blob/master/docs/help/readstat.md), [`excel`](#excel) — the spreadsheet equivalent, [`stats`](Aggregation-and-Statistics#stats), [`describegpt`](AI-and-Documentation#describegpt), [MCP Server](MCP-Server) — exposed to LLM clients as the `qsv_readstat` tool.
+
+## `writestat`
+
+**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0).** The inverse of [`readstat`](#readstat): write a CSV as an SPSS (`.sav`, `.por`), Stata (`.dta`) or SAS transport (`.xpt`) file ([#4728](https://github.com/dathere/qsv/issues/4728)).
+
+> [!WARNING]
+> **EXPERIMENTAL.** Check the files it writes in the package that will read them before relying on them.
+
+The format comes from the `--output` extension, or `--format sav|por|dta|xpt|xpt5|xpt8` (`.xpt` is transport v8 by default). `--compress` writes a bytecode-compressed `.sav`. Compressed `.zsav` files and `.sas7bdat` datasets can't be written. `--output` is required; the CSV can come from stdin.
+
+**The round trip.** Hand `writestat` the dictionary [`readstat --dictionary`](#a-data-dictionary-from-the-files-own-metadata) wrote, and the file comes back **with its metadata**: variable labels, value labels, SPSS missing values (discrete, range and string), measures, alignments, display widths & formats, the file label and SAS dataset name — each where the output format can hold it. What `readstat` did to write the CSV is undone: values decoded by `--value-labels` go back to their codes, and `--sentinels-as` sentinels become declared missing values again. Round trips are identical for every SPSS `.sav` fixture and for the SAS fixtures written as transport v5 and v8.
+
+```bash
+# SPSS → CSV (+ dictionary) → back to SPSS, metadata intact
+qsv readstat --dictionary survey.schema.json survey.sav -o survey.csv
+qsv writestat --dictionary survey.schema.json survey.csv -o survey2.sav
+
+# the same data as a Stata file
+qsv writestat --dictionary survey.schema.json survey.csv -o survey.dta
+
+# no dictionary: column types are inferred from the CSV
+qsv writestat data.csv -o data.xpt
+```
+
+A dictionary from `describegpt --dictionary` works too — its titles become variable labels.
+
+**Refuses rather than silently dropping.** Metadata the output format can't hold — value labels & missing values in SAS transport and SPSS portable files, missing values & file labels in Stata, labels too long for SAS transport, column names Stata would rename, Stata tagged missing values — is an error. `--lossy` writes the file anyway and warns about each thing left out. Names a format can't hold at all (too long, or not valid SPSS variable names in `.sav`/`.por`) are always an error; fix them first with [`rename`](Transform-and-Reshape) or `safenames`.
+
+| Flag | Description |
+|---|---|
+| `--dictionary <file>` | JSON Schema data dictionary giving the variable metadata & types |
+| `--format <fmt>` | `sav`, `por`, `dta`, `xpt`, `xpt5`, `xpt8` — when not implied by `--output` |
+| `--lossy` | Write even if metadata has to be left out, warning about each |
+| `--compress` | Bytecode-compress an SPSS `.sav` |
+| `--table-name <name>` | Dataset name in a SAS transport file |
+
+`writestat` is gated with `readstat` (✨🤯🐻‍❄️) — the same binaries carry it. See [`/docs/help/writestat.md`](https://github.com/dathere/qsv/blob/master/docs/help/writestat.md).
 
 ## `to`
 
@@ -422,7 +488,7 @@ qsv stats wcp.csv | qsv table | qsv clipboard --save
 - [Command Reference (index)](Command-Reference)
 - [Selection & Inspection → clipboard](Selection-and-Inspection#clipboard)
 - [Geospatial](Geospatial) — `geocode` companion to `geoconvert`
-- [Binary Variants](Binary-Variants) — which builds include `readstat`
+- [Binary Variants](Binary-Variants) — which builds include `readstat` / `writestat`
 - [SQL & Polars](SQL-and-Polars) — `sqlp` reads Parquet / Arrow / JSONL inline
 - [Stats Cache & Caching](Stats-Cache-and-Caching) — `tojsonl` benefits from the cache
 - [Integrations](Integrations) — using `to postgres` with DataPusher+, DuckDB workflows

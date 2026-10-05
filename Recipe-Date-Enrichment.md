@@ -159,7 +159,7 @@ qsv sqlp nyc311samp.csv \
 Polars SQL has no `julianday`, and its `STRFTIME` takes the value first and the format second. Its automatic date parsing also can't read US month/day/year, so the subquery parses both columns explicitly with `STRPTIME`. `nyc311samp.csv` stores `10/31/2017 8:45`; the full NYC 311 export uses `12/31/2014 11:59:45 PM`, which needs `'%m/%d/%Y %I:%M:%S %p'`. `EXTRACT(EPOCH FROM …)` turns each timestamp into seconds, so the difference ÷ 86,400 is the turnaround in days. See [SQL & Polars](SQL-and-Polars).
 
 > [!NOTE]
-> **Unreleased (after 23.0.1):** Polars SQL adds bare date-part functions, so the quarter label can be written `YEAR(ts) || '-Q' || QUARTER(ts)`. `YEAR` and `QUARTER` are rejected as unsupported functions on 23.0.1.
+> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** Polars SQL has bare date-part functions, so the quarter label can be written `YEAR(ts) || '-Q' || QUARTER(ts)`. On 23.0.1 and earlier, `YEAR` and `QUARTER` are rejected as unsupported functions.
 
 ### Filter business-hours-only events
 
