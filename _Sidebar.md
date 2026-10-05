@@ -33,6 +33,7 @@
 - [Date Enrichment](Recipe-Date-Enrichment)
 - [CKAN Integration](Recipe-CKAN-Integration)
 - [JSON Schema Validation](Recipe-JSON-Schema-Validate)
+- [Round-Trip SAS / Stata / SPSS](Recipe-Round-Trip-SAS-Stata-SPSS)
 - [Build a Data Pipeline](Recipe-Build-a-Data-Pipeline)
 - [Stats → Insights](Recipe-Stats-to-Insights)
 - [Fetch & Cache](Recipe-Fetch-and-Cache)

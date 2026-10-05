@@ -31,6 +31,7 @@ Task-oriented recipes. Each recipe follows the same shape: **Problem** → **Dat
 | Recipe | Tier | Anchor dataset | Commands used |
 |---|---|---|---|
 | [JSON Schema Validation](Recipe-JSON-Schema-Validate) | Intermediate | NYC 311 (1M sample) | `schema`, `validate` (custom keywords) |
+| [Round-Trip SAS / Stata / SPSS](Recipe-Round-Trip-SAS-Stata-SPSS) | Intermediate | `readstat_sentinels.sav` | `readstat --dictionary`, `validate`, `writestat` |
 
 ### Aggregate & analyze
 

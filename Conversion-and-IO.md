@@ -210,7 +210,7 @@ qsv viz smart survey.csv                        # picks up survey.schema.json
 
 `readstat` rides on the `polars` feature (✨🤯🐻‍❄️🚀) — it is in `qsv`, `qsvpy*` and `qsvmcp`, but **not** in `qsvlite` or `qsvdp`, and like `viz` it is absent from the big-endian targets (s390x, ppc64 BE). See [Binary Variants](Binary-Variants).
 
-See also: [`/docs/help/readstat.md`](https://github.com/dathere/qsv/blob/master/docs/help/readstat.md), [`excel`](#excel) — the spreadsheet equivalent, [`stats`](Aggregation-and-Statistics#stats), [`describegpt`](AI-and-Documentation#describegpt), [MCP Server](MCP-Server) — exposed to LLM clients as the `qsv_readstat` tool.
+See also: [`/docs/help/readstat.md`](https://github.com/dathere/qsv/blob/master/docs/help/readstat.md), [`excel`](#excel) — the spreadsheet equivalent, [`stats`](Aggregation-and-Statistics#stats), [`describegpt`](AI-and-Documentation#describegpt), [MCP Server](MCP-Server) — exposed to LLM clients as the `qsv_readstat` tool, [Recipe: Round-Trip SAS / Stata / SPSS](Recipe-Round-Trip-SAS-Stata-SPSS).
 
 ## `writestat`
 
@@ -236,6 +236,8 @@ qsv writestat data.csv -o data.xpt
 ```
 
 A dictionary from `describegpt --dictionary` works too — its titles become variable labels.
+
+For a worked, verified example — edit the CSV in between, prove the metadata survived, and see what `--lossy` drops going to Stata — see [Recipe: Round-Trip SAS / Stata / SPSS](Recipe-Round-Trip-SAS-Stata-SPSS).
 
 **Refuses rather than silently dropping.** Metadata the output format can't hold — value labels & missing values in SAS transport and SPSS portable files, missing values & file labels in Stata, labels too long for SAS transport, column names Stata would rename, Stata tagged missing values — is an error. `--lossy` writes the file anyway and warns about each thing left out. Names a format can't hold at all (too long, or not valid SPSS variable names in `.sav`/`.por`) are always an error; fix them first with [`rename`](Transform-and-Reshape) or `safenames`.
 
