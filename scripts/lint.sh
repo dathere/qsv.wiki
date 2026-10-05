@@ -101,10 +101,16 @@ fi
 # but are real commands in `qsv -F all_features`. We add them to the valid
 # set unconditionally so a lite/no-UI/no-Python binary still validates the
 # whole wiki correctly.
-FEATURE_GATED_COMMANDS="apply applydp clipboard color describegpt fetch fetchpost foreach geocode geoconvert lens luau prompt py scoresql sqlp joinp pivotp pro to template"
+FEATURE_GATED_COMMANDS="apply applydp clipboard color describegpt fetch fetchpost foreach geocode geoconvert get lens luau prompt py readstat scoresql sqlp joinp pivotp pro to template viz writestat"
 for cmd in $FEATURE_GATED_COMMANDS; do
   echo "$cmd" >> "$TMP_VALID"
 done
+# With a qsv checkout, the README command table is the authoritative list,
+# so a command added behind a new feature flag doesn't need adding above.
+if [ -n "${QSV_REPO_PATH:-}" ] && [ -f "$QSV_REPO_PATH/README.md" ]; then
+  grep -oE '^\| \[[a-z0-9_]+\]' "$QSV_REPO_PATH/README.md" \
+    | sed -E 's/^\| \[([a-z0-9_]+)\]/\1/' >> "$TMP_VALID"
+fi
 sort -u -o "$TMP_VALID" "$TMP_VALID"
 NVALID="$(wc -l < "$TMP_VALID" | tr -d ' ')"
 

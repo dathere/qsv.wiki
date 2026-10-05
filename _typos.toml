@@ -1,0 +1,18 @@
+# Config for the `typos` spell checker (https://github.com/crate-ci/typos).
+# Run from the wiki root: `typos`
+
+[files]
+# Sample data files, not prose
+extend-exclude = ["files/*.csv"]
+
+[default.extend-words]
+# SPSS file extension (.sav, .zsav)
+sav         = "sav"
+# Spellings that appear in qsv/Polars error messages and examples
+unparseable = "unparseable"
+mis         = "mis"
+tripel      = "tripel"
+caf         = "caf"
+PN          = "PN"
+# Accelerated Civic Intelligence
+ACI         = "ACI"

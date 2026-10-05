@@ -11,13 +11,18 @@ qsv ships five binary variants. They share most code but differ in feature set, 
 
 | Variant | Commands | Approx. size | Features | Use case |
 |---|---|---|---|---|
-| **`qsv`** | **80** | full | All feature flags applicable to prebuilt builds (except Python) | Day-to-day workstation use; the default |
-| **`qsvpy311/312/313`** | **81** | full + Python | Same as `qsv` plus the Python feature (dynamically linked) — adds `py` | When you need `qsv py` or Python expressions for transformations |
+| **`qsv`** | **76–77** prebuilt (macOS / x86_64 Linux) | full | A per-platform feature list (see the note below); a source build with `-F all_features` adds `get`, `clipboard` and more | Day-to-day workstation use; the default |
+| **`qsvpy311/312/313`** | `qsv` + `py` | full + Python | Same as `qsv` plus the Python feature (dynamically linked) — adds `py` | When you need `qsv py` or Python expressions for transformations |
 | **`qsvmcp`** | **70** | smaller | `feature_capable`, `geocode`, `mcp`, `polars`, `profile`, `readstat`, `self_update`, `synthesize`, `to`, `viz` | Running qsv as a Model Context Protocol server for Claude / other MCP clients |
 | **`qsvlite`** | **51** | ~16 % of `qsv` | None of the optional features | xsv migrants; minimal CI installs; low-memory environments |
 | **`qsvdp`** | **43** | ~16 % of `qsv` | DataPusher+ optimized: embedded `luau`, slim `applydp`, no progress bar, `--update`-gated self-update | [DataPusher+](https://github.com/dathere/datapusher-plus) CKAN pipelines |
 
-_Counts verified against qsv **23.0.1** by running `--list` on each freshly built binary, then updated for **24.0.0**'s one new command, [`writestat`](Conversion-and-IO#writestat), which ships wherever `readstat` does (`qsv`, `qsvpy*`, `qsvmcp`); each figure includes the built-in `help` command. `qsvmcp` omits the 10 commands MCP doesn't need — `apply`, `clipboard`, `color`, `fetch`, `fetchpost`, `foreach`, `get`, `lens`, `luau` and `prompt`._
+_Each figure includes the built-in `help` command. 24.0.0 adds one command, [`writestat`](Conversion-and-IO#writestat), which ships wherever `readstat` does (`qsv`, `qsvpy*`, `qsvmcp`). The **`qsvmcp` (70) and `qsvlite` (51)** counts were checked by running `--list` on the official 24.0.0 `aarch64-apple-darwin` prebuilt; `qsvdp` is not shipped for macOS and keeps its 23.0.1 count._
+
+> [!NOTE]
+> **The prebuilt `qsv` doesn't have every command.** qsv has 80 commands across all its variants (the [README](https://github.com/dathere/qsv#available-commands) table). The release workflows build `qsv` from an explicit, per-platform feature list that has **never included `get`** or `geoconnex`, and on macOS and x86_64 doesn't include `ui` (`clipboard`). The official 24.0.0 `aarch64-apple-darwin` `qsv` lists **76** commands (no `get`, `clipboard`, `prompt`; `applydp` and `py` belong to `qsvdp`/`qsvpy*`); x86_64 Linux's feature list adds `prompt` (77, from the workflow, not a run). Other platforms vary — e.g. the Windows ARM64 builds use a smaller list that does include `ui`. **Run `qsv --list` to see what your binary has.** For `get` and `dc:` inputs, use `qsvdp` or build `qsv` with `-F get` ([Get & Disk Cache](Get-and-Disk-Cache)).
+
+_`qsvmcp` omits the 10 commands MCP doesn't need — `apply`, `clipboard`, `color`, `fetch`, `fetchpost`, `foreach`, `get`, `lens`, `luau` and `prompt`._
 
 The `feature_capable`, `qsvmcp`, `lite`, and `datapusher_plus` features are **mutually exclusive** at compile time. You build one binary variant per build.
 
@@ -31,7 +36,7 @@ The `feature_capable`, `qsvmcp`, `lite`, and `datapusher_plus` features are **mu
 > **`readstat` first ships in 23.0.1, and its inverse `writestat` in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0)** — both are in `qsv`, `qsvpy*` and `qsvmcp`, but **not** in `qsvlite` or `qsvdp`. It rides on `polars`, so like `viz` it is absent from the big-endian targets (s390x, ppc64 BE). See [Conversion & I/O](Conversion-and-IO#readstat).
 
 > [!WARNING]
-> **Breaking for `qsvmcp` users in 23.0.1:** `qsvmcp` no longer ships the `get` command, no longer accepts `dc:` disk-cache-prefix inputs, and no longer reads cloud (`s3://`, `gs://`, `az://`) sources. `qsv`, `qsvdp` and the prebuilt `distrib_features` binaries keep full cloud support, and within `qsvmcp` the `http(s)://`, `dathere://` and `ckan://` schemes are unaffected — as is auto-decompression of compressed sources. See [Get & Disk Cache](Get-and-Disk-Cache) and [MCP Server](MCP-Server).
+> **Breaking for `qsvmcp` users in 23.0.1:** `qsvmcp` no longer ships the `get` command, no longer accepts `dc:` disk-cache-prefix inputs, and no longer reads cloud (`s3://`, `gs://`, `az://`) sources. `qsvdp` and source builds with the `get_cloud` feature keep full cloud support (the prebuilt `qsv` never included `get`; see the note under the matrix), and within `qsvmcp` the `http(s)://`, `dathere://` and `ckan://` schemes are unaffected — as is auto-decompression of compressed sources. See [Get & Disk Cache](Get-and-Disk-Cache) and [MCP Server](MCP-Server).
 
 ## Portable subvariants — retired in 22.0.1
 
