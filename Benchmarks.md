@@ -1,17 +1,22 @@
 # Benchmarks
 
-qsv's benchmark suite runs 277 benchmarks on a **1,000,000-row × 41-column, 520 MB**
+qsv's benchmark suite runs 286 benchmarks on a **1,000,000-row × 41-column, 520 MB**
 sample of NYC's 311 data, timed with [hyperfine](https://github.com/sharkdp/hyperfine)
 (2 warmups + 3 timed runs each). See
 [`scripts/results/README.md`](https://github.com/dathere/qsv/blob/master/scripts/results/README.md)
 for the methodology and the raw CSVs.
 
 > [!NOTE]
-> **23.0.1 un-indexed regression — fixed in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0).** On 23.0.1,
-> un-indexed `count` was ~8.6x slower than 22.0.1, and several other un-indexed benchmarks fell
-> 34-58%: the polars bump had made the un-indexed row count single-threaded. 24.0.0 makes it
-> multithreaded again ([#4603](https://github.com/dathere/qsv/issues/4603)). The charts below were
-> generated for 23.0.1 and still show the regression until they are regenerated.
+> **24.0.0 — built without PGO.** The Apple Silicon prebuilt benchmarked here skipped
+> profile-guided optimization ([#4740](https://github.com/dathere/qsv/issues/4740)); 21.1.0-23.0.1 were PGO builds. Even so,
+> the median benchmark held level with 23.0.1. The few that slowed by 16-35% —
+> `split_chunks_index_j1`, `extdedup`, `snappy_compress` and `stats_index` — fell back to their
+> pre-PGO (21.0.0 and earlier) range, consistent with the lost PGO. `sortcheck_unsorted` is the
+> exception: it held at ~10 ms through non-PGO and PGO releases alike and is ~19 ms here, so PGO
+> doesn't explain it. Meanwhile 23.0.1's un-indexed regression is fixed
+> ([#4603](https://github.com/dathere/qsv/issues/4603)): un-indexed `count` is ~6x faster than on 23.0.1, and frequency,
+> searchset and extsort cut 39-57% off their 23.0.1 run times. Those recoveries, plus validate's
+> ~2x faster plain scan, top this release's speedups.
 
 > Looking for the **full per-command timing tables**? See the classic
 > [tabular benchmarks at qsv.dathere.com](https://qsv.dathere.com/benchmarks). This page is the
@@ -32,6 +37,6 @@ without losing speed, and this release's biggest speedups.
 > **Note:** cross-version numbers are not strictly apples-to-apples — commands gain features
 > over time. Treat the historical trend as a broad trajectory, not an exact speedup.
 
-_Last generated for qsv 23.0.1 (aarch64-apple-darwin). Regenerate with
+_Last generated for qsv 24.0.0 (aarch64-apple-darwin). Regenerate with
 `python3 scripts/gen_benchmark_viz.py` and copy this page's link — the Data Schematic itself
 redeploys to GitHub Pages automatically on push to `master`._
