@@ -903,6 +903,12 @@ The same choropleth shows up automatically in `viz smart` whenever lat/lon colum
 
 `viz choropleth --geojson auto` (or `census`) resolves US boundaries from the **Census TIGERweb** REST service, scoped to the states your data names, and sets `--feature-id-key` to `properties.GEOID` for you. **You supply nothing but the CSV.**
 
+**Unreleased (after 24.0.0):** an explicit `--feature-id-key` overrides the key auto picks, consistently on every path ([#4735](https://github.com/dathere/qsv/issues/4735)). The coverage check scores the column under the key the map will render with, and far-away regions are left out of the frame under that key too. Two cases differ:
+- **County names and city/place names** resolve to Census GEOIDs, so they refuse a key that doesn't carry them. `properties.GEOID` and the top-level `id` (which mirrors it) work; `properties.NAME` is refused rather than drawing a map that silently drops every row.
+- **`viz smart`** tries the next region column when one column's boundaries lack the key (e.g. `properties.STUSAB` on counties), instead of failing.
+
+Usually the simplest choice is to omit `--feature-id-key` with `--geojson auto`.
+
 County FIPS and ZIP codes are both 5 digits, so qsv **probes** the candidate layers and picks whichever your codes actually resolve against, reporting them when it can't tell. Force one when you know:
 
 | Selector | Layer |
