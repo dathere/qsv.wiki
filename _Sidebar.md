@@ -38,6 +38,7 @@
 - [Build a Data Pipeline](Recipe-Build-a-Data-Pipeline)
 - [Stats → Insights](Recipe-Stats-to-Insights)
 - [Data-Quality Signals with moarstats](Recipe-Data-Quality-moarstats)
+- [Group By](Recipe-Group-By)
 - [Fetch & Cache](Recipe-Fetch-and-Cache)
 - [Larger-than-RAM CSV](Recipe-Larger-than-RAM)
 - [Diff & Audit](Recipe-Diff-and-Audit)
