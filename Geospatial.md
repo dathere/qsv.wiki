@@ -45,6 +45,8 @@ qsv geocode index-load 1000                # NEW in 23.0.1 — fetch the denser 
 qsv geocode index-reset                    # restore the default prebuilt cities15000 index
 ```
 
+> **Old indexes are cleaned up automatically (Unreleased, after 24.0.0).** The index file is named for the qsv release (`qsv-24.0.0-geocode-index.rkyv`), so every upgrade downloads a new one, and older releases never removed the previous ones. A long-lived `~/.qsv-cache/` could hold gigabytes of them. Now, when qsv downloads a new release's index, it keeps the index files of the **5 most recent releases** and deletes the rest, printing what it removed. Only files named the way qsv names them are touched. Backups (`.bak`) and other files stay, and the active index (including one picked with `QSV_GEOCODE_INDEX_FILENAME`) is always kept. Run `qsv geocode index-reset` to clean up an existing cache right away.
+
 For IP-based lookups, manually download `GeoLite2-City.mmdb` from your [MaxMind account](https://www.maxmind.com/en/accounts/current/geoip/downloads) (free) and copy it to `~/.qsv-cache/` (or set `QSV_GEOIP2_FILENAME`).
 
 #### Choosing a population floor
