@@ -138,7 +138,7 @@ qsv geocode reverse coordinate_col --country US -f \
   events.csv -o events_with_fips.csv
 ```
 
-> **Census joins need the 5-digit county GEOID.** `us_county_fips_code` is the 3-digit county part (`003`), unique only within a state — prefix it with `us_state_fips_code` (e.g. `-f '{us_state_fips_code}{us_county_fips_code}'` → `42003`). A few places (Virginia's independent cities, Baltimore, St. Louis, Connecticut, Washington DC, and points that resolve to Manhattan's "New York") don't get a Census-matching code; see [US Census Integration](US-Census-Integration#best-practices).
+> **Census joins need the 5-digit county GEOID.** `us_county_fips_code` is the 3-digit county part (`003`), unique only within a state — prefix it with `us_state_fips_code` (e.g. `-f '{us_state_fips_code}{us_county_fips_code}'` → `42003`). **Known bug ([#4771](https://github.com/dathere/qsv/issues/4771)):** until it is fixed, any county code ≥ 100 comes out with its first digit dropped (`510` → `010`), usually naming a different real county. See [US Census Integration](US-Census-Integration#best-practices).
 
 ### One-shot variants (`suggestnow`, `reversenow`, `countryinfonow`)
 
