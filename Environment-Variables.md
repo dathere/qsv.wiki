@@ -144,7 +144,7 @@ See [Selection & Inspection → color](Selection-and-Inspection#color).
 - **`QSV_LOG_UNBUFFERED`** — write log lines synchronously
 - **`QSV_PROGRESSBAR`** — enable `--progressbar` on commands that support it
 - **`QSV_NO_UPDATE`** — disable `qsv --update` self-update version check
-- **`QSV_ERROR_FORMAT`** — set to `json` to end a failed run with one JSON line on stderr (`{"error":{"kind","level","message","exit_code","command","qsv_version"}}`) instead of free text; a `no_match` exit also gets a line. For programs driving qsv as a subprocess (Unreleased (after 24.0.0))
+- **`QSV_ERROR_FORMAT`** — set to `json` to end a failed run with one JSON line on stderr (`{"error":{"kind","level","message","exit_code","command","qsv_version"}}`) instead of free text; a `no_match` exit also gets a line. For programs driving qsv as a subprocess; [qsv-client](Integrations#python--qsv-client) sets it for you (Unreleased (after 24.0.0))
 
 See [`docs/Logging.md`](https://github.com/dathere/qsv/blob/master/docs/Logging.md).
 

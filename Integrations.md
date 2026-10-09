@@ -47,7 +47,7 @@ qsv ships sample Jupyter / Colab notebooks in [`contrib/notebooks/`](https://git
 - **[intro-to-count.ipynb](https://github.com/dathere/qsv/blob/master/contrib/notebooks/intro-to-count.ipynb)** — beginner-focused
 - **[qsv_benchmark.ipynb](https://github.com/dathere/qsv/blob/master/contrib/notebooks/qsv_benchmark.ipynb)** — reproducible benchmark setup
 
-The pattern is to use qsv via shell subprocess from a notebook cell, or via `subprocess.run`. qsv handles the heavy data work; pandas / Polars / matplotlib handle plotting and modeling.
+The pattern is to use qsv via shell subprocess from a notebook cell, or via `subprocess.run`. For applications and services, use [`qsv-client`](#python--qsv-client) instead. qsv handles the heavy data work; pandas / Polars / matplotlib handle plotting and modeling.
 
 ```python
 import subprocess, pandas as pd
@@ -57,6 +57,43 @@ result = subprocess.run(
 )
 stats_df = pd.read_csv('data.stats.csv')   # qsv wrote the sidecar
 ```
+
+## Python — `qsv-client`
+
+[**qsv-client**](https://github.com/dathere/qsv-client) ([PyPI](https://pypi.org/project/qsv-client/)) is the Python library for running qsv as a subprocess from an application or service. [DataPusher+](https://github.com/dathere/datapusher-plus) uses it. It wraps `subprocess` and adds the things a long-running service needs:
+
+- **Timeouts that stop the work.** On a timeout or a cancelled task, the whole process group is killed, including any processes qsv started.
+- **Typed errors.** A failed run raises a `QsvError` subclass (`QsvUsageError`, `QsvCsvError`, `QsvNoMatch`, `QsvTimeout`, …) with the error kind, message and exit code.
+- **Capability checks.** `Qsv().capabilities` reports the binary (`qsv`, `qsvdp`, `qsvlite` or `qsvmcp`), its version, features and installed commands.
+- **API keys off the command line.** `describegpt`'s LLM settings go in environment variables, so a key never appears in `ps` output or in the attribution describegpt writes.
+- Sync and asyncio clients, no runtime dependencies, Python 3.10+. qsv itself is not bundled.
+
+```bash
+pip install qsv-client
+```
+
+```python
+from qsv_client import Qsv, QsvError
+
+qsv = Qsv(timeout=600)          # uses $QSV_BIN, else qsv/qsvmcp/qsvdp/qsvlite on PATH
+
+qsv.count("wcp.csv")            # 2699354
+qsv.headers("wcp.csv")          # ['Country', 'City', 'AccentCity', 'Region', 'Population', 'Latitude', 'Longitude']
+stats = qsv.stats("wcp.csv", "--everything")   # one dict per column
+
+# any other command: run(command, *args)
+res = qsv.run("search", "-s", "City", "^zzzz$", "wcp.csv", check=False)
+res.exit_code, res.ok           # (1, False): search exits 1 when nothing matches
+
+try:
+    qsv.run("select", "nosuchcol", "wcp.csv")
+except QsvError as e:
+    print(type(e).__name__, e.kind, e.exit_code, e.message)
+```
+
+**Unreleased (after 24.0.0):** qsv-client sets [`QSV_ERROR_FORMAT=json`](Environment-Variables#logging), and qsv builds that support it report errors as one structured JSON line. qsv-client turns that line into the matching exception: the `search` above raises `QsvNoMatch` (kind `no_match`), and `e.structured` is `True`. With 24.0.0 and earlier, qsv-client classifies errors by exit code, so only usage errors (exit 2), network failures (3), out-of-memory (4) and encoding errors (5) get their own exception; any other failure is a plain `QsvError` with kind `unknown` and the message taken from stderr. `qsv.capabilities.supports_json_errors` tells you which kind of build you have.
+
+For large output, pass `stdout_path=` to stream stdout to a file instead of holding it in memory. See the [qsv-client README](https://github.com/dathere/qsv-client#readme) for the asyncio client, the full exception table and `describegpt` usage.
 
 ## CI/CD — GitHub Actions
 
