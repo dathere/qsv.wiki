@@ -64,7 +64,7 @@ qsv geocode reverse Location \
 
 `%dyncols:` expands to multiple new columns. Each `key:format` pair becomes a column named on the left and formatted on the right. State FIPS = `36` for NY; county FIPS = `047` for Kings (Brooklyn).
 
-> **Census joins need the 5-digit county GEOID.** `us_county_fips_code` is the 3-digit county part (`003`), unique only within a state — prefix it with `us_state_fips_code` (e.g. `-f '{us_state_fips_code}{us_county_fips_code}'` → `42003`). **Known bug ([#4771](https://github.com/dathere/qsv/issues/4771)):** until it is fixed, any county code ≥ 100 comes out with its first digit dropped (`510` → `010`), usually naming a different real county. See [US Census Integration](US-Census-Integration#best-practices).
+> **Census joins need the 5-digit county GEOID.** `us_county_fips_code` is the 3-digit county part (`003`), unique only within a state — prefix it with `us_state_fips_code` (e.g. `-f '{us_state_fips_code}{us_county_fips_code}'` → `42003`). **24.0.0 and earlier ([#4771](https://github.com/dathere/qsv/issues/4771)):** any county code ≥ 100 came out with its first digit dropped (`510` → `010`), usually naming a different real county. This is fixed in Unreleased (after 24.0.0); regenerate files enriched by older versions. See [US Census Integration](US-Census-Integration#best-practices).
 
 
 ### 3. Add high-resolution NTA via a lookup table (for unmatched cells)

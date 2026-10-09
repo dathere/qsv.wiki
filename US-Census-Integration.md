@@ -122,11 +122,11 @@ qsv viz choropleth cities_geoid.csv --locations county_geoid \
     --value population_m --agg sum --geojson census:county -o cities_by_county.html
 ```
 ```text
---geojson census:county: 15 of 259 distinct --locations values matched no boundary and are omitted from the map (e.g. 02010, 09020, 09070, 09090, 09010).
+--geojson census:county: 2 of 267 distinct --locations values matched no boundary and are omitted from the map (e.g. 36, 11).
 ```
 
 > [!WARNING]
-> **Known bug ([#4771](https://github.com/dathere/qsv/issues/4771)): `us_county_fips_code` drops the first digit of any county code ≥ 100** — Baltimore city (`510`) comes out `010`, Montgomery County AL (`101`) comes out `001` (which is Autauga County). The result usually names a *different real county*, with no warning. In `us_cities.csv` that is **88 of 330 rows**; the omitted-values line above shows only the 15 codes that happened to name no county. Until the fix ships, don't join or map on these codes. Prefer [example 5](#5-city-names--county-map): `viz --geojson auto --geocode` derives counties correctly from place names.
+> **Fixed in Unreleased (after 24.0.0) ([#4771](https://github.com/dathere/qsv/issues/4771), [#4772](https://github.com/dathere/qsv/pull/4772)): in 24.0.0 and earlier, `us_county_fips_code` dropped the first digit of any county code ≥ 100.** Baltimore city (`510`) came out `010`, and Montgomery County AL (`101`) came out `001` (which is Autauga County), usually naming a *different real county* with no warning. With those versions, 88 of the 330 rows in `us_cities.csv` were wrong, and the omitted-values line showed only the 15 codes that happened to name no county. With a fixed build, only `36` and `11` are left out (see below). **Regenerate any file enriched with `us_county_fips_code` by 24.0.0 or earlier.**
 >
 > Separately, **Washington DC** and points that resolve to Manhattan's **"New York"** place have no county in Geonames, so the concatenated template yields just the state code (`11`, `36`).
 >
@@ -184,7 +184,7 @@ The footer then reads `ACS 2019–2023 5-yr (B01003). Boundaries: Census TIGERwe
 
 **Codes**
 - **Keep geographic codes as text end to end.** qsv re-pads codes that lost a leading zero (`1001` → `01001`, Puerto Rico's ZCTA `601` → `00601`), but your joins, spreadsheets and other tools will not. Never round-trip a FIPS column through Excel.
-- **Use the 5-digit county GEOID, never the bare 3-digit county code.** `geocode`'s `us_county_fips_code` is 3 digits (`003`) — unique only within a state. Concatenate it with `us_state_fips_code`, as in [example 4](#4-enrich-latlon-with-county-geoids-then-map) — but see the [#4771](https://github.com/dathere/qsv/issues/4771) warning there before trusting the result. A 3-digit column fails loudly (`no US state could be derived from the region-code column` / `match no Census geography`); it won't draw a wrong map.
+- **Use the 5-digit county GEOID, never the bare 3-digit county code.** `geocode`'s `us_county_fips_code` is 3 digits (`003`) — unique only within a state. Concatenate it with `us_state_fips_code`, as in [example 4](#4-enrich-latlon-with-county-geoids-then-map) (on 24.0.0 or earlier, see the [#4771](https://github.com/dathere/qsv/issues/4771) note there first). A 3-digit column fails loudly (`no US state could be derived from the region-code column` / `match no Census geography`); it won't draw a wrong map.
 - **Prefer codes over names.** Codes are unambiguous and exact; names need disambiguation and spelling discipline. If you have names, convert once and keep the GEOID column.
 
 **Names**
@@ -215,7 +215,7 @@ The footer then reads `ACS 2019–2023 5-yr (B01003). Boundaries: Census TIGERwe
 | `match more than one Census geography equally well` | 5-digit codes valid as both counties and ZCTAs | Use `--geojson census:county` or `census:zcta` |
 | `… county names are carried by more than one county` | Bare county names without a state | Add `--region-state <column>` |
 | `look like COUNTY names … which --geocode cannot resolve` | `--geocode` on a county-name column | Drop `--geocode` |
-| `N of M distinct --locations values matched no boundary` | Partial coverage — `geocode` county codes ≥ 100 ([#4771](https://github.com/dathere/qsv/issues/4771)), PO-box ZIPs, a vintage mismatch | Inspect the listed codes; pin a matching vintage or fix the source codes |
+| `N of M distinct --locations values matched no boundary` | Partial coverage — DC/Manhattan with no county, `geocode` county codes ≥ 100 from 24.0.0 or earlier ([#4771](https://github.com/dathere/qsv/issues/4771)), PO-box ZIPs, a vintage mismatch | Inspect the listed codes; pin a matching vintage or fix the source codes |
 | `the Census Data API requires an API key` | `QSV_CENSUS_API_KEY` unset and the cache is cold | Set the key (free) |
 | `--denominator census resolves US state and county population, but these regions are zcta` | Per-capita requested on ZCTAs/tracts | Use `--denominator-key` or a population column |
 | Territory or military codes listed as excluded from the rate | ACS doesn't cover them | Expected; they're reported, not dropped silently |
