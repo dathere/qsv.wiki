@@ -59,6 +59,7 @@
 - [MCP Server](MCP-Server)
 - [qsv pro](qsv-pro-Spotlight)
 - [Integrations (CKAN, DuckDB, Python, CI/CD)](Integrations)
+- [US Census Integration](US-Census-Integration)
 
 ### Reference
 - [Comparison vs others](Comparison)

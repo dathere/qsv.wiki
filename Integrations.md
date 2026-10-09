@@ -266,6 +266,10 @@ See [Conversion & I/O](Conversion-and-IO).
 
 See [Geospatial](Geospatial) and [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment).
 
+## US Census
+
+For datasets about US places, `viz choropleth` and `viz smart` fetch county, ZCTA, tract, place and state boundaries from Census TIGERweb (`--geojson auto`) and population from the Census Data API (`--denominator census`), and `geocode` adds state/county FIPS columns. See [US Census Integration](US-Census-Integration) for a primer, examples and best practices.
+
 ## Shell pipelines
 
 qsv reads/writes stdin/stdout. Pair freely with:

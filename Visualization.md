@@ -901,6 +901,8 @@ The same choropleth shows up automatically in `viz smart` whenever lat/lon colum
 <a name="census-boundaries"></a>
 ### US boundaries with no GeoJSON: `--geojson auto`
 
+> New to Census geography (GEOIDs, ZCTAs, vintages)? Start with [US Census Integration](US-Census-Integration) — a primer, worked examples and best practices.
+
 `viz choropleth --geojson auto` (or `census`) resolves US boundaries from the **Census TIGERweb** REST service, scoped to the states your data names, and sets `--feature-id-key` to `properties.GEOID` for you. **You supply nothing but the CSV.**
 
 **Unreleased (after 24.0.0):** an explicit `--feature-id-key` overrides the key auto picks, consistently on every path ([#4735](https://github.com/dathere/qsv/issues/4735)). The coverage check scores the column under the key the map will render with, and far-away regions are left out of the frame under that key too. Two cases differ:
@@ -983,6 +985,8 @@ on-map text. Labels are omitted above **60 regions**.
 
 <a name="rate-maps"></a>
 ### Rate maps: dividing by a denominator
+
+> For `--denominator census` — what it fetches, the API key, and pinning ACS vintages — see also [US Census Integration](US-Census-Integration).
 
 A choropleth colored by **row counts is largely a population map** — the region with the most people tallies the most rows, so the map ranks regions by size rather than by intensity. Boston 311 picks out Dorchester; Allegheny dog licenses pick out ZIP 15237. A choropleth colored by a **rate** is a finding.
 
