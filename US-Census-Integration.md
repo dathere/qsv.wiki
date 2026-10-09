@@ -30,7 +30,7 @@ Two consequences matter constantly:
 
 **3. A "place" is a city/town *or* a Census Designated Place (CDP).** CDPs are unincorporated communities the Census delineates for statistics (many suburbs are CDPs). qsv's place layer includes both.
 
-**4. Shapes and numbers come from two different services.** **TIGERweb** serves boundary polygons (the *shapes*); the **Census Data API** serves statistics such as population (the *numbers*). qsv uses the **American Community Survey (ACS) 5-year** estimates for population — table `B01003`, total population — which cover every state and county.
+**4. Shapes and numbers come from two different services.** **TIGERweb** serves boundary polygons (the *shapes*); the **Census Data API** serves statistics such as population (the *numbers*). qsv uses the **American Community Survey (ACS) 5-year** estimates for population — table `B01003`, total population — which cover every county in the 50 states, DC and Puerto Rico. The island areas (AS, GU, MP, VI) are not in the ACS, so they get boundaries but no population.
 
 **5. Geography changes over time, so everything has a *vintage*.** Counties are occasionally created, merged or renamed. The largest recent change: in 2022 **Connecticut replaced its 8 counties with 9 "planning regions"** for statistical purposes, with entirely new GEOIDs (`Litchfield County` exists in ACS 2021, `Northwest Hills Planning Region` in ACS 2023, and they share no code). A vintage is the year a set of boundaries or estimates describes; mixing vintages is how codes silently stop matching.
 
@@ -64,7 +64,7 @@ Your **row data never leaves your machine**; only region identifiers are sent to
 
 ## Examples
 
-All of these run against datasets committed in [`examples/viz/`](https://github.com/dathere/qsv/tree/master/examples/viz) — `cd` there first. Each prints a one-line provenance summary on stderr, quoted below.
+All of these run against datasets committed in [`examples/viz/`](https://github.com/dathere/qsv/tree/master/examples/viz) — `cd` there first. Each prints a one-line provenance summary on stderr, quoted below; the `TIGERweb 2026` shown is the default (newest) vintage when this page was written, so yours may be newer.
 
 ### 1. County FIPS codes → county map, no boundary file
 
