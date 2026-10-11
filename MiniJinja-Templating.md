@@ -6,7 +6,45 @@
 > [!NOTE]
 > This page is the cross-cutting *templating* layer. Per-command flags live in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). For the full template language, see the [MiniJinja docs](https://docs.rs/minijinja/latest/minijinja/) and the [Jinja2 template syntax reference](https://jinja.palletsprojects.com/en/stable/templates/).
 
-Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) (currently **v2.23**), a Rust implementation of Jinja2. Wherever you see the ⛩️ symbol in the [Command Reference](Command-Reference), that command renders text from your data with the same template language — so a filter you learn for `template` works the same in a `fetchpost` payload, a `describegpt` prompt, or a `profile` formula.
+Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) (currently **v3.0**), a Rust implementation of Jinja2. Wherever you see the ⛩️ symbol in the [Command Reference](Command-Reference), that command renders text from your data with the same template language — so a filter you learn for `template` works the same in a `fetchpost` payload, a `describegpt` prompt, or a `profile` formula.
+
+## Breaking: minijinja 3.0 output changes (Unreleased (after 24.0.0), [#4785](https://github.com/dathere/qsv/pull/4785))
+
+> [!WARNING]
+> **The next qsv release after 24.0.0 bumps minijinja 2.24 → [3.0](https://github.com/mitsuhiko/minijinja/releases/tag/3.0.0), which changes rendered template output.** This affects `template`, `apply`, `fetchpost`, `describegpt` and `profile`. Only division by zero newly errors; everything else just renders *differently*.
+
+| Expression | Was (2.24) | Now (3.0) |
+|---|---|---|
+| `{{ {"a": 1, "b": [1, 2]}\|tojson }}` | `{"a":1,"b":[1,2]}` | `{"a": 1, "b": [1, 2]}` |
+| `{{ 2.5\|round }}` / `{{ 0.125\|round(2) }}` | `3.0` / `0.13` | **`2.0`** / **`0.12`** (round half to even) |
+| `{{ ["a", "b"] }}` / `{{ {"k": "v"} }}` | `["a", "b"]` / `{"k": "v"}` | `['a', 'b']` / `{'k': 'v'}` |
+| `{{ (1, 2) }}` | `[1, 2]` | `(1, 2)` |
+| `{{ "o'brien"\|title }}` | `O'Brien` | `O'brien` |
+| `{{ 1 / 0 }}` | `inf` | **rendering error** |
+| `{{ d\|datetimeformat(format="[year]-[month]-[day]") }}` | `2023-06-24` | **`[year]-[month]-[day]`** (printed literally) |
+| `{{ d\|datetimeformat(format="%Y-%m-%d") }}` | `%Y-%m-%d` | `2023-06-24` |
+
+**The datetime row is the one to look for.** The contrib `datetimeformat`, `dateformat` and `timeformat` filters now use strftime formats (`%Y-%m-%d`, as qsv's own `datefmt` always has). An old `time`-crate format doesn't fail, it prints itself, so nothing warns you. Named formats (`short`, `medium`, `long`, `full`, `iso`, `unix`) are unchanged.
+
+`tojson` output is still valid JSON, so `fetchpost` JSON payloads and `profile` output parse exactly as before; only byte-level comparisons of the text see the spacing change. To print a list as JSON, use `|tojson` rather than interpolating it.
+
+**Better error messages.** Rendering errors now name the undefined expression (in `fetchpost` too, inside its own error message). In `template`:
+
+```
+RENDERING ERROR (1): undefined value: `cfg` is undefined (in template:1)
+```
+
+where 2.24 printed only `undefined value`.
+
+### Restoring the old rendering
+
+```jinja
+{# half-up rounding of a non-negative number to 2 places #}
+{{ (((x|float) * 100 + 0.5)|int / 100) }}
+
+{# old-style datetime format → strftime #}
+{{ d|datetimeformat(format="%Y-%m-%d") }}
+```
 
 ## Breaking: minijinja 2.23 output changes (22.0.1)
 
