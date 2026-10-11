@@ -21,10 +21,13 @@ Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinj
 | `{{ (1, 2) }}` | `[1, 2]` | `(1, 2)` |
 | `{{ "o'brien"\|title }}` | `O'Brien` | `O'brien` |
 | `{{ 1 / 0 }}` | `inf` | **rendering error** |
+| `{{ missing is sequence }}` | `False` | **`True`** |
 | `{{ d\|datetimeformat(format="[year]-[month]-[day]") }}` | `2023-06-24` | **`[year]-[month]-[day]`** (printed literally) |
 | `{{ d\|datetimeformat(format="%Y-%m-%d") }}` | `%Y-%m-%d` | `2023-06-24` |
 
 **The datetime row is the one to look for.** The contrib `datetimeformat`, `dateformat` and `timeformat` filters now use strftime formats (`%Y-%m-%d`, as qsv's own `datefmt` always has). An old `time`-crate format doesn't fail, it prints itself, so nothing warns you. Named formats (`short`, `medium`, `long`, `full`, `iso`, `unix`) are unchanged.
+
+**`is sequence` on a missing value is now `True`,** so `{% if x is sequence %}` takes the list branch when `x` is absent. Guard it: `{% if x is defined and x is sequence %}`. qsv's bundled profiles already gate these fields on `is defined`, so their output doesn't change.
 
 `tojson` output is still valid JSON, so `fetchpost` JSON payloads and `profile` output parse exactly as before; only byte-level comparisons of the text see the spacing change. To print a list as JSON, use `|tojson` rather than interpolating it.
 
