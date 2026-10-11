@@ -6,7 +6,7 @@
 > [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
-Two commands, big footprint. `geocode` handles forward geocoding, reverse geocoding, city suggestions, IP geolocation, and country info — all against a **local** Geonames index plus an optional MaxMind GeoLite2 database. No network round-trip per row, **360,000 records / sec** with caching and multithreading. It can *also* geocode **online** via the [OpenCage](https://opencagedata.com) API (the `opencage` / `opencagenow` subcommands) when you need true street-address geocoding that the local city index can't do.
+Two commands, big footprint. `geocode` handles forward geocoding, reverse geocoding, city suggestions, IP geolocation, and country info — all against a **local** Geonames index plus an optional MaxMind GeoLite2 database. No network round-trip per row, **360,000 records / sec** with caching and multithreading. It can *also* geocode **online** via the [OpenCage](https://opencagedata.com) API (the `opencage` / `opencagenow` subcommands) when you need true street-address geocoding that the local city index can't do. For New York City, the `geoclient` / `geoclientnow` subcommands use NYC's own [Geoclient](https://github.com/mlipper/geoclient) API, which also returns BBLs, BINs, council districts, census tracts and other NYC attributes.
 
 `geoconvert` flips between CSV/SVG and spatial formats (GeoJSON, GeoJSONL, SHP).
 
@@ -21,7 +21,8 @@ Two commands, big footprint. `geocode` handles forward geocoding, reverse geocod
 | Enrich with US state/county FIPS codes | `geocode suggest` / `reverse` with FIPS dyncols | Census data prep |
 | Geocode a full **street address** (online) | `geocode opencage` | OpenCage API; needs an API key |
 | Reverse-geocode a coordinate to a full address (online) | `geocode opencage` | Same subcommand; mode auto-detected |
-| Manage / prune the OpenCage result cache | `geocode cache-*` | `cache-clear`, `cache-prune`, `cache-info` |
+| Geocode a **New York City** address, BBL or BIN (online) | `geocode geoclient` | NYC Geoclient API; needs a free NYC API key ([details](#nyc-geocoding-with-geoclient-geoclient-geoclientnow)) |
+| Manage / prune the OpenCage and Geoclient result caches | `geocode cache-*` | `cache-clear`, `cache-prune`, `cache-info` |
 | CSV → GeoJSON for QGIS / web maps | `geoconvert` | Specify `--geometry` for WKT or lat/lon |
 | GeoJSON / SHP → CSV | `geoconvert` | Drops to a flat tabular form |
 | Plot lat/lon points on an interactive map | [`viz map`](Visualization) | Tile basemap; point or `--density` heatmap |
@@ -29,7 +30,7 @@ Two commands, big footprint. `geocode` handles forward geocoding, reverse geocod
 
 ## `geocode`
 
-Seventeen subcommands; the big four are `suggest`, `suggestnow`, `reverse`, `reversenow`. Plus `iplookup` / `iplookupnow`, `countryinfo` / `countryinfonow`, the **online** `opencage` / `opencagenow` subcommands, the `geocode index-*` subcommands for managing the local Geonames cities index, and the `geocode cache-*` subcommands for managing the on-disk OpenCage result cache.
+Nineteen subcommands; the big four are `suggest`, `suggestnow`, `reverse`, `reversenow`. Plus `iplookup` / `iplookupnow`, `countryinfo` / `countryinfonow`, the **online** `opencage` / `opencagenow` and `geoclient` / `geoclientnow` subcommands, the `geocode index-*` subcommands for managing the local Geonames cities index, and the `geocode cache-*` subcommands for managing the on-disk OpenCage and Geoclient result caches.
 
 ### Setting up the index
 
@@ -198,16 +199,63 @@ qsv geocode opencagenow "1600 Pennsylvania Ave NW, Washington DC"
 qsv geocode opencagenow "40.71427, -74.00597"
 ```
 
-OpenCage's terms of service permit caching, so results are kept in a **persistent on-disk cache** (separate from the Geonames index, in `{cache-dir}/geocode-opencage_v1`) — re-runs and duplicate queries never re-hit the API (`--cache-ttl` sets the TTL; `--no-cache` disables it). Rows are processed sequentially behind a rate limiter (`--rate-limit`, default 1 request/sec — the free-tier limit), so reach for `opencage` for enrichment *quality* and for the offline subcommands for raw *throughput*. Inspect and clean up that cache with the [`cache-*` subcommands](#managing-the-opencage-cache-cache-).
+OpenCage's terms of service permit caching, so results are kept in a **persistent on-disk cache** (separate from the Geonames index, in `{cache-dir}/geocode-opencage_v1`) — re-runs and duplicate queries never re-hit the API (`--cache-ttl` sets the TTL; `--no-cache` disables it). Rows are processed sequentially behind a rate limiter (`--rate-limit`, default 1 request/sec — the free-tier limit), so reach for `opencage` for enrichment *quality* and for the offline subcommands for raw *throughput*. Inspect and clean up that cache with the [`cache-*` subcommands](#managing-the-online-result-caches-cache-).
 
 OpenCage `--formatstr` options: `%formatted` (default — the full formatted address), `%lat-long`, `%location`, `%city`, `%state`, `%county`, `%country`, `%country_name`, `%postcode`, `%confidence`, `%json`, `%pretty-json`; plus dotted dynamic keys `{components.<name>}` and `{annotations.<dotted.path>}`. The `%dyncols:` directive works here too — `%dyncols: {city:components.city}, {tz:annotations.timezone.name}` adds several columns to the output CSV in one pass (it cannot be combined with `--new-column`).
 
-### Managing the OpenCage cache (`cache-*`)
+### NYC geocoding with Geoclient (`geoclient`, `geoclientnow`)
 
-The `opencage` / `opencagenow` subcommands keep their results in a persistent on-disk cache that lives in `{cache-dir}/geocode-opencage_v1` (default cache dir `~/.qsv-cache/`). It is *only* populated by the OpenCage subcommands — the Geonames cities index is managed separately via `index-*`. Three subcommands manage this cache:
+> **New (Unreleased, after 24.0.0, [#4789](https://github.com/dathere/qsv/pull/4789)).**
+
+For New York City data, `geoclient` geocodes through the city's own [Geoclient v2](https://github.com/mlipper/geoclient) API, a REST wrapper around the Department of City Planning's Geosupport. Beyond coordinates it returns the NYC identifiers and districts that general geocoders don't have: **BBL**, **BIN**, community district, city council district, census tracts (2010 and 2020), NTA, ZIP code, and many more fields. It only geocodes locations in the five boroughs.
+
+The public API needs a free subscription key: sign up at <https://api-portal.nyc.gov> and subscribe to the **"Geoclient V2 User"** product. Pass it with `--api-key` or the `QSV_GEOCLIENT_API_KEY` environment variable. qsv sends the key as a request header, so it never appears in a URL or a log. To use a [self-hosted Geoclient](https://hub.docker.com/r/mlipper/geoclient) instead, set `QSV_GEOCLIENT_API_URL` to its base URL (e.g. `http://localhost:8080/geoclient/v2`). A self-hosted instance needs no key and has no quota.
+
+`--endpoint` picks the kind of lookup:
+
+| Endpoint | Input |
+|---|---|
+| `search` (default) | A free-form location in the column: `314 W 100 St Manhattan`, a landmark, an intersection, a BBL or a BIN |
+| `bin` | A Building Identification Number |
+| `bbl` | A Borough-Block-Lot: `1000670001`, `1-67-1`, `1/00067/0001`, or a spreadsheet float such as `1000670001.0` |
+| `address`, `addresspoint`, `intersection`, `place`, `blockface` | Several columns, mapped with `--params` |
 
 ```bash
-# wipe the entire OpenCage cache
+# free-form NYC addresses -> "lat, lon" (the default format)
+qsv geocode geoclient address --api-key YOURKEY nyc_311.csv
+
+# BBLs (e.g. from PLUTO) -> separate latitude/longitude columns
+qsv geocode geoclient bbl --endpoint bbl -f '%dyncols: {lat:latitude}, {lng:longitude}' pluto.csv
+
+# structured address columns -> BBL and council district in new columns
+qsv geocode geoclient Street --endpoint address \
+  --params "houseNumber={HouseNo},street={Street},borough={Borough}" \
+  -f '%dyncols: {bbl:bbl}, {council:cityCouncilDistrict}, {tract:censusTract2020}' \
+  permits.csv
+
+# one-off lookups
+qsv geocode geoclientnow "350 5th Ave Manhattan"
+qsv geocode geoclientnow --endpoint bbl -f '%pretty-json' 1008350041
+```
+
+**`--params`** maps Geoclient parameter names to input columns (`name={Column}`) or to fixed values (`name=value`). Parameter names are case-sensitive, and are checked before any request is sent:
+- `address`, `addresspoint`: `houseNumber`, `street`, and `borough` or `zip`
+- `intersection`: `crossStreetOne`, `crossStreetTwo`, `borough`, plus optional `boroughCrossStreetTwo` and `compassDirection`
+- `place`: `name`, and `borough` or `zip`
+- `blockface`: `onStreet`, `crossStreetOne`, `crossStreetTwo`, `borough`, plus optional `boroughCrossStreetOne`, `boroughCrossStreetTwo` and `compassDirection`
+
+A borough can be a name, an abbreviation (`MN`, `BX`, `BK`, `QN`, `SI`) or a number from 1 to 5. With a structured endpoint, the `<column>` argument is not sent to the API. It only names the column that is replaced with the result, or that `--rename` applies to. Use `-c` to add the result as a new column instead. For `search`, `--params` can set fixed search options such as `exactMatchMaxLevel=5`.
+
+**Formats:** `%+` / `%lat-long` (default), `%location`, `%bbl`, `%bin`, `%json`, `%pretty-json`, `{field}` templates with any result field (e.g. `"{bbl} - CD {communityDistrict}"`), and `%dyncols:`. Geosupport pads some fields with spaces, such as `censusTract2020`; qsv trims them. A field missing from a result renders empty. `bbl` and `bin` lookups return no street-front coordinate, so for those `latitude`/`longitude` are the building's internal label point.
+
+**Throughput and quotas:** there is no batch endpoint, so every distinct location is one request. The public API allows 100 requests/second per IP, 2,500/minute and 500,000/day. qsv sends `--jobs` requests at a time behind a rate limiter. The limiter defaults to 40 requests/second, just under the per-minute cap; set it with `--rate-limit`. Repeated locations within a batch are looked up once, results are cached on disk, and a location Geoclient can't geocode is left unchanged or set to `--invalid-result`. Rate-limited and server-error responses are retried up to 3 times. If 10 requests in a row still fail, the run stops with a message about the quota rather than grinding through the rest of the file. A bad key stops it at the first request.
+
+### Managing the online result caches (`cache-*`)
+
+The `opencage` and `geoclient` subcommands keep their results in persistent on-disk caches: `{cache-dir}/geocode-opencage_v1` and `{cache-dir}/geocode-geoclient_v1` (the default cache dir is `~/.qsv-cache/`). Only those subcommands populate them; the Geonames cities index is managed separately with `index-*`. Three subcommands manage the caches, and each one applies to both. *(Unreleased, after 24.0.0, [#4789](https://github.com/dathere/qsv/pull/4789): before Geoclient, they covered the OpenCage cache only. `cache-info` now prints one JSON line per cache, with a `provider` field.)*
+
+```bash
+# wipe the entire OpenCage and Geoclient caches
 qsv geocode cache-clear
 
 # delete entries older than a relative age (s/m/h/d/w suffix) or an absolute date
@@ -220,7 +268,7 @@ qsv geocode cache-info
 
 `cache-prune` is the tool for honoring data-retention policies without discarding the whole cache; `cache-info` emits a JSON summary you can pipe into other commands.
 
-See also: [`/docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md), [Geonames](https://www.geonames.org/), [MaxMind GeoLite2](https://www.maxmind.com/en/geolite-free-ip-geolocation-data), [OpenCage API](https://opencagedata.com/api), [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment), [Lookup Tables](Lookup-Tables) — for fallback when `geocode` misses.
+See also: [`/docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md), [Geonames](https://www.geonames.org/), [MaxMind GeoLite2](https://www.maxmind.com/en/geolite-free-ip-geolocation-data), [OpenCage API](https://opencagedata.com/api), [NYC Geoclient](https://api-portal.nyc.gov), [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment), [Lookup Tables](Lookup-Tables) — for fallback when `geocode` misses.
 
 ## `geoconvert`
 
