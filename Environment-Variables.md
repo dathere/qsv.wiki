@@ -51,7 +51,14 @@ See [Performance Tuning](Performance-Tuning) for how these interact.
 ## Cache config
 
 - **`QSV_STATSCACHE_MODE`** — `auto` / `force` / `none`
-- **`QSV_CACHE_DIR`** — directory for the `get` disk cache and lookup-table downloads (Luau `qsv_register_lookup`); default `~/.qsv-cache`
+- **`QSV_CACHE_DIR`** — directory for qsv's persistent caches (default `~/.qsv-cache`). It holds:
+  - lookup tables downloaded by `luau` (`qsv_register_lookup`), `template` and `validate`
+  - `geocode`'s Geonames index, and its OpenCage and Geoclient result caches
+  - `get`'s download cache
+  - `describegpt`'s tag vocabularies and LLM completion cache
+  - `viz`'s Census boundary and population caches
+
+  It takes precedence over the `--cache-dir` option of `geocode`, `luau`, `template`, `validate` and `describegpt`, while `get`'s `--cache-dir` overrides it.
 - **`QSV_GET_PART_SIZE`** — `get` byte-range part size for parallel downloads (default 8 MiB)
 - **`QSV_GET_CONCURRENCY`** — `get` parallel range-download workers (default 4, clamped 1–64)
 - **`QSV_DISKCACHE_TTL_SECS`** — `fetch` / `fetchpost` / `describegpt` disk-cache TTL (default 28 days)
@@ -77,7 +84,7 @@ See [AI & Documentation](AI-and-Documentation).
 
 ## Web & HTTP
 
-- **`QSV_TIMEOUT`** — timeout in seconds for `fetch`, `fetchpost`, `geocode`, `sniff`, `validate`, `describegpt`, `template`, `sample`, `snappy`, `luau` (default 30)
+- **`QSV_TIMEOUT`** — timeout in seconds for `fetch`, `fetchpost`, `geocode`, `sniff`, `validate`, `describegpt`, `template`, `sample`, `snappy`, `luau`, `viz` (default 30). `apply` and `get` have their own `--timeout` but do not read this variable.
 - **`QSV_USER_AGENT`** — custom User-Agent header (supports `$QSV_VERSION`, `$QSV_TARGET`, `$QSV_BIN_NAME`, `$QSV_COMMAND` placeholders)
 - **`QSV_CKAN_API`** — CKAN action API endpoint for `ckan://` URL scheme
 - **`QSV_CKAN_TOKEN`** — CKAN access token (only required for private resources)
@@ -88,6 +95,8 @@ See [AI & Documentation](AI-and-Documentation).
 - **`QSV_GEOIP2_FILENAME`** — MaxMind GeoLite2 binary database filename (default `GeoLite2-City.mmdb`)
 - **`QSV_GEOCODE_INDEX_FILENAME`** — custom Geonames index file
 - **`QSV_OPENCAGE_API_KEY`** — API key for the `geocode opencage` / `opencagenow` online geocoding subcommands (the `--api-key` flag, if given, takes precedence)
+- **`QSV_GEOCLIENT_API_KEY`** — NYC Geoclient subscription key for the `geocode geoclient` / `geoclientnow` subcommands (Unreleased, after 24.0.0, [#4789](https://github.com/dathere/qsv/pull/4789)). Get one free at <https://api-portal.nyc.gov> by subscribing to "Geoclient V2 User". `--api-key` takes precedence. qsv sends it as a request header, never in the URL. Not needed for a self-hosted Geoclient.
+- **`QSV_GEOCLIENT_API_URL`** — base URL of a self-hosted [Geoclient](https://github.com/mlipper/geoclient), e.g. `http://localhost:8080/geoclient/v2`; no key is needed then (default `https://api.nyc.gov/geoclient/v2`; Unreleased, after 24.0.0)
 
 See [Geospatial](Geospatial).
 
