@@ -55,10 +55,10 @@ See [Performance Tuning](Performance-Tuning) for how these interact.
   - lookup tables downloaded by `luau` (`qsv_register_lookup`), `template` and `validate`
   - `geocode`'s Geonames index, and its OpenCage and Geoclient result caches
   - `get`'s download cache
-  - `describegpt`'s tag vocabularies and LLM completion cache
+  - `describegpt`'s tag vocabularies (its LLM completion cache is set separately by `--disk-cache-dir`, default `~/.qsv-cache/describegpt`)
   - `viz`'s Census boundary and population caches
 
-  It takes precedence over the `--cache-dir` option of `geocode`, `luau`, `template`, `validate` and `describegpt`, while `get`'s `--cache-dir` overrides it.
+  It takes precedence over the `--cache-dir` option of `describegpt`, `geocode`, `get`, `luau`, `template` and `validate`.
 - **`QSV_GET_PART_SIZE`** — `get` byte-range part size for parallel downloads (default 8 MiB)
 - **`QSV_GET_CONCURRENCY`** — `get` parallel range-download workers (default 4, clamped 1–64)
 - **`QSV_DISKCACHE_TTL_SECS`** — `fetch` / `fetchpost` / `describegpt` disk-cache TTL (default 28 days)
@@ -84,7 +84,7 @@ See [AI & Documentation](AI-and-Documentation).
 
 ## Web & HTTP
 
-- **`QSV_TIMEOUT`** — timeout in seconds for `fetch`, `fetchpost`, `geocode`, `sniff`, `validate`, `describegpt`, `template`, `sample`, `snappy`, `luau`, `viz` (default 30). `apply` and `get` have their own `--timeout` but do not read this variable.
+- **`QSV_TIMEOUT`** — timeout in seconds for `fetch`, `fetchpost`, `geocode`, `sniff`, `validate`, `describegpt`, `template`, `sample`, `snappy`, `luau` (default 30). `viz` has no `--timeout` option but honors this variable for its Census requests. `apply` and `get` have their own `--timeout` but do not read this variable.
 - **`QSV_USER_AGENT`** — custom User-Agent header (supports `$QSV_VERSION`, `$QSV_TARGET`, `$QSV_BIN_NAME`, `$QSV_COMMAND` placeholders)
 - **`QSV_CKAN_API`** — CKAN action API endpoint for `ckan://` URL scheme
 - **`QSV_CKAN_TOKEN`** — CKAN access token (only required for private resources)
