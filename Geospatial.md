@@ -162,10 +162,13 @@ qsv geocode countryinfonow US
 
 ### IP lookup (`iplookup`)
 
-Needs the MaxMind `GeoLite2-City.mmdb`.
+Needs the MaxMind `GeoLite2-City.mmdb`, which you download yourself (a free MaxMind account is required) and copy to `~/.qsv-cache/`, or point to with `QSV_GEOIP2_FILENAME`.
+
+GeoLite2 finds the IP's city, and qsv then returns that city's record from the **local Geonames index**. So `iplookup` takes the same `--formatstr` formats as `suggest`/`reverse`, and its default output is `%city-admin1-country` (e.g. `San Francisco, California US`). If the IP can't be located, or its city isn't in your Geonames index (a small town missing from the default `cities15000`, for example), the IP itself is returned. A URL is resolved to its host's IP first.
 
 ```bash
-qsv geocode iplookup --new-column country ip_col logs.csv > logs_with_country.csv
+qsv geocode iplookup -f %country --new-column country ip_col logs.csv > logs_with_country.csv
+qsv geocode iplookupnow 208.67.222.222       # San Francisco, California US: 37.77493, -122.41942
 ```
 
 ### Country info (`countryinfo`)
@@ -179,7 +182,14 @@ qsv geocode countryinfo country_code visitors.csv > with_country_info.csv
 
 `suggest` / `reverse` are *city-level* and offline — fast, but they can't resolve a full street address. When you need real address geocoding, `opencage` calls the online [OpenCage](https://opencagedata.com) API. One subcommand does **forward** (address → coordinates) and **reverse** (coordinates → address) geocoding — the mode is auto-detected per row (pass `--reverse` to force reverse).
 
-Requires an OpenCage API key — set it with `--api-key` or the `QSV_OPENCAGE_API_KEY` environment variable. A free key allows 2,500 requests/day: <https://opencagedata.com/users/sign_up>.
+Compared with more popular commercial geocoders such as Google Maps, OpenCage is built on open data, chiefly OpenStreetMap, so its results come with far fewer strings ([details](https://opencagedata.com/why-use-open-data)):
+- you may **store results as long as you like**, even after you stop being a customer, which is what lets qsv keep them in a persistent cache;
+- results can be **displayed on any map**;
+- results may be **used commercially**, behind a firewall or publicly;
+- pricing is a **flat monthly or annual fee**;
+- bad results can be **fixed at the source** by correcting OpenStreetMap.
+
+Requires an OpenCage API key — set it with `--api-key` or the `QSV_OPENCAGE_API_KEY` environment variable. A free trial key (<https://opencagedata.com/users/sign_up>) allows 2,500 requests/day at 1 request/second, **for testing only**: OpenCage's [FAQ](https://opencagedata.com/faq) asks that production use go on a paid plan.
 
 ```bash
 # forward-geocode a column of street addresses to coordinates
