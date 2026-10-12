@@ -261,6 +261,12 @@ qsv geocode geoclient Address addresses.csv \
   -f '%dyncols: {lat:latitude}, {lng:longitude}, {why:_reject.message}'
 ```
 
+**Ready-made output formats:** `-f %nyc-districts` adds 11 columns: `borough`, `community_district`, `council_district`, `assembly_district`, `state_senate_district`, `congressional_district`, `police_precinct`, `school_district`, `nta2020`, `census_tract2020` and `zip_code`. They are filled for address, intersection, place and search results; BBL, BIN and address-point lookups return only the borough. `-f %normalized-address` prints a single-spaced line such as `314 WEST 100 STREET, NEW YORK, NY 10025`, for results with a house number. *(Unreleased, after 24.0.0, [#4798](https://github.com/dathere/qsv/pull/4798).)*
+
+```bash
+qsv geocode geoclient Address complaints.csv -f %nyc-districts
+```
+
 **Standardizing street names:** `--endpoint normalize` returns a street name in `<column>` in Geosupport's normalized form (`w 100 st` → `WEST  100 STREET`, `bway` → `BROADWAY`). It only reformats and doesn't check that the street exists. `--endpoint streetcode` turns a 6-, 8- or 11-digit Geosupport street code (e.g. `11361001`) into the street's name. An unknown code's reason is available as `_reject.message`. Both output the name by default and work with `geoclientnow`. `--params "format=C"` drops the sort padding (`WEST 1 STREET` instead of `WEST    1 STREET`), and `length=10` abbreviates names to fit (`W 100 ST`). *(Unreleased, after 24.0.0, [#4797](https://github.com/dathere/qsv/pull/4797).)*
 
 ```bash
