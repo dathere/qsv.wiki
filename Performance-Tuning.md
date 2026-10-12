@@ -182,6 +182,10 @@ Also new in 24.0.0: `frequency` is 1.5× faster by default (2× with `--weight`)
 
 As of **21.1.0**, the prebuilt qsv binaries on native targets are **Profile-Guided-Optimization (PGO)** tuned — the compiler optimizes hot paths based on real execution profiles, so you get extra performance out of the box with no action required ([#1448](https://github.com/dathere/qsv/issues/1448)). Just [download a prebuilt binary](Installation#option-1--prebuilt-binaries-fastest).
 
+> **24.0.0 exception — Apple Silicon.** The 24.0.0 `aarch64-apple-darwin` prebuilt was built **without** PGO ([#4740](https://github.com/dathere/qsv/issues/4740)); see the note on [Benchmarks](Benchmarks). With Rust 1.99, the PGO-instrumented binary crashed before `main()`. The cause was the `cc` crate: it passed Rust's PGO flags on to Apple clang, whose profile format (v10) didn't match Rust 1.99's (v11, LLVM 23), so C dependencies such as jemalloc crashed the profiling runtime. **Unreleased (after 24.0.0):** Apple Silicon PGO is restored. [#4757](https://github.com/dathere/qsv/pull/4757) first worked around it, and `cc` [1.8.0](https://github.com/rust-lang/cc-rs/releases/tag/cc-v1.8.0) then fixed it upstream by no longer forwarding the flags ([rust-lang/cc-rs#1986](https://github.com/rust-lang/cc-rs/issues/1986)). With `cc` 1.8.0 in `Cargo.lock`, the workaround was removed ([#4795](https://github.com/dathere/qsv/pull/4795)).
+>
+> **Building your own PGO binary on macOS** (with [`scripts/build-pgo.sh`](https://github.com/dathere/qsv/blob/master/scripts/build-pgo.sh) or `cargo pgo`): make sure `Cargo.lock` has `cc` 1.8.0 or newer. With an older `cc`, the instrumented binary segfaults before `main()` whenever Apple clang's LLVM major version differs from rustc's.
+
 ### `target-cpu=native`
 
 Through 23.0.x, x86_64 prebuilts targeted the baseline instruction set to avoid `SIGILL` on older CPUs. **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** they target `x86-64-v3` — AVX2/FMA/BMI2 — so a native build mainly adds newer extensions such as AVX-512. If you build from source on your own machine, **opt into your CPU's full instruction set**:
