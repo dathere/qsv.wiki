@@ -321,11 +321,24 @@ qsv sqlp nta.csv "SELECT borough, COUNT(*) FROM nta GROUP BY borough"
 qsv geoconvert parcels.csv csv geojson --geometry geometry > parcels.geojson
 ```
 
+**Example: CSV with latitude/longitude columns → GeoJSON, or → a WKT column**
+
+```bash
+qsv geoconvert stations.csv csv geojson --latitude lat --longitude lon > stations.geojson
+qsv geoconvert stations.tsv csv csv --latitude lat --longitude lon > stations_wkt.csv   # TSV in, WKT column out
+```
+
+> **CSV input skips rows it can't place (Unreleased, after 24.0.0, [#4800](https://github.com/dathere/qsv/pull/4800)).** A row with an empty, unparseable or out-of-range latitude/longitude (beyond ±90/±180), or empty or invalid WKT, is left out. One stderr warning gives the counts and the line of the first one, e.g. `Skipped 4 of 6 rows with unusable geometry (1 empty, 2 invalid coordinates, 1 out of range; first at line 2).` If *every* row is skipped, `geoconvert` fails instead: the columns then likely hold projected coordinates such as State Plane feet, or are swapped. Swapped columns are only caught when the swapped values fall out of range (e.g. US West Coast longitudes near −122); where both are within ±90, as in New York (40.7, −74), they are not detected. Before, the first bad row stopped the whole conversion, and `NaN`/`inf` produced invalid GeoJSON. CSV input is now streamed (a 500k-row lat/lon file went from 857 MB–1.8 GB of memory to ~28 MB), reads `.tsv`/`.tab` files and takes `-d, --delimiter`, and a misnamed column is reported before anything is written.
+
 **Example: SHP → CSV (drops to tabular form)**
 
 ```bash
 qsv geoconvert nyc_boroughs.shp shp csv > nyc_boroughs.csv
 ```
+
+A shapefile needs its `.shp`, `.shx` and `.dbf` side by side; a missing one is reported by name. `geoconvert` does not reproject: if the `.prj` describes a projected coordinate system (e.g. NY State Plane), it warns, because the coordinates are output unchanged and GeoJSON requires WGS-84 longitude/latitude. Reproject first, e.g. `ogr2ogr -t_srs EPSG:4326 out.shp in.shp`.
+
+> **Fixed (Unreleased, after 24.0.0, [#4800](https://github.com/dathere/qsv/pull/4800)):** SHP → CSV used to panic (`CSV features must all have the same column names`) on any shapefile with two or more attribute fields, because the fields arrived in a random order per record. Columns now follow the `.dbf`'s field order (a null is an empty cell), and GeoJSON properties get the same stable order. SHP → SVG is now supported.
 
 **Example: pick a file via dialog, then convert**
 
@@ -341,10 +354,8 @@ qsv prompt -m 'Choose a GeoJSON file' -F geojson \
 qsv geocode reverse 'Location' --new-column 'borough' \
   --formatstr "%admin2" --country US nyc311.csv > step1.csv
 
-# 2. Bulk-convert lat/lon pairs into WKT, then to GeoJSON
-qsv apply operations wkt_point Latitude Longitude \
-  --new-column geometry step1.csv > step2.csv
-qsv geoconvert step2.csv csv geojson --geometry geometry > nyc311.geojson
+# 2. Convert the lat/lon pairs straight to GeoJSON (rows without coordinates are skipped)
+qsv geoconvert step1.csv csv geojson --latitude Latitude --longitude Longitude > nyc311.geojson
 ```
 
 See also: [`/docs/help/geoconvert.md`](https://github.com/dathere/qsv/blob/master/docs/help/geoconvert.md), [`geocode`](#geocode), [Conversion & I/O](Conversion-and-IO).
