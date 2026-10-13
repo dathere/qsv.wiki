@@ -6,7 +6,7 @@
 > [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 
-Two commands, big footprint. `geocode` handles forward geocoding, reverse geocoding, city suggestions, IP geolocation, and country info — all against a **local** Geonames index plus an optional MaxMind GeoLite2 database. No network round-trip per row, **360,000 records / sec** with caching and multithreading. It can *also* geocode **online** via the [OpenCage](https://opencagedata.com) API (the `opencage` / `opencagenow` subcommands) when you need true street-address geocoding that the local city index can't do. For New York City, the `geoclient` / `geoclientnow` subcommands use NYC's own [Geoclient](https://github.com/mlipper/geoclient) API, which also returns BBLs, BINs, council districts, census tracts and other NYC attributes.
+Two commands, big footprint. `geocode` handles forward geocoding, reverse geocoding, city suggestions, IP geolocation, and country info — all against a **local** Geonames index plus an optional MaxMind GeoLite2 database. No network round-trip per row, **360,000 records / sec** with caching and multithreading. It can *also* geocode **online** via the [OpenCage](https://opencagedata.com) API (the `opencage` / `opencagenow` subcommands) when you need true street-address geocoding that the local city index can't do. For New York City, the `geoclient` / `geoclientnow` subcommands use NYC's own [Geoclient](https://github.com/mlipper/geoclient) API, which also returns BBLs, BINs, council districts, census tracts and other NYC attributes. For any US address or coordinate, the `census` / `censusnow` subcommands use the free, keyless [US Census Geocoder](https://geocoding.geo.census.gov/geocoder/), returning the state, county, tract, block group and block GEOIDs you need to join Census statistics.
 
 `geoconvert` flips between CSV/SVG and spatial formats (GeoJSON, GeoJSONL, SHP).
 
@@ -22,7 +22,8 @@ Two commands, big footprint. `geocode` handles forward geocoding, reverse geocod
 | Geocode a full **street address** (online) | `geocode opencage` | OpenCage API; needs an API key |
 | Reverse-geocode a coordinate to a full address (online) | `geocode opencage` | Same subcommand; mode auto-detected |
 | Geocode a **New York City** address, BBL or BIN (online) | `geocode geoclient` | NYC Geoclient API; needs a free NYC API key ([details](#nyc-geocoding-with-geoclient-geoclient-geoclientnow)) |
-| Manage / prune the OpenCage and Geoclient result caches | `geocode cache-*` | `cache-clear`, `cache-prune`, `cache-info` |
+| Geocode a **US** address or coordinate to Census tract/block GEOIDs (online) | `geocode census` | US Census Geocoder; free, no key; batch for large files ([details](#us-census-geocoding-census-censusnow)) |
+| Manage / prune the OpenCage, Geoclient and Census result caches | `geocode cache-*` | `cache-clear`, `cache-prune`, `cache-info` |
 | CSV → GeoJSON for QGIS / web maps | `geoconvert` | Specify `--geometry` for WKT or lat/lon |
 | GeoJSON / SHP → CSV | `geoconvert` | Drops to a flat tabular form |
 | Plot lat/lon points on an interactive map | [`viz map`](Visualization) | Tile basemap; point or `--density` heatmap |
@@ -30,7 +31,7 @@ Two commands, big footprint. `geocode` handles forward geocoding, reverse geocod
 
 ## `geocode`
 
-Nineteen subcommands; the big four are `suggest`, `suggestnow`, `reverse`, `reversenow`. Plus `iplookup` / `iplookupnow`, `countryinfo` / `countryinfonow`, the **online** `opencage` / `opencagenow` and `geoclient` / `geoclientnow` subcommands, the `geocode index-*` subcommands for managing the local Geonames cities index, and the `geocode cache-*` subcommands for managing the on-disk OpenCage and Geoclient result caches.
+Twenty-one subcommands; the big four are `suggest`, `suggestnow`, `reverse`, `reversenow`. Plus `iplookup` / `iplookupnow`, `countryinfo` / `countryinfonow`, the **online** `opencage` / `opencagenow`, `geoclient` / `geoclientnow` and `census` / `censusnow` subcommands, the `geocode index-*` subcommands for managing the local Geonames cities index, and the `geocode cache-*` subcommands for managing the on-disk OpenCage, Geoclient and Census result caches.
 
 ### Setting up the index
 
@@ -284,12 +285,49 @@ qsv geocode geoclient Street --endpoint normalize --params format=C streets.csv
 qsv geocode geoclientnow --endpoint streetcode 11361001
 ```
 
-### Managing the online result caches (`cache-*`)
+### US Census geocoding (`census`, `censusnow`)
 
-The `opencage` and `geoclient` subcommands keep their results in persistent on-disk caches: `{cache-dir}/geocode-opencage_v1` and `{cache-dir}/geocode-geoclient_v1` (the default cache dir is `~/.qsv-cache/`). Only those subcommands populate them; the Geonames cities index is managed separately with `index-*`. Three subcommands manage the caches, and each one applies to both. *(Unreleased, after 24.0.0, [#4789](https://github.com/dathere/qsv/pull/4789): before Geoclient, they covered the OpenCage cache only. `cache-info` now prints one JSON line per cache, with a `provider` field.)*
+> **New (Unreleased, after 24.0.0, [#4804](https://github.com/dathere/qsv/pull/4804)).**
+
+`census` geocodes US addresses and coordinates through the [US Census Geocoder](https://geocoding.geo.census.gov/geocoder/). It is free and needs no API key. Besides the coordinates and the matched address, it returns the Census geographies a location falls in, with their GEOIDs: state, county, tract, block group and block, plus places, county subdivisions, congressional and state legislative districts, urban areas, ZCTAs and more. Those GEOIDs are the keys for joining [Census statistics](US-Census-Integration) to your data.
+
+There are three kinds of input:
+
+- a **one-line address** in `<column>` (the default), e.g. `4600 Silver Hill Rd, Washington, DC 20233`;
+- an address **in several columns**, mapped with `--params` to the parts `street`, `city`, `state` and `zip` (`name={Column}` or a fixed `name=value`). Census needs a street plus a ZIP code, or a street plus city and state. A row without them is not sent and is left unchanged (or set to `--invalid-result`);
+- a **coordinate** (`lat, long`) with `--reverse`, which returns the geographies at that point.
 
 ```bash
-# wipe the entire OpenCage and Geoclient caches
+# one-line addresses -> the five Census GEOIDs, in five new columns
+qsv geocode census Address -f %census-geoids addresses.csv
+
+# address columns -> "lat, lon" in a new column
+qsv geocode census Address \
+  --params "street={Street},city={City},state={State},zip={Zip}" -c latlong file.csv
+
+# coordinates -> census tract and congressional district
+qsv geocode census LatLong --reverse \
+  -f '%dyncols: {tract:flat.Census Tracts.GEOID}, {cd:flat.120th Congressional Districts.GEOID}' points.csv
+
+# one-off lookups
+qsv geocode censusnow -f %pretty-json "4600 Silver Hill Rd, Washington, DC 20233"
+qsv geocode censusnow --reverse -f %census-geoids "38.84601, -76.92744"
+```
+
+**Output formats:** `%lat-long` (the default), `%location`, `%matched-address`, `%census-geoids` (columns `census_state`, `census_county`, `census_tract`, `census_blockgroup` and `census_block`, e.g. `24`, `24033`, `24033802405`, `240338024052`, `240338024052004`), and `%json` / `%pretty-json`. Every result has the same fields: `matchedAddress`, `coordinates.x` (longitude) and `coordinates.y` (latitude), `tigerLine.*`, `addressComponents.*`, Census's own `geographies` verbatim, and `flat.<Layer>.<attribute>`, the first feature of each layer, e.g. `flat.Census Tracts.GEOID`. qsv adds `_resultCount` (how many addresses matched; the first is used), `_matchType` (`Exact` or `Non_Exact`, batch lookups only) and `_source` (`single` or `batch`). Layer names contain spaces, so `flat.*` fields work in `%dyncols:` but not in `{field}` templates. Layer names also vary by vintage: run `censusnow -f %pretty-json` to see them.
+
+**Single and batch lookups:** Census has a single-record endpoint (everything, one request per location, 5 per second by default) and a batch endpoint (up to 10,000 rows per upload, much faster). Batch results carry only the matched address, coordinates, TIGER line and match type, and the state, county, tract, block group and block. With `--census-mode auto` (the default), qsv batches a read chunk when your `--formatstr` only needs those fields and at least 50 of its locations aren't cached yet. It uploads 2,000 rows at a time, one upload at a time. `--census-mode batch` always batches (and refuses an output it can't produce, such as `%json`), and `single` never does. Output is the same either way: qsv builds the batch result in the same shape as the single one. Batch lookups are only used with `Current_*` vintages. An address the batch endpoint matches to several addresses (a `Tie`) is left ungeocoded and counted in a warning. Connecticut batch matches are looked up again one by one: in Current vintages, Connecticut's counties are its 2022 planning regions (e.g. `09110`), but a batch result only carries the 2020 county (`09003`). Coordinates from the two endpoints can differ in their last digit (about 1e-12 degrees), because Census rounds them differently. Batch matching also varies with the load on the Census servers, so batch no-matches and ties are not cached, and a rerun tries them again.
+
+**Benchmark and vintage:** `--benchmark` (default `Public_AR_Current`) picks the address ranges and `--vintage` (default `Current_Current`) the geographies, e.g. `--vintage Census2020_Current` for 2020 Census geographies or `ACS2026_Current` for the ones the ACS uses (ACS vintages have no blocks). See the [vintages list](https://geocoding.geo.census.gov/geocoder/vintages?benchmark=Public_AR_Current).
+
+**Errors, retries and caching** work like `geoclient`: retries with backoff for rate limits and server errors, an abort after 10 failures in a row, and a persistent result cache (`--cache-ttl`, `--no-cache`). An HTTP 400 from Census, such as a bad `--vintage`, stops the run. To use a caching proxy that speaks the same API, such as [ucgeocoder](https://github.com/dathere/uscensus-caching-geocoder), set `QSV_CENSUS_GEOCODER_URL` to its base URL (e.g. `http://localhost:8080/geocoder`) and pass `--no-cache`. The output is the same as against census.gov.
+
+### Managing the online result caches (`cache-*`)
+
+The `opencage`, `geoclient` and `census` subcommands keep their results in persistent on-disk caches: `{cache-dir}/geocode-opencage_v3.redb`, `{cache-dir}/geocode-geoclient_v3.redb` and `{cache-dir}/geocode-censusgeocoder_v3.redb` (the default cache dir is `~/.qsv-cache/`). Only those subcommands populate them; the Geonames cities index is managed separately with `index-*`. Three subcommands manage the caches, and each one applies to all of them. *(Unreleased, after 24.0.0, [#4789](https://github.com/dathere/qsv/pull/4789): before Geoclient, they covered the OpenCage cache only. `cache-info` now prints one JSON line per cache, with a `provider` field.)*
+
+```bash
+# wipe the entire OpenCage, Geoclient and Census caches
 qsv geocode cache-clear
 
 # delete entries older than a relative age (s/m/h/d/w suffix) or an absolute date
@@ -302,7 +340,7 @@ qsv geocode cache-info
 
 `cache-prune` is the tool for honoring data-retention policies without discarding the whole cache; `cache-info` emits a JSON summary you can pipe into other commands.
 
-See also: [`/docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md), [Geonames](https://www.geonames.org/), [MaxMind GeoLite2](https://www.maxmind.com/en/geolite-free-ip-geolocation-data), [OpenCage API](https://opencagedata.com/api), [NYC Geoclient](https://api-portal.nyc.gov), [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment), [Lookup Tables](Lookup-Tables) — for fallback when `geocode` misses.
+See also: [`/docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md), [Geonames](https://www.geonames.org/), [MaxMind GeoLite2](https://www.maxmind.com/en/geolite-free-ip-geolocation-data), [OpenCage API](https://opencagedata.com/api), [NYC Geoclient](https://api-portal.nyc.gov), [US Census Geocoder](https://geocoding.geo.census.gov/geocoder/), [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment), [Lookup Tables](Lookup-Tables) — for fallback when `geocode` misses.
 
 ## `geoconvert`
 
