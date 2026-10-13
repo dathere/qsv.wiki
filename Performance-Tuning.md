@@ -157,14 +157,19 @@ With `QSV_MEMORY_CHECK=1`, qsv computes available memory (including swap), appli
 `stats` and `frequency` can switch to Apache DataSketches for constant-memory operation:
 
 ```bash
-# stats: approximate quartiles (t-digest) and cardinality (HyperLogLog)
-qsv stats --everything --cardinality-method approx --quantile-method approx data.csv
+# stats: approximate quartiles (t-digest) and cardinality (HyperLogLog);
+# under --everything, the cap is what bounds the mode/cardinality tables
+qsv stats --everything --cardinality-method approx --quantile-method approx \
+  --mode-cardinality-cap 10000 data.csv
 
 # frequency: top-K with bounded error
 qsv frequency --sketch-method frequent_items --sketch-map-size 16384 data.csv
 ```
 
 Both add ~1.5% error in exchange for O(1) memory per column. Use when exact methods OOM.
+
+> [!NOTE]
+> When modes are computed (`--everything`, `--mode`), `stats` keeps the exact table of distinct values regardless of `--cardinality-method`, so only `--mode-cardinality-cap` bounds that memory; `approx` then supplies the cardinality for columns that pass the cap. In 24.0.0, `approx` without a cap under `--everything` was slower than `exact` and replaced exact counts with estimates; fixed in Unreleased (after 24.0.0) ([#4806](https://github.com/dathere/qsv/pull/4806)). See [Aggregation & Statistics](Aggregation-and-Statistics#stats).
 
 **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** parallel `stats` runs **warn when exact mode & cardinality tracking may not fit in memory** (estimated > 80% of available). Those tables hold every distinct value of every column, and each chunk keeps its own copy, so `--everything` on a 1M-row, 44-column NYC 311 file peaks at 607 MB with `--jobs 1` but 1.2 GB with `--jobs 16`. The fix the warning suggests: cap the tables, keeping approximate cardinalities.
 

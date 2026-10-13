@@ -54,14 +54,15 @@ export QSV_AUTOINDEX_SIZE=100000000     # auto-index any file > 100 MB
 qsv stats --everything \
   --cardinality-method approx \
   --quantile-method approx \
+  --mode-cardinality-cap 10000 \
   --stats-jsonl \
   nyc311-full.csv > stats.csv
 ```
 
-The `approx` flags switch from exact (O(cardinality) memory) to Apache DataSketches (constant memory per column, ~1.5% error). Critical for high-cardinality columns like `Unique Key`.
+The `approx` flags switch from exact (O(cardinality) memory) to Apache DataSketches (constant memory per column, ~1.5% error). Under `--everything`, though, modes need the exact table of distinct values, so it is `--mode-cardinality-cap` that bounds it for high-cardinality columns like `Unique Key`: past the cap a column drops its table, reports `*HIGH_CARDINALITY` modes, and gets a HyperLogLog cardinality estimate. Columns under the cap keep exact counts (since Unreleased (after 24.0.0), [#4806](https://github.com/dathere/qsv/pull/4806) — 24.0.0 replaced them with estimates).
 
 > [!NOTE]
-> **Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0)**, you no longer have to remember the `approx` flags for `stats` and `frequency`: when qsv detects the file is likely bigger than RAM, it auto-enables them and emits a `wwarn!` listing what got switched on. Pass them explicitly when you want to *lock* the choice in (e.g. in pipelines where the cache key should be stable), or pass `--quantile-method exact` / `--cardinality-method exact` to force precise calculation regardless. The `stats` cache key now includes the chosen mode so mixed-mode runs don't return stale results.
+> **Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0)**, you no longer have to remember the `approx` flags for `stats` and `frequency`: when qsv detects the file is likely bigger than RAM, it auto-enables them and emits a `wwarn!` listing what got switched on. Pass them explicitly when you want to *lock* the choice in (e.g. in pipelines where the cache key should be stable), or pass `--quantile-method exact` / `--cardinality-method exact` to force precise calculation regardless. The `stats` cache key now includes the chosen mode so mixed-mode runs don't return stale results. With `--everything`, the automatic switch does not bound the mode tables — pass `--mode-cardinality-cap` yourself.
 
 You can also set a memory limit via env var:
 
@@ -168,7 +169,7 @@ For the full list (80+ vars), see [`docs/ENVIRONMENT_VARIABLES.md`](https://gith
 
 ```bash
 qsv index nyc311-full.csv
-qsv stats --everything --cardinality-method approx --quantile-method approx --stats-jsonl nyc311-full.csv
+qsv stats --everything --cardinality-method approx --quantile-method approx --mode-cardinality-cap 10000 --stats-jsonl nyc311-full.csv
 qsv schema nyc311-full.csv
 qsv validate nyc311-full.csv nyc311-full.csv.schema.json
 ```
@@ -178,7 +179,9 @@ Even on 27M rows, this completes in a few minutes thanks to the multithreaded `v
 ### DuckDB hand-off
 
 ```bash
-qsv to parquet outdir/ nyc311-full.csv
+# --infer-len 0: infer types from every row; the default 1,000-row sample misreads
+# columns like Incident Zip (ZIP+4 values appear far into the file) and the conversion fails
+qsv to parquet --infer-len 0 outdir/ nyc311-full.csv
 # Now DuckDB can query the Parquet directly:
 duckdb -c "SELECT Borough, COUNT(*) FROM read_parquet('outdir/nyc311-full.parquet') GROUP BY Borough"
 ```

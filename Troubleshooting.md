@@ -165,7 +165,7 @@ In-memory commands (🤯) — `sort`, `dedup`, `reverse`, `table`, `transpose`, 
 1. **Switch to the streaming variant:**
    - `sort` → [`extsort`](Aggregation-and-Statistics#extsort)
    - `dedup` → [`extdedup`](Aggregation-and-Statistics#extdedup)
-   - `stats` with `--cardinality-method approx --quantile-method approx`
+   - `stats` with `--cardinality-method approx --quantile-method approx`, plus `--mode-cardinality-cap` under `--everything`/`--mode` (modes keep an exact table of every distinct value; only the cap bounds it)
 
 2. **Enable the pre-flight memory check:**
 

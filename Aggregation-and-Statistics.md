@@ -86,10 +86,16 @@ qsv stats --weight 'Quantity' --quartiles \
 qsv stats --everything \
   --quantile-method approx \
   --cardinality-method approx \
+  --mode-cardinality-cap 10000 \
   huge.csv
 ```
 
 `approx` uses Apache DataSketches (t-digest for quantiles, HyperLogLog for cardinality) — constant memory per column, ~1 % rank error. Use this when exact memory blows up.
+
+> [!NOTE]
+> **Under `--everything` (or `--mode`), `--cardinality-method approx` alone does not save memory — `--mode-cardinality-cap` does.** Modes need the exact table of every distinct value, so `stats` keeps that table whenever modes are computed, and the cardinality comes from it. The cap is what bounds the table: a column that passes it drops its table and reports `*HIGH_CARDINALITY` for its modes. Under `approx`, such a column gets a HyperLogLog estimate for its cardinality; under `exact`, it reports `>=<cap>`. Without modes (`--cardinality` alone), `approx` never builds the table at all.
+>
+> In 24.0.0, `--everything --cardinality-method approx` without a cap was a trap: it kept the exact table *and* fed a sketch, then reported the sketch's estimate over the exact count — no memory saved, slower, and less accurate. **Fixed in Unreleased (after 24.0.0)** ([#4806](https://github.com/dathere/qsv/pull/4806)): when a column's exact table survives, its exact count is reported and no sketch is built. Estimates are also capped at the row count — an all-unique column could previously be reported with more distinct values than rows, which hides that it is all-unique.
 
 > [!IMPORTANT]
 > **New in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1) — your `approx` numbers move.** The `datasketches` dependency went 0.4.0 → 0.5.0, carrying upstream fixes to T-Digest interpolation/tail calculations and to HLL union estimate stability. **This is a visible output change**: re-running `stats` with either `approx` flag will not reproduce your 22.0.1 numbers. They are markedly more accurate — but the two flags move differently.
@@ -109,6 +115,8 @@ qsv stats --everything \
 
 > [!IMPORTANT]
 > **New in [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0) — automatic on OOM.** When `util::mem_file_check` reports that the file is likely bigger than available RAM, `stats` now **auto-enables** `--quantile-method approx` and `--cardinality-method approx` and emits a `wwarn!` listing what got switched on. Pass `--quantile-method exact` / `--cardinality-method exact` to force the precise calculation regardless. The `stats` cache key includes the chosen mode, so switching between exact and approximate runs won't return stale results. Requires a little-endian target (Intel, AMD, Apple Silicon, ARM — everything except IBM s390x, which gets a clear error).
+>
+> The automatic switch to `approx` cardinality gives no memory relief when modes are computed (`--everything`, `--mode`): the exact table of distinct values is kept for the modes either way. Add `--mode-cardinality-cap` for that (see the note above).
 
 ### Correctness sweep in 23.0.1
 
