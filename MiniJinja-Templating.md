@@ -8,7 +8,7 @@
 
 Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) (currently **v3.0**), a Rust implementation of Jinja2. Wherever you see the ⛩️ symbol in the [Command Reference](Command-Reference), that command renders text from your data with the same template language — so a filter you learn for `template` works the same in a `fetchpost` payload, a `describegpt` prompt, or a `profile` formula.
 
-## Breaking: minijinja 3.0 output changes (Unreleased (after 24.0.0), [#4785](https://github.com/dathere/qsv/pull/4785))
+## Breaking: minijinja 3.0 output changes (25.0.0, [#4785](https://github.com/dathere/qsv/pull/4785))
 
 > [!WARNING]
 > **The next qsv release after 24.0.0 bumps minijinja 2.24 → [3.0](https://github.com/mitsuhiko/minijinja/releases/tag/3.0.0), which changes rendered template output.** This affects `template`, `apply`, `fetchpost`, `describegpt` and `profile`. Only division by zero newly errors; everything else just renders *differently*.

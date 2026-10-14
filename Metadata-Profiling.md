@@ -62,7 +62,7 @@ Step-by-step, from a bare CSV to a projection that passes `--strict`: [Recipe: D
 > [!IMPORTANT]
 > RFC 4180 structural failures from `qsv validate` (emitted when a spec declares `validators`) are *always* appended as warnings, regardless of `--strict`.
 
-External validators (`pyshacl`, `mlcroissant`) are Python tools you must have installed for `--validate` to run them. For **bundled** profiles they always run, because the profile content is vetted at qsv release time. For a profile loaded from an arbitrary YAML **file**, the external validator declared by `validation.external` is *not* spawned unless you pass `--allow-external-validator` — otherwise the run emits a Recommended-severity warning instead, so an untrusted YAML can't silently execute arbitrary commands. Findings from `mlcroissant` are reported as Required, since it reports only on documents that fail validation (Unreleased (after 24.0.0); before that they were Recommended).
+External validators (`pyshacl`, `mlcroissant`) are Python tools you must have installed for `--validate` to run them. For **bundled** profiles they always run, because the profile content is vetted at qsv release time. For a profile loaded from an arbitrary YAML **file**, the external validator declared by `validation.external` is *not* spawned unless you pass `--allow-external-validator` — otherwise the run emits a Recommended-severity warning instead, so an untrusted YAML can't silently execute arbitrary commands. Findings from `mlcroissant` are reported as Required, since it reports only on documents that fail validation (25.0.0; before that they were Recommended).
 
 ## URL inputs & DCAT discovery
 

@@ -268,7 +268,7 @@ The `parquet` subcommand needs the `polars` feature. Default compression is zstd
 Column types are inferred from the first 1,000 rows by default (or taken from a current `<file>.pschema.json`, e.g. from `qsv schema --polars`). If a later value doesn't fit an inferred type, the whole conversion fails — on this file, a ZIP+4 such as `48090-2123` deep in the `Incident Zip` column, which the first rows make look like integers. `--infer-len 0` scans every row before choosing types; a larger `--infer-len N` is the cheaper middle ground. `to parquet` also refuses to overwrite an existing `.parquet` file in the output directory — delete it first when re-running.
 
 > [!NOTE]
-> **Unreleased (after 24.0.0):** `--all-strings` writes every column as text by reading it as text from the start, so type inference can't fail and leading zeros (`00501`) are kept; `--infer-len`, any `.pschema.json` and `--try-parse-dates` are not used with it ([#4807](https://github.com/dathere/qsv/pull/4807)). In 24.0.0 and earlier, `--all-strings` converted the columns only *after* the inferred types were applied, so it failed on the same values.
+> **25.0.0:** `--all-strings` writes every column as text by reading it as text from the start, so type inference can't fail and leading zeros (`00501`) are kept; `--infer-len`, any `.pschema.json` and `--try-parse-dates` are not used with it ([#4807](https://github.com/dathere/qsv/pull/4807)). In 24.0.0 and earlier, `--all-strings` converted the columns only *after* the inferred types were applied, so it failed on the same values.
 
 **Example: load wcp.csv into a fresh PostgreSQL database**
 

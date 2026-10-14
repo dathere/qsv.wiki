@@ -126,7 +126,7 @@ qsv viz choropleth cities_geoid.csv --locations county_geoid \
 ```
 
 > [!WARNING]
-> **Fixed in Unreleased (after 24.0.0) ([#4771](https://github.com/dathere/qsv/issues/4771), [#4772](https://github.com/dathere/qsv/pull/4772)): in 24.0.0 and earlier, `us_county_fips_code` dropped the first digit of any county code ≥ 100.** Baltimore city (`510`) came out `010`, and Montgomery County AL (`101`) came out `001` (which is Autauga County), usually naming a *different real county* with no warning. With those versions, 88 of the 330 rows in `us_cities.csv` were wrong, and the omitted-values line showed only the 15 codes that happened to name no county. With a fixed build, only `36` and `11` are left out (see below). **Regenerate any file enriched with `us_county_fips_code` by 24.0.0 or earlier.**
+> **Fixed in 25.0.0 ([#4771](https://github.com/dathere/qsv/issues/4771), [#4772](https://github.com/dathere/qsv/pull/4772)): in 24.0.0 and earlier, `us_county_fips_code` dropped the first digit of any county code ≥ 100.** Baltimore city (`510`) came out `010`, and Montgomery County AL (`101`) came out `001` (which is Autauga County), usually naming a *different real county* with no warning. With those versions, 88 of the 330 rows in `us_cities.csv` were wrong, and the omitted-values line showed only the 15 codes that happened to name no county. With a fixed build, only `36` and `11` are left out (see below). **Regenerate any file enriched with `us_county_fips_code` by 24.0.0 or earlier.**
 >
 > Separately, **Washington DC** and points that resolve to Manhattan's **"New York"** place have no county in Geonames, so the concatenated template yields just the state code (`11`, `36`).
 >

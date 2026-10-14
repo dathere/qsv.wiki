@@ -91,7 +91,7 @@ except QsvError as e:
     print(type(e).__name__, e.kind, e.exit_code, e.message)
 ```
 
-**Unreleased (after 24.0.0):** qsv-client sets [`QSV_ERROR_FORMAT=json`](Environment-Variables#logging), and qsv builds that support it report errors as one structured JSON line. qsv-client turns that line into the matching exception: the `search` above raises `QsvNoMatch` (kind `no_match`), and `e.structured` is `True`. With 24.0.0 and earlier, qsv-client classifies errors by exit code, so only usage errors (exit 2), network failures (3), out-of-memory (4) and encoding errors (5) get their own exception; any other failure is a plain `QsvError` with kind `unknown` and the message taken from stderr. `qsv.capabilities.supports_json_errors` tells you which kind of build you have.
+**25.0.0:** qsv-client sets [`QSV_ERROR_FORMAT=json`](Environment-Variables#logging), and qsv builds that support it report errors as one structured JSON line. qsv-client turns that line into the matching exception: the `search` above raises `QsvNoMatch` (kind `no_match`), and `e.structured` is `True`. With 24.0.0 and earlier, qsv-client classifies errors by exit code, so only usage errors (exit 2), network failures (3), out-of-memory (4) and encoding errors (5) get their own exception; any other failure is a plain `QsvError` with kind `unknown` and the message taken from stderr. `qsv.capabilities.supports_json_errors` tells you which kind of build you have.
 
 For large output, pass `stdout_path=` to stream stdout to a file instead of holding it in memory. See the [qsv-client README](https://github.com/dathere/qsv-client#readme) for the asyncio client, the full exception table and `describegpt` usage.
 
