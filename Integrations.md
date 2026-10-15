@@ -58,7 +58,40 @@ result = subprocess.run(
 stats_df = pd.read_csv('data.stats.csv')   # qsv wrote the sidecar
 ```
 
-## Python — `qsv-client`
+## Embedding qsv
+
+qsv is our [Neuro-symbolic](https://en.wikipedia.org/wiki/Neuro-symbolic_AI) [FAIRification](https://www.gofair.foundation/fair-principles) engine, powering several of our projects, and other projects embed it too. Embedding means your application or service runs the qsv binary as a subprocess. Since 25.0.0, qsv has two features for that, usable from any language:
+
+- **Structured errors.** Set [`QSV_ERROR_FORMAT=json`](Environment-Variables#logging) and a failed run ends with one JSON line on stderr instead of free text. A command that finds nothing (`search` with no match) gets a line too, with kind `no_match`:
+
+  ```bash
+  $ QSV_ERROR_FORMAT=json qsv select nosuchcol data.csv
+  {"error":{"kind":"other","level":"error","message":"Selector name 'nosuchcol' does not exist as a named header in the given CSV data.","exit_code":1,"command":"select","qsv_version":"25.0.0"}}
+  ```
+
+- **Capability discovery.** `qsv --capabilities` prints one JSON object describing the binary: `binary` (`qsv`, `qsvdp`, `qsvlite` or `qsvmcp`), `version`, `target`, `features` with their `feature_versions` (Polars, Luau, Python…), installed `commands`, supported `error_formats`, and `max_jobs`/`num_cpus`. Check it once at start-up instead of parsing `--version` and `--list`.
+
+qsv's exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | Failure, including "no match" (`search`, `searchset`) |
+| 2 | Incorrect usage |
+| 3 | Network error |
+| 4 | Out of memory |
+| 5 | Encoding error |
+| 255 | Warning, e.g. a broken pipe. Treat it as success |
+
+Whatever the language, a robust embedding also:
+
+- **Kills the whole process tree on a timeout.** Some commands start processes of their own (`foreach` runs a command per row), and a leftover child keeps the output pipe open and hangs the caller. Run qsv in its own process group and stop the group: a polite stop first, then a forced kill.
+- **Keeps secrets off the command line.** Pass API keys in environment variables (`QSV_LLM_APIKEY` for `describegpt`), not as arguments, so they never show up in `ps` output.
+- **Streams large output to a file** instead of holding all of stdout in memory.
+
+From Python, [qsv-client](#python--qsv-client) does all of this for you.
+
+### Python — `qsv-client`
 
 [**qsv-client**](https://github.com/dathere/qsv-client) ([PyPI](https://pypi.org/project/qsv-client/)) is the Python library for running qsv as a subprocess from an application or service. [DataPusher+](https://github.com/dathere/datapusher-plus) uses it. It wraps `subprocess` and adds the things a long-running service needs:
 
