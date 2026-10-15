@@ -39,7 +39,7 @@ An open-source data portal platform ([ckan.org](https://ckan.org)). qsv has firs
 
 ### CSV / TSV / SSV
 
-Comma-, tab-, and semicolon-separated values respectively. qsv auto-detects the delimiter based on file extension; override with `--delimiter` or `QSV_DEFAULT_DELIMITER`.
+Comma-, tab-, and semicolon-separated values respectively. qsv picks the delimiter from the file extension; override it with `--delimiter`. `QSV_DEFAULT_DELIMITER` sets the delimiter for stdin and files without a recognized extension.
 
 ### dc: (disk-cache input prefix)
 
