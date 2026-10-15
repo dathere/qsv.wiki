@@ -26,6 +26,7 @@ qsv also supports `.env` files. See [`docs/ENVIRONMENT_VARIABLES.md#env-file-sup
 - **`QSV_DEFAULT_DELIMITER`** — the delimiter used when neither `--delimiter` nor a `.csv`/`.tsv`/`.tab`/`.ssv` extension sets one: stdin, other extensions, and output written to stdout. Default `,`. It does not override `--delimiter` or a recognized extension.
 - **`QSV_SNIFF_DELIMITER`** — auto-detect the input delimiter; takes precedence over extensions and `QSV_DEFAULT_DELIMITER`, but not over `--delimiter`.
 - Precedence, highest first: `--delimiter` → `QSV_SNIFF_DELIMITER` → file extension → `QSV_DEFAULT_DELIMITER` → `,`.
+  - Exception: `joinp`, `sqlp`, `scoresql` and `readstat` always use tab for a `.tsv`/`.tab` path and semicolon for an `.ssv` path, whether reading it or writing it with `--output`, even when `--delimiter` is given.
 - **`QSV_SNIFF_PREAMBLE`** — auto-detect preamble line count
 - **`QSV_NO_HEADERS`** — treat the first row as data, not headers
 - **`QSV_TOGGLE_HEADERS`** — invert header behavior
