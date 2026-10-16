@@ -97,8 +97,8 @@ See [AI & Documentation](AI-and-Documentation).
 - **`QSV_GEOIP2_FILENAME`** — MaxMind GeoLite2 binary database filename (default `GeoLite2-City.mmdb`)
 - **`QSV_GEOCODE_INDEX_FILENAME`** — custom Geonames index file
 - **`QSV_OPENCAGE_API_KEY`** — API key for the `geocode opencage` / `opencagenow` online geocoding subcommands (the `--api-key` flag, if given, takes precedence)
-- **`QSV_GEOCLIENT_API_KEY`** — NYC Geoclient subscription key for the `geocode geoclient` / `geoclientnow` subcommands (Unreleased, after 24.0.0, [#4789](https://github.com/dathere/qsv/pull/4789)). Get one free at <https://api-portal.nyc.gov> by subscribing to "Geoclient V2 User". `--api-key` takes precedence. qsv sends it as a request header, never in the URL. Not needed for a self-hosted Geoclient.
-- **`QSV_GEOCLIENT_API_URL`** — base URL of a self-hosted [Geoclient](https://github.com/mlipper/geoclient), e.g. `http://localhost:8080/geoclient/v2`; no key is needed then (default `https://api.nyc.gov/geoclient/v2`; Unreleased, after 24.0.0)
+- **`QSV_GEOCLIENT_API_KEY`** — NYC Geoclient subscription key for the `geocode geoclient` / `geoclientnow` subcommands (25.0.0, [#4789](https://github.com/dathere/qsv/pull/4789)). Get one free at <https://api-portal.nyc.gov> by subscribing to "Geoclient V2 User". `--api-key` takes precedence. qsv sends it as a request header, never in the URL. Not needed for a self-hosted Geoclient.
+- **`QSV_GEOCLIENT_API_URL`** — base URL of a self-hosted [Geoclient](https://github.com/mlipper/geoclient), e.g. `http://localhost:8080/geoclient/v2`; no key is needed then (default `https://api.nyc.gov/geoclient/v2`; 25.0.0)
 
 See [Geospatial](Geospatial).
 

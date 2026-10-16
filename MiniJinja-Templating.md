@@ -11,7 +11,7 @@ Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinj
 ## Breaking: minijinja 3.0 output changes (25.0.0, [#4785](https://github.com/dathere/qsv/pull/4785))
 
 > [!WARNING]
-> **The next qsv release after 24.0.0 bumps minijinja 2.24 → [3.0](https://github.com/mitsuhiko/minijinja/releases/tag/3.0.0), which changes rendered template output.** This affects `template`, `apply`, `fetchpost`, `describegpt` and `profile`. Only division by zero newly errors; everything else just renders *differently*.
+> **qsv 25.0.0 bumped minijinja 2.24 → [3.0](https://github.com/mitsuhiko/minijinja/releases/tag/3.0.0), which changes rendered template output.** This affects `template`, `apply`, `fetchpost`, `describegpt` and `profile`. Only division by zero newly errors; everything else just renders *differently*.
 
 | Expression | Was (2.24) | Now (3.0) |
 |---|---|---|
