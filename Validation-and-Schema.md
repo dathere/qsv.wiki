@@ -149,6 +149,10 @@ qsv schema NYC_311_SR_2010-2020-sample-1M.csv
 
 The generated schema has inferred types, min/max ranges (for numerics), date formats, enum values (for low-cardinality columns), regex patterns (when `--pattern-columns` is used), and the qsv-specific `currency`, `dynamicEnum`, `uniqueCombinedWith` custom keywords where appropriate.
 
+> **`--enum-threshold` is applied consistently (Unreleased, after 25.0.0, [#4830](https://github.com/dathere/qsv/pull/4830)).** Which columns got `enum`, `const` and `format` constraints used to depend on the *other* columns in the file. With no column at or under `--enum-threshold`, every column got an exhaustive `enum`. With at least one, single-value columns lost their `const`, and `--strict-formats` skipped high-cardinality String columns, so an email column with many distinct values got no `format: email`. Now only columns at or under the threshold get an `enum` (with `--ignore-case`, String columns are counted case-insensitively), every single-value column gets `const`, and `--strict-formats` checks every String column.
+>
+> **Generated schemas can therefore be stricter.** A `const` locks a column to the one value it held in the input, so `validate` rejects later data where it changes (a new phone number or URL, say). Generate the schema from a **representative** dataset, then loosen or remove `const`/`enum` constraints where values are expected to change. `--strict-formats` now keeps every distinct value of each String column in memory while it checks them, which costs more on large files with many distinct text values.
+
 **Example: re-validate the source data — schema should always pass for the data it was inferred from**
 
 ```bash

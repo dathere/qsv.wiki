@@ -31,7 +31,7 @@ A modern cryptographic hash function — faster than SHA-2, mmap-friendly, multi
 
 ### Cardinality
 
-The number of distinct values in a column. A column with all-unique values has cardinality equal to row count. Use `stats --cardinality` to compute. The cardinality value drives a lot of qsv's automagic — `frequency` short-circuits high-cardinality columns; `validate` decides whether to use an enum constraint.
+The number of distinct values in a column. A column with all-unique values has cardinality equal to row count. Use `stats --cardinality` to compute. The cardinality value drives a lot of qsv's automagic — `frequency` short-circuits high-cardinality columns; `schema` decides whether to add an enum constraint (`--enum-threshold`).
 
 ### CKAN
 

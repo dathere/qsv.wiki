@@ -359,6 +359,8 @@ CSV → JSONL with **smart type inference**. Runs `stats` first to determine the
 
 Booleans are inferred when cardinality = 2 and values match `t/f`, `1/0`, `y/n`, or `<value>/null` patterns.
 
+> **Boolean inference fixes (Unreleased, after 25.0.0, [#4830](https://github.com/dathere/qsv/pull/4830)).** The two-value check is case- and whitespace-insensitive, so `True`/`False`/`false`/`TRUE` is a boolean column. In 25.0.0 that only worked when no other column had a small number of distinct values: adding one (e.g. a `y`/`n` column) left `True`/`False` as strings. Also, without `--trim`, a padded value like ` True ` was converted to `false`; it now converts to `true`.
+
 **Example: convert wcp.csv to JSONL with typed values**
 
 ```bash
