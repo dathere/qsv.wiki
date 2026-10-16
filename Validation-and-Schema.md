@@ -153,6 +153,10 @@ The generated schema has inferred types, min/max ranges (for numerics), date for
 >
 > **Generated schemas can therefore be stricter.** A `const` locks a column to the one value it held in the input, so `validate` rejects later data where it changes (a new phone number or URL, say). Generate the schema from a **representative** dataset, then loosen or remove `const`/`enum` constraints where values are expected to change. `--strict-formats` now keeps every distinct value of each String column in memory while it checks them, which costs more on large files with many distinct text values.
 
+> **`--ignore-case` schemas validate their own data (Unreleased, after 25.0.0, [#4831](https://github.com/dathere/qsv/pull/4831)).** `--ignore-case` lowercases the values it collects, and `validate` is case-sensitive, so a String column's `enum`/`const` (e.g. `["false","true"]`) used to reject the source's `True`/`TRUE`. With `--ignore-case`, `schema` now writes them as an equivalent case-insensitive regex instead, e.g. `"pattern": "^(?i:false|true)$"`. Values are escaped so that `.`, `|`, `(` etc. match literally, and the Turkish `İ` is accepted alongside the `i̇` it lowercases to. Integer enums stay enums.
+>
+> The inline `(?i:…)` modifier is regex syntax that qsv's `validate` understands, as do recent JavaScript engines (tested with AJV 8 on Node 26). Other or older JSON Schema validators may not support it. If a schema must work outside qsv, generate it without `--ignore-case`.
+
 **Example: re-validate the source data — schema should always pass for the data it was inferred from**
 
 ```bash
