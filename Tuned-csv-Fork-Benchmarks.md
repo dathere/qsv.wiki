@@ -9,7 +9,7 @@ across the whole toolkit.
 This page documents how the fork performs against upstream **rust-csv 1.4.0**
 (the release the fork is based on), measured with identical benchmark harnesses.
 
-**Bottom line: 41 of 42 benchmarks are as fast or faster than upstream — 30 by a clear margin (up to 2.05x faster), the rest at parity — with no benchmark meaningfully slower. The fork is a strict win on every hot path qsv exercises.**
+**Bottom line: 39 of 42 benchmarks are faster than upstream by more than 2% (up to 1.98x), 2 are at parity, and 1 (`mbta/serialize`, 0.97x) is slightly slower, at the edge of the run's noise floor. Every read and deserialize benchmark except one at parity is faster, from 1.04x to 1.98x.**
 
 ## What the fork changes
 
@@ -71,72 +71,83 @@ bool/int/float/string at runtime) is a common qsv access pattern.
 
 | Benchmark | upstream 1.4.0 | qsv-tuned | Speedup | Throughput (MiB/s) |
 |---|---|---|---|---|
-| `pop_infer/infer_borrowed_bytes` | 6.084 ms | 2.971 ms | **2.05x** | 150 → 307 |
-| `pop_infer/infer_owned_str` | 3.133 ms | 2.305 ms | **1.36x** | 291 → 395 |
+| `pop_infer/infer_borrowed_bytes` | 5.918 ms | 2.987 ms | **1.98x** | 154 → 305 |
+| `pop_infer/infer_owned_str` | 3.094 ms | 2.353 ms | **1.31x** | 295 → 387 |
 
 ### Trimmed reads
 
 | Benchmark | upstream 1.4.0 | qsv-tuned | Speedup | Throughput (MiB/s) |
 |---|---|---|---|---|
-| `nfl_trimmed/iter_str` | 3.934 ms | 2.131 ms | **1.85x** | 331 → 611 |
-| `nfl_trimmed/iter_bytes` | 2.727 ms | 1.741 ms | **1.57x** | 477 → 748 |
+| `nfl_trimmed/iter_str` | 3.688 ms | 2.001 ms | **1.84x** | 353 → 650 |
+| `nfl_trimmed/iter_bytes` | 2.515 ms | 1.580 ms | **1.59x** | 517 → 823 |
 
 ### Serialization / writes
 
 | Benchmark | upstream 1.4.0 | qsv-tuned | Speedup | Throughput (MiB/s) |
 |---|---|---|---|---|
-| `nfl_write/bytes` | 812.5 µs | 730.3 µs | **1.11x** | 1602 → 1782 |
-| `nfl_write/record` | 1.136 ms | 1.025 ms | **1.11x** | 1146 → 1270 |
-| `pop/serialize` | 2.298 ms | 2.149 ms | **1.07x** | 397 → 424 |
-| `nfl/serialize` | 1.278 ms | 1.195 ms | **1.07x** | 1019 → 1089 |
-| `game/serialize` | 3.967 ms | 3.793 ms | **1.05x** | 625 → 654 |
-| `mbta/serialize` | 725.8 µs | 782.6 µs | 0.93x | 951 → 882 |
+| `nfl_write/bytes` | 796.0 µs | 696.4 µs | **1.14x** | 1635 → 1869 |
+| `pop/serialize` | 2.226 ms | 2.002 ms | **1.11x** | 410 → 455 |
+| `nfl/serialize` | 1.236 ms | 1.128 ms | **1.10x** | 1053 → 1154 |
+| `nfl_write/record` | 1.053 ms | 961.7 µs | **1.10x** | 1236 → 1353 |
+| `game/serialize` | 3.771 ms | 3.744 ms | 1.01x | 658 → 662 |
+| `mbta/serialize` | 699.5 µs | 720.5 µs | 0.97x | 986 → 958 |
 
-`mbta/serialize` is the only benchmark below parity, and only just — at 0.93x it's the smallest benchmark in the suite and sits squarely within the ±2–3% thermal-drift noise floor, so it's effectively a tie rather than a real regression.
+`mbta/serialize` is the only benchmark below parity: 0.972x and 0.976x in the two
+passes, so about 2.6% slower. This run's upstream-vs-upstream drift was ±2–3%, which
+puts it at the edge of noise. Because it's below 1.0 in both passes, it's reported
+as slightly slower rather than as a tie. The writer path was not changed in round 2.
 
 ### Raw reads (ByteRecord / StringRecord)
 
 | Benchmark | upstream 1.4.0 | qsv-tuned | Speedup | Throughput (MiB/s) |
 |---|---|---|---|---|
-| `game/read_str` | 3.117 ms | 2.852 ms | **1.09x** | 795 → 869 |
-| `pop/read_str` | 1.150 ms | 1.057 ms | **1.09x** | 793 → 862 |
-| `game/read_bytes` | 2.781 ms | 2.595 ms | **1.07x** | 892 → 955 |
-| `pop/iter_str` | 2.055 ms | 1.928 ms | **1.07x** | 444 → 473 |
-| `game/iter_str` | 6.931 ms | 6.573 ms | **1.05x** | 358 → 377 |
-| `mbta/read_str` | 643.0 µs | 612.9 µs | **1.05x** | 1073 → 1126 |
-| `nfl/read_str` | 1.092 ms | 1.060 ms | **1.03x** | 1192 → 1228 |
-| `mbta/iter_str` | 1.085 ms | 1.056 ms | **1.03x** | 636 → 653 |
-| `nfl/iter_str` | 1.481 ms | 1.442 ms | **1.03x** | 879 → 903 |
-| `mbta/read_bytes` | 599.5 µs | 584.5 µs | **1.03x** | 1151 → 1181 |
-| `game/iter_bytes` | 6.670 ms | 6.538 ms | **1.02x** | 372 → 379 |
-| `pop/iter_bytes` | 1.899 ms | 1.868 ms | **1.02x** | 480 → 488 |
-| `nfl/iter_bytes` | 1.398 ms | 1.387 ms | **1.01x** | 931 → 938 |
-| `mbta/iter_bytes` | 1.035 ms | 1.030 ms | **1.01x** | 666 → 670 |
-| `pop/read_bytes` | 971.2 µs | 966.8 µs | 1.00x | 938 → 943 |
-| `nfl/read_bytes` | 946.9 µs | 944.2 µs | 1.00x | 1374 → 1378 |
+| `game/read_str` | 3.217 ms | 2.866 ms | **1.12x** | 771 → 865 |
+| `game/read_bytes` | 2.827 ms | 2.519 ms | **1.12x** | 877 → 984 |
+| `nfl/read_str` | 1.088 ms | 970.2 µs | **1.12x** | 1196 → 1341 |
+| `nfl/read_bytes` | 927.6 µs | 831.0 µs | **1.12x** | 1403 → 1566 |
+| `nfl/iter_str` | 1.441 ms | 1.311 ms | **1.10x** | 903 → 993 |
+| `mbta/read_str` | 646.0 µs | 588.8 µs | **1.10x** | 1068 → 1172 |
+| `mbta/read_bytes` | 590.7 µs | 543.6 µs | **1.09x** | 1168 → 1269 |
+| `pop/read_str` | 1.138 ms | 1.056 ms | **1.08x** | 801 → 863 |
+| `mbta/iter_str` | 1.045 ms | 977.9 µs | **1.07x** | 660 → 706 |
+| `game/iter_str` | 6.372 ms | 5.978 ms | **1.07x** | 389 → 415 |
+| `nfl/iter_bytes` | 1.348 ms | 1.265 ms | **1.07x** | 966 → 1029 |
+| `pop/iter_str` | 1.890 ms | 1.779 ms | **1.06x** | 482 → 512 |
+| `pop/read_bytes` | 947.5 µs | 899.8 µs | **1.05x** | 962 → 1013 |
+| `game/iter_bytes` | 6.051 ms | 5.763 ms | **1.05x** | 410 → 430 |
+| `mbta/iter_bytes` | 965.5 µs | 932.1 µs | **1.04x** | 715 → 740 |
+| `pop/iter_bytes` | 1.664 ms | 1.672 ms | 0.99x | 548 → 545 |
 
-At `45b9c4c` (when this table was measured), the `read_str` advantage came from the
-single-pass UTF-8 validation, and `read_bytes` was at parity by design: the fork's
-raw-read hot loop was upstream's (see "History" below). Since then, `bb11843` and
-`b889697` have made that loop faster than upstream's. See "Round 2" below for the
-measured gains.
+Raw reads were at parity at `45b9c4c`, because the fork's hot loop was upstream's
+(see "History" below). The **1.04–1.12x** gains here come from the round-2 changes
+to that loop (`bb11843`, `b889697`). The `*_str` reads also benefit from the
+single-pass UTF-8 validation. `pop/iter_bytes` stays at parity.
 
 ### Typed deserialization (Serde structs)
 
-All 16 benchmarks land between **1.00x and 1.09x** faster — modest but
-uniformly positive. These paths are dominated by serde dispatch; the gains
-come from fast-float2 and the cheaper UTF-8 validation.
+All 16 benchmarks are faster, from **1.04x to 1.24x**. The biggest gains are
+on the `*_bytes` paths, which deserialize directly from a `ByteRecord` and
+benefit from once-per-record UTF-8 validation (`1be3567`). The `*_str` paths
+gain 4–7% from fast-float2 and the faster read loop.
 
-| Benchmark | Speedup |
-|---|---|
-| `pop/deserialize_borrowed_str` | **1.09x** |
-| `game/deserialize_borrowed_bytes` | **1.08x** |
-| `game/deserialize_owned_bytes` | **1.07x** |
-| `game/deserialize_borrowed_str` | **1.06x** |
-| `pop/deserialize_owned_str` | **1.06x** |
-| `game/deserialize_owned_str` | **1.05x** |
-| `nfl/deserialize_owned_str` | **1.04x** |
-| remaining 9 benches | 1.00–1.03x |
+| Benchmark | upstream 1.4.0 | qsv-tuned | Speedup | Throughput (MiB/s) |
+|---|---|---|---|---|
+| `mbta/deserialize_borrowed_bytes` | 1.264 ms | 1.015 ms | **1.24x** | 546 → 680 |
+| `pop/deserialize_borrowed_bytes` | 2.428 ms | 2.121 ms | **1.14x** | 375 → 430 |
+| `nfl/deserialize_borrowed_bytes` | 2.054 ms | 1.797 ms | **1.14x** | 634 → 724 |
+| `mbta/deserialize_owned_bytes` | 1.704 ms | 1.503 ms | **1.13x** | 405 → 459 |
+| `nfl/deserialize_owned_bytes` | 2.570 ms | 2.341 ms | **1.10x** | 506 → 556 |
+| `pop/deserialize_owned_bytes` | 3.327 ms | 3.062 ms | **1.09x** | 274 → 298 |
+| `game/deserialize_borrowed_bytes` | 5.981 ms | 5.609 ms | **1.07x** | 415 → 442 |
+| `nfl/deserialize_borrowed_str` | 1.756 ms | 1.649 ms | **1.07x** | 741 → 789 |
+| `game/deserialize_borrowed_str` | 5.094 ms | 4.786 ms | **1.06x** | 487 → 518 |
+| `nfl/deserialize_owned_str` | 2.467 ms | 2.330 ms | **1.06x** | 528 → 559 |
+| `mbta/deserialize_owned_str` | 1.643 ms | 1.553 ms | **1.06x** | 420 → 444 |
+| `mbta/deserialize_borrowed_str` | 980.4 µs | 927.3 µs | **1.06x** | 704 → 744 |
+| `pop/deserialize_borrowed_str` | 1.972 ms | 1.867 ms | **1.06x** | 462 → 488 |
+| `pop/deserialize_owned_str` | 3.116 ms | 2.985 ms | **1.04x** | 292 → 305 |
+| `game/deserialize_owned_bytes` | 10.938 ms | 10.491 ms | **1.04x** | 227 → 236 |
+| `game/deserialize_owned_str` | 10.056 ms | 9.695 ms | **1.04x** | 247 → 256 |
 
 ## Round 2: read-path optimizations (2026-10-17)
 
@@ -147,8 +158,9 @@ Criterion medians from `estimates.json`. A change was kept only if its gain
 held in both candidate passes and beat the base-vs-base drift. On this
 run the drift was within ±1% on most benches and ~2% at worst.
 
-These are **per-commit ratios (candidate / previous commit)**, not a fresh
-comparison against upstream. The upstream tables above still reflect `45b9c4c`.
+These are **per-commit ratios (candidate / previous commit)**. The upstream
+comparison tables above were re-measured afterwards at `1be3567`, so they include
+all three changes.
 
 **`bb11843` — bounded `scan_and_copy` run length**
 
@@ -223,10 +235,13 @@ Round 2 environment: Apple M4 Max (aarch64), macOS 27.0.1, rustc 1.99.1, MSRV bu
   `gtfs-mbta-stop-times.csv` from `examples/data/bench/`)
 - Criterion 0.5, 100 samples per benchmark, medians from `estimates.json`
   via `--save-baseline`
+- Two interleaved passes per side (upstream, fork, upstream, fork). Each
+  number in the tables is the mean of the two passes' medians
 - Run-to-run noise floor was established by re-running identical code:
   ±2–3% (thermal drift), so single-digit deltas below ~2% are reported as parity
-- Environment: Apple M4 Max (aarch64), macOS 26.6, rustc 1.96.0
-- Fork revision: `45b9c4c` (2026-06-11)
+- Environment: Apple M4 Max (aarch64), macOS 27.0.1, rustc 1.99.1
+- Fork revision: `1be3567` (2026-10-17). An earlier version of this page measured
+  `45b9c4c` (2026-06-11) on rustc 1.96.0
 
 ## History: how benchmarking caught two fake optimizations
 
@@ -242,7 +257,8 @@ baselines (one changed the code and the bench harness in the same commit):
    (+8–10% on `game/read_bytes`)
 
 Both were reverted (`9c50796`), restoring upstream's raw-read hot loop verbatim,
-which is what makes the table above all-wins-or-parity. Moral: perf claims need
+which brought raw reads back to parity. Round 2 then made that loop faster than
+upstream's without returning to memchr. Moral: perf claims need
 same-harness, interleaved A/B measurement — thermal drift alone can manufacture
 a false 5% "win".
 
