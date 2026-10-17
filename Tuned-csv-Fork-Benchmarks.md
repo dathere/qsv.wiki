@@ -31,6 +31,31 @@ This page documents how the fork performs against upstream **rust-csv 1.4.0**
   path for short (≤16 byte) fields
 - **`scan_and_copy` fast-path in `read_field_dfa`** (upstream only has it in
   `read_record_dfa`)
+- **Bounded `scan_and_copy` run length** (`bb11843`) — `scan_and_copy` is the
+  inner loop that copies ordinary field bytes from input to output until it hits
+  a delimiter, quote or terminator. Upstream checks three conditions per byte
+  (input bounds, output bounds, byte class). The fork computes
+  `min(input remaining, output remaining)` once per call and loops over two
+  equal-length subslices, so each byte costs one counter compare plus the class
+  lookup. LLVM drops the separate bounds checks: 7 instead of 10 instructions per
+  byte on aarch64. It is still the byte-wise class-table loop (no memchr; see
+  "History"), in safe code. **+5–9% on raw reads**
+- **Line counter kept in a register** (`b889697`) — the DFA loops in
+  `read_record_dfa`/`read_field_dfa` incremented `self.line` inside the per-byte
+  loop, which compiled to a store to memory on every input byte. The count now
+  accumulates in a local and is written back once per call. **+1–3%** (marginal,
+  but never measured slower)
+- **Once-per-record UTF-8 validation for `ByteRecord` deserialization**
+  (`1be3567`) — when deserializing a `ByteRecord` into `&str`/`String` fields,
+  upstream (and the fork before this commit) calls `std::str::from_utf8` on every
+  field, ~21% of profile samples on `nfl/deserialize_borrowed_bytes`. On the
+  first string field, the fork validates the whole record buffer once with
+  `simdutf8`. Each field is then
+  sliced out of that `&str` with `str::get`, an O(1) char-boundary check.
+  If the record is invalid, or a field boundary splits a multi-byte character,
+  that field falls back to the std check, so the error value and field index
+  are identical to upstream. Structs with only numeric fields never take this
+  path and pay nothing. **+6–19% on `*_bytes` deserialization**
 - A faster `is_non_numeric()` helper, `Copy` for `Position`, and assorted
   clippy-driven cleanups
 
@@ -90,9 +115,11 @@ bool/int/float/string at runtime) is a common qsv access pattern.
 | `pop/read_bytes` | 971.2 µs | 966.8 µs | 1.00x | 938 → 943 |
 | `nfl/read_bytes` | 946.9 µs | 944.2 µs | 1.00x | 1374 → 1378 |
 
-The `read_str` advantage comes from the single-pass UTF-8 validation;
-`read_bytes` parity is by design (the fork's raw-read hot loop is upstream's,
-see "History" below).
+At `45b9c4c` (when this table was measured), the `read_str` advantage came from the
+single-pass UTF-8 validation, and `read_bytes` was at parity by design: the fork's
+raw-read hot loop was upstream's (see "History" below). Since then, `bb11843` and
+`b889697` have made that loop faster than upstream's. See "Round 2" below for the
+measured gains.
 
 ### Typed deserialization (Serde structs)
 
@@ -110,6 +137,83 @@ come from fast-float2 and the cheaper UTF-8 validation.
 | `game/deserialize_owned_str` | **1.05x** |
 | `nfl/deserialize_owned_str` | **1.04x** |
 | remaining 9 benches | 1.00–1.03x |
+
+## Round 2: read-path optimizations (2026-10-17)
+
+Three more read-path commits (`bb11843`, `b889697`, `1be3567`) landed after the
+tables above were measured. Each one was gated by an **interleaved A/B
+run against the commit before it**: base, candidate, base, candidate, with
+Criterion medians from `estimates.json`. A change was kept only if its gain
+held in both candidate passes and beat the base-vs-base drift. On this
+run the drift was within ±1% on most benches and ~2% at worst.
+
+These are **per-commit ratios (candidate / previous commit)**, not a fresh
+comparison against upstream. The upstream tables above still reflect `45b9c4c`.
+
+**`bb11843` — bounded `scan_and_copy` run length**
+
+| Benchmark | Speedup (pass 1 / pass 2) |
+|---|---|
+| `nfl/read_bytes` | **1.09x / 1.09x** |
+| `game/read_bytes` | **1.09x / 1.09x** |
+| `game/read_str` | **1.07x / 1.08x** |
+| `nfl/read_str` | **1.06x / 1.07x** |
+| `mbta/read_bytes` | **1.06x / 1.06x** |
+| `mbta/read_str` | **1.05x / 1.04x** |
+| `iter_*` / `deserialize_*` (nfl, game, mbta) | 1.01–1.05x |
+| `pop/*`, `pop_infer/*` | flat (0.995–1.02x) |
+
+**`b889697` — register-resident line counter**
+
+| Benchmark | Speedup (pass 1 / pass 2) |
+|---|---|
+| `nfl/iter_bytes`, `nfl/iter_str` | **1.03–1.04x** |
+| `nfl_trimmed/*` | **1.02–1.03x** |
+| `mbta/read_str` | **1.02x / 1.02x** |
+| `pop/read_bytes` | **1.02x / 1.02x** |
+| `mbta/read_bytes` | **1.016x / 1.016x** |
+| `game/read_bytes` | within noise (0.99x / 1.01x) |
+
+This one doesn't clear the drift bar on every group. It was kept because it never
+measured slower, and it removes a real per-byte store (`cinc` + `str` → `cinc`).
+
+**`1be3567` — once-per-record UTF-8 validation for `ByteRecord` deserialization**
+
+| Benchmark | Speedup (pass 1 / pass 2) |
+|---|---|
+| `mbta/deserialize_borrowed_bytes` | **1.19x / 1.17x** |
+| `nfl/deserialize_borrowed_bytes` | **1.13x / 1.13x** |
+| `pop/deserialize_borrowed_bytes` | **1.12x / 1.11x** |
+| `mbta/deserialize_owned_bytes` | **1.10x / 1.10x** |
+| `nfl/deserialize_owned_bytes` | **1.08x / 1.08x** |
+| `pop/deserialize_owned_bytes` | **1.06x / 1.06x** |
+| `game/*_bytes` | 1.00–1.02x |
+| `*_str`, `pop_infer/*` | within drift |
+
+The `*_str` deserialize paths start from a `StringRecord`, which is already
+UTF-8 validated, so this change doesn't apply to them.
+
+### What was tried and rejected in round 2
+
+- **A first version of `1be3567`** stored an `Option<Option<&str>>` plus a byte slice
+  in the per-record deserializer. It cost **~3% on `pop_infer/infer_borrowed_bytes`**
+  from the extra per-record construction work, even though that path never uses it.
+  The shipped version stores a `&ByteRecord` plus an `Option<&str>`, with `""` as
+  the "record is not valid UTF-8" sentinel, and recovers infer to parity.
+- **Replacing the field-offset pointer arithmetic with `[T]::subslice_range`**
+  (stable in Rust 1.98) was **2–5% slower** on every `*_bytes` deserialize benchmark.
+  It re-checks that the field is inside the record and builds an `Option<Range>` on
+  every string field. The field iterator already guarantees containment, so the
+  hand-written `addr()` arithmetic stays.
+- **Reader upper-layer tuning** (`read_byte_record_impl`, position bookkeeping) was
+  ruled out by profiling rather than benchmarking:
+  - on `nfl/read_str`, ~82% of samples are in the csv-core DFA, ~11% in UTF-8
+    validation, and only ~4% in the upper reader layer;
+  - on owned deserialization, ~30% is `malloc`/`free` from building the
+    benchmark's `String` fields, which the library can't avoid.
+
+Round 2 environment: Apple M4 Max (aarch64), macOS 27.0.1, rustc 1.99.1, MSRV bumped to 1.99
+(`7a496c2`).
 
 ## Methodology
 
