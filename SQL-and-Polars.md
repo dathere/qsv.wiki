@@ -262,6 +262,23 @@ qsv sqlp flags.csv "SELECT flags, BIT_COUNT(flags) AS n_set FROM flags"
 
 `ROWS <n> PRECEDING` frames work with `AVG`, `SUM`, `MIN`, `MAX` and `COUNT`. On 25.0.0 and earlier they fail with "'ROWS <n> PRECEDING' window frames require the 'rolling_window' feature", and `BIT_COUNT` fails with "unsupported function 'bit_count'". `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` (running totals) already worked.
 
+Also new after 25.0.0 ([#4846](https://github.com/dathere/qsv/pull/4846)): `REGEXP_REPLACE`, `DATE_TRUNC` and a `read_ndjson()` table function:
+
+```bash
+# REGEXP_REPLACE follows PostgreSQL: first match only, unless you pass 'g' ('i' ignores case)
+qsv sqlp people.csv "SELECT REGEXP_REPLACE(phone, '[^0-9]', '', 'g') AS digits FROM people"
+
+# monthly totals
+qsv sqlp sales.csv \
+  "SELECT DATE_TRUNC('month', CAST(ts AS TIMESTAMP)) AS month, SUM(amount) AS total
+   FROM sales GROUP BY month ORDER BY month"
+
+# query an NDJSON file directly
+qsv sqlp SKIP_INPUT "SELECT * FROM read_ndjson('events.ndjson')"
+```
+
+Two computed `GROUP BY` keys on the same column, e.g. `GROUP BY ip % 3, ip % 2`, now work. On 25.0.0 they fail with "group_by keys contained duplicate output name 'ip'".
+
 ### SQL scripts (multi-query)
 
 If the `sql` argument ends in `.sql`, it's read as a **script**: queries separated by `;`, single-line `--` comments allowed, and the result of the **last** query is returned. Earlier queries typically build temporary tables consumed by later ones. In long scripts, `TRUNCATE TABLE <name>;` frees a temp table's memory before the script ends.
