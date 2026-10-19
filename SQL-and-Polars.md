@@ -275,7 +275,17 @@ qsv sqlp sales.csv \
 
 # query an NDJSON file directly
 qsv sqlp SKIP_INPUT "SELECT * FROM read_ndjson('events.ndjson')"
+
+# infer the schema from the whole file (by default only the first 100 rows are used,
+# so a key that first appears later is dropped)
+qsv sqlp SKIP_INPUT "SELECT * FROM read_ndjson('events.ndjson', infer_schema_length => NULL)"
+
+# type a column, and read a nested object as its JSON text
+qsv sqlp SKIP_INPUT \
+  "SELECT * FROM read_ndjson('events.ndjson', schema_overrides => {'date': 'DATE', 'payload': 'VARCHAR'})"
 ```
+
+Like `read_csv()`, `read_ndjson()` takes Polars' `scan_ndjson` options as named arguments (`name => value`): `schema`, `schema_overrides`, `infer_schema_length`, `ignore_errors` and `include_file_paths` ([#4847](https://github.com/dathere/qsv/pull/4847)). An unknown option is an error that lists the valid ones. Nested objects need `schema_overrides => {'col': 'VARCHAR'}` when writing CSV, because CSV output can't hold nested data and otherwise fails with "CSV format does not support nested data".
 
 Two computed `GROUP BY` keys on the same column, e.g. `GROUP BY ip % 3, ip % 2`, now work. On 25.0.0 they fail with "group_by keys contained duplicate output name 'ip'".
 
