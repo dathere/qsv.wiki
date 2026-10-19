@@ -12,7 +12,7 @@ qsv ships five binary variants. They share most code but differ in feature set, 
 | Variant | Commands | Approx. size | Features | Use case |
 |---|---|---|---|---|
 | **`qsv`** | **76–77** prebuilt (macOS / x86_64 Linux) | full | A per-platform feature list (see the note below); a source build with `-F all_features` adds `get`, `clipboard` and more | Day-to-day workstation use; the default |
-| **`qsvpy311/312/313/314`** | `qsv` + `py` | full + Python | Same as `qsv` plus the Python feature (dynamically linked) — adds `py`. `qsvpy314` (Python 3.14) since Unreleased, after 25.0.0 | When you need `qsv py` or Python expressions for transformations |
+| **`qsvpy311/312/313/314`** | `qsv` + `py` | full + Python | Same as `qsv` plus the Python feature (dynamically linked) — adds `py`. `qsvpy314` (Python 3.14) since 26.0.0 | When you need `qsv py` or Python expressions for transformations |
 | **`qsvmcp`** | **70** | smaller | `feature_capable`, `geocode`, `mcp`, `polars`, `profile`, `readstat`, `self_update`, `synthesize`, `to`, `viz` | Running qsv as a Model Context Protocol server for Claude / other MCP clients |
 | **`qsvlite`** | **51** | ~16 % of `qsv` | None of the optional features | xsv migrants; minimal CI installs; low-memory environments |
 | **`qsvdp`** | **43** | ~16 % of `qsv` | DataPusher+ optimized: embedded `luau`, slim `applydp`, no progress bar, `--update`-gated self-update | [DataPusher+](https://github.com/dathere/datapusher-plus) CKAN pipelines |

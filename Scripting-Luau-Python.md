@@ -9,7 +9,7 @@
 When SQL, joins, and `apply` aren't enough, drop into a scripting language. qsv ships **two embedded DSLs** plus a shell-out command and a templating engine:
 
 - **`luau`** — qsv's flagship DSL, a Luau 0.728 interpreter with BEGIN/MAIN/END blocks, random-access mode, lookup-table helpers, and ~30 qsv-specific helper functions. Available in feature-capable and `qsvdp` builds.
-- **`py`** — Python expressions per row, including f-strings. Requires Python 3.11+ and the `qsvpy311/312/313/314` binary variant (`qsvpy314` since Unreleased, after 25.0.0).
+- **`py`** — Python expressions per row, including f-strings. Requires Python 3.11+ and the `qsvpy311/312/313/314` binary variant (`qsvpy314` since 26.0.0).
 - **`foreach`** — shell out a command per row. The escape hatch when neither DSL fits.
 - **`template`** — MiniJinja render CSV rows into any text shape (HTML, Markdown, SQL, prompts, …).
 

@@ -53,20 +53,20 @@ _The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer
 | Summarize spread (quartiles, outliers) | `viz box` | optional grouping x column |
 | See distribution *shape* (modes, shoulders) + spread | `viz violin` | box + KDE density silhouette; same inputs as `box` |
 | Show parts of a whole | `viz pie` | `--donut` for a ring; `--y` value or counts |
-| Show stage-by-stage drop-off | `viz funnel` | `--x` stage, optional `--y` value (counts when omitted); stages keep file order. `--area` draws a funnel area sized by each stage's share of the total; its outline always narrows, so it warns when a stage outgrows the one before (_Unreleased (after 25.0.0)_) |
+| Show stage-by-stage drop-off | `viz funnel` | `--x` stage, optional `--y` value (counts when omitted); stages keep file order. `--area` draws a funnel area sized by each stage's share of the total; its outline always narrows, so it warns when a stage outgrows the one before (_26.0.0_) |
 | Show a nested part-to-whole as sized tiles | `viz treemap` | nested rectangles — area encodes size (best for size comparison); `--cols dim1,dim2…` (levels, outer first), optional `--value`/`--agg` |
 | Show a nested hierarchy as rings | `viz sunburst` | concentric rings — emphasize parent-child structure (best for deeper paths); same inputs as `treemap` |
 | Show a nested hierarchy as level-aligned bars | `viz icicle` | stacked bars per level — level-aligned, good for deep, wide hierarchies; same inputs as `treemap` |
 | Spot correlations across many numerics | `viz heatmap` | Pearson matrix (RdBu, −1…1) — no `--x/--y/--z` |
 | See every pairwise scatter at once | `viz splom` | scatter-plot matrix over `--cols` (default: all numeric) in an N×N grid with shared axes |
 | Trace how categories co-occur | `viz parcats` | parallel-categories flow — ribbons sized by row count; `--cols dim1,dim2…` (best with 3-4) |
-| Read many numerics row by row | `viz parcoords` | parallel coordinates — one line per row across `--cols` (default: all numeric), colored by `--color`; drag an axis to filter. `viz smart` adds it automatically when 3+ measures correlate; `--no-parcoords` turns that off. _Unreleased (after 25.0.0)_ |
+| Read many numerics row by row | `viz parcoords` | parallel coordinates — one line per row across `--cols` (default: all numeric), colored by `--color`; drag an axis to filter. `viz smart` adds it automatically when 3+ measures correlate; `--no-parcoords` turns that off. _26.0.0_ |
 | Cross-tabulate two categories by a measure | `viz heatmap` | give `--x`, `--y` **and** `--z` (pivot mode) |
 | Plot OHLC price action | `viz candlestick` / `viz ohlc` | `--ohlc-open --high --low --close` |
 | Show flows between nodes | `viz sankey` | `--source --target [--value]` |
 | Compare entities across many axes | `viz radar` | `--cols a,b,c…` + optional `--series` |
-| Show three parts of a whole | `viz ternary` | `--cols a,b,c` (exactly 3 numeric parts); each row at its shares of a+b+c on a triangle. `--series`, or `--color`/`--size`. Rows with a blank, negative or all-zero part are skipped and counted. _Unreleased (after 25.0.0)_ |
-| Show totals around a circle (wind rose) | `viz barpolar` | one bar per `--x` category, clockwise from north; `--y`/`--agg` or row counts; `--series` stacks. Compass labels sit at their true bearings; `--degrees` does the same for a numeric bearing column. _Unreleased (after 25.0.0)_ |
+| Show three parts of a whole | `viz ternary` | `--cols a,b,c` (exactly 3 numeric parts); each row at its shares of a+b+c on a triangle. `--series`, or `--color`/`--size`. Rows with a blank, negative or all-zero part are skipped and counted. _26.0.0_ |
+| Show totals around a circle (wind rose) | `viz barpolar` | one bar per `--x` category, clockwise from north; `--y`/`--agg` or row counts; `--series` stacks. Compass labels sit at their true bearings; `--degrees` does the same for a numeric bearing column. _26.0.0_ |
 | Plot lat/lon points on a map | `viz map` | tile basemap; `--color`/`--size` encodings or `--density` heatmap |
 | Plot lat/lon on an offline projection map | `viz geo` | no tiles/token; `--projection`; same encodings as `map` |
 | Fill whole regions by a value | `viz choropleth` | countries (ISO-3) / US states built-in, or custom `--geojson`; `--geocode` derives codes from lat/lon |

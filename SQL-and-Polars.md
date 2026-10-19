@@ -248,7 +248,7 @@ qsv sqlp wcp.csv \
 
 Also new: `GROUPING SETS (…)` and `CUBE(…)` alongside `ROLLUP`, plus `GROUPING_ID(k, …)`, which packs one bit per argument, most significant first, so argument order matters. There are bare `YEAR`, `QUARTER`, `MONTH`, `WEEK`, `DAY`, `DAYOFWEEK`, `DAYOFYEAR`, `HOUR`, `MINUTE` and `SECOND` functions. **`WEEK` and `DAYOFWEEK` are ISO-based**: `WEEK('2024-12-31')` is 1, because that day belongs to ISO week 1 of 2025, and Monday is day 1. `JOIN … ON (…)` constraints can be parenthesized. None of these work on 23.0.1 and earlier. Separately, note that `NULLS FIRST/LAST` inside a window's `ORDER BY` is honored only with a single sort key, and with two or more it is silently ignored ([pola-rs/polars#29390](https://github.com/pola-rs/polars/issues/29390)).
 
-**New in Unreleased, after 25.0.0 ([#4845](https://github.com/dathere/qsv/pull/4845)):** moving-window frames and `BIT_COUNT`:
+**New in 26.0.0 ([#4845](https://github.com/dathere/qsv/pull/4845)):** moving-window frames and `BIT_COUNT`:
 
 ```bash
 # moving average over each row and the 2 rows before it
@@ -262,7 +262,7 @@ qsv sqlp flags.csv "SELECT flags, BIT_COUNT(flags) AS n_set FROM flags"
 
 `ROWS <n> PRECEDING` frames work with `AVG`, `SUM`, `MIN`, `MAX` and `COUNT`. On 25.0.0 and earlier they fail with "'ROWS <n> PRECEDING' window frames require the 'rolling_window' feature", and `BIT_COUNT` fails with "unsupported function 'bit_count'". `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` (running totals) already worked.
 
-Also new after 25.0.0 ([#4846](https://github.com/dathere/qsv/pull/4846)): `REGEXP_REPLACE`, `DATE_TRUNC` and a `read_ndjson()` table function:
+Also new in 26.0.0 ([#4846](https://github.com/dathere/qsv/pull/4846)): `REGEXP_REPLACE`, `DATE_TRUNC` and a `read_ndjson()` table function:
 
 ```bash
 # REGEXP_REPLACE follows PostgreSQL: first match only, unless you pass 'g' ('i' ignores case)
