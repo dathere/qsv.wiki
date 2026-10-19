@@ -20,7 +20,7 @@
 | Section | Jump to |
 |---|---|
 | **[Gallery](#gallery)** · **[Quick decision table](#quick-decision-table)** | every chart type, rendered |
-| **[`viz smart` — the Data Schematic](#viz-smart--the-auto-dashboard)** | [panels](#smart-panels) · [skew](#skew-aware-encoding) · [moarstats](#moarstats-informed-dashboards) · [`--bivariate`](#bivariate) · [animation](#judicious-animated-panels) · [photos](#photo-hovers) · [distribution panels](#distribution-panels) · [downsampling](#downsampling) · [data viewer](#data-viewer) · [guided Tour](#guided-tour) · [languages](#localized-schematics) |
+| **[`viz smart` — the Data Schematic](#viz-smart--the-auto-dashboard)** | [panels](#smart-panels) · [skew](#skew-aware-encoding) · [moarstats](#moarstats-informed-dashboards) · [`--bivariate`](#bivariate) · [animation](#judicious-animated-panels) · [photos](#photo-hovers) · [distribution panels](#distribution-panels) · [downsampling](#downsampling) · [data viewer](#data-viewer) · [guided Tour](#guided-tour) · [languages](#localized-schematics) · [live mode](#live-mode-with-qsv-clientd) |
 | **[The Data Dictionary](#data-dictionary)** | [panel selection](#dictionary-guided-panel-selection-experimental) · [hand-tuning](#hand-tuning-the-data-dictionary) · [KPI row](#kpi-row) · [units & money](#units-and-money) · [denominators](#dictionary-denominator) · [pipelines](#pipelines) · [`--dict-info`](#dict-info) |
 | **[Chart subcommands](#chart-subcommands)** | [animation, range & annotation](#animation) · [hierarchy charts](#hierarchy-charts) |
 | **[Maps & geography](#maps)** | [point maps](#maps-in-depth) · [choropleths](#choropleths) · [Census boundaries](#census-boundaries) · [`--check-geojson-key`](#check-geojson-key) · [point-in-polygon](#point-in-polygon) · [rate maps](#rate-maps) |
@@ -357,6 +357,29 @@ qsv viz smart datos.csv --dictionary datos.schema.json -o esquema.html
 Curated coverage is **eight languages**: `en`, `es`, `fr`, `de`, `it`, `pt-BR`, `ja`, `zh-CN`. `--language` is also **forwarded to describegpt** when inferring a dictionary, so a Spanish dataset gets a Spanish dictionary *and* a Spanish schematic without being asked twice.
 
 <a name="data-dictionary"></a>
+### Live mode with qsv-clientd
+
+> **Unreleased, after 26.0.0, [#4848](https://github.com/dathere/qsv/pull/4848).** It needs a qsv-client release that includes qsv-clientd ([qsv-client#12](https://github.com/dathere/qsv-client/pull/12)).
+
+A Data Schematic is a static file, but it can do more when [qsv-clientd](https://github.com/dathere/qsv-client/blob/main/docs/DAEMON.md) is running. qsv-clientd is an optional per-user daemon that comes with the qsv-client Python library. Every smart schematic carries a small bridge script. When the schematic is opened from disk (or served from `127.0.0.1`/`localhost`) and the daemon answers on `127.0.0.1:14470`, a **Live data** chip appears. Once you approve the pairing code it shows, the schematic can:
+
+- **drill into rows**: click a frequency bar to see the rows behind it
+- **refresh** its row count and stats, and tell you whether the data changed
+- **re-render** itself with the arguments you registered
+- **fetch the latest data** from a registered source URL or PID
+- **run read-only queries** (`count`, `stats`, `frequency`, `search`, `slice`...) against its dataset
+
+```bash
+pip install qsv-client               # or: uv tool install qsv-client
+qsv-clientd install                  # launchd agent (macOS) or systemd --user unit (Linux)
+qsv viz smart data.csv -o data.html
+qsv-clientd register data.csv --schematic data.html
+# open data.html, click "Live data", then approve the code it shows:
+qsv-clientd approve K7Q-4MZ
+```
+
+The schematic never sends a file path. It identifies itself with the `qsv-schematic-source` JSON block that `viz smart` embeds: a per-render uuid, a SHA-256 fingerprint of the input, and the smart arguments, with the input and output paths removed. Without the daemon nothing changes. A schematic published on a website (CKAN, GitHub Pages...) never contacts the viewer's machine, so it can't trigger a browser's local-network permission prompt. Pass `--no-daemon-bridge` (or set `QSV_VIZ_NO_DAEMON=1`) to leave the bridge out entirely. See [DATA_SCHEMATIC.md](https://github.com/dathere/qsv/blob/master/docs/DATA_SCHEMATIC.md) ("Live mode") for the format and [DAEMON.md](https://github.com/dathere/qsv-client/blob/main/docs/DAEMON.md) for the daemon's security model.
+
 ## The Data Dictionary
 
 `viz smart` works from statistics alone by default. A [`describegpt`](AI-and-Documentation#describegpt)
