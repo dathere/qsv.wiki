@@ -23,7 +23,7 @@ qsv also supports `.env` files. See [`docs/ENVIRONMENT_VARIABLES.md#env-file-sup
 
 ## I/O & format
 
-- **`QSV_DEFAULT_DELIMITER`** — the delimiter used when neither `--delimiter` nor a `.csv`/`.tsv`/`.tab`/`.ssv` extension sets one: stdin, other extensions, and output written to stdout. Default `,`. It does not override `--delimiter` or a recognized extension.
+- **`QSV_DEFAULT_DELIMITER`** — the delimiter used when neither `--delimiter` nor a `.csv`/`.tsv`/`.tab`/`.ssv` extension sets one: stdin, other extensions, and output written to stdout. Default `,`. It does not override `--delimiter` or a recognized extension. **Since 26.0.0** ([#4819](https://github.com/dathere/qsv/pull/4819)), `excel`, `jsonl` and `readstat` follow it on output too: if you set it only to read semicolon files, they now write semicolons to stdout as well. Pass `--delimiter ,` to keep commas.
 - **`QSV_SNIFF_DELIMITER`** — auto-detect the input delimiter; takes precedence over extensions and `QSV_DEFAULT_DELIMITER`, but not over `--delimiter`.
 - Precedence, highest first: `--delimiter` → `QSV_SNIFF_DELIMITER` → file extension → `QSV_DEFAULT_DELIMITER` → `,`.
   - Exception: `joinp`, `sqlp`, `scoresql` and `readstat` always use tab for a `.tsv`/`.tab` path and semicolon for an `.ssv` path, whether reading it or writing it with `--output`, even when `--delimiter` is given.
