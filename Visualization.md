@@ -378,7 +378,7 @@ qsv-clientd register data.csv --schematic data.html
 qsv-clientd approve K7Q-4MZ
 ```
 
-The schematic never sends a file path. It identifies itself with the `qsv-schematic-source` JSON block that `viz smart` embeds: a per-render uuid, a SHA-256 fingerprint of the input, and the smart arguments, with the input and output paths removed. Without the daemon nothing changes. A schematic published on a website (CKAN, GitHub Pages...) never contacts the viewer's machine, so it can't trigger a browser's local-network permission prompt. Pass `--no-daemon-bridge` (or set `QSV_VIZ_NO_DAEMON=1`) to leave the bridge out entirely. See [DATA_SCHEMATIC.md](https://github.com/dathere/qsv/blob/master/docs/DATA_SCHEMATIC.md) ("Live mode") for the format and [DAEMON.md](https://github.com/dathere/qsv-client/blob/main/docs/DAEMON.md) for the daemon's security model.
+The schematic never sends a file path. It identifies itself with the `qsv-schematic-source` JSON block that `viz smart` embeds: a per-render uuid, a BLAKE3 fingerprint of the input, and the smart arguments, with the input and output paths removed. Without the daemon nothing changes. A schematic published on a website (CKAN, GitHub Pages...) never contacts the viewer's machine, so it can't trigger a browser's local-network permission prompt. Pass `--no-daemon-bridge` (or set `QSV_VIZ_NO_DAEMON=1`) to leave the bridge out entirely; that also skips the fingerprint, and with it a full extra read of the input. See [DATA_SCHEMATIC.md](https://github.com/dathere/qsv/blob/master/docs/DATA_SCHEMATIC.md) ("Live mode") for the format and [DAEMON.md](https://github.com/dathere/qsv-client/blob/main/docs/DAEMON.md) for the daemon's security model.
 
 ## The Data Dictionary
 
