@@ -366,7 +366,12 @@ For date parsing on input, add `--try-parsedates` (falls back to strings on fail
 qsv sqlp wcp.csv "EXPLAIN SELECT * FROM wcp WHERE Population > 10000 ORDER BY Population DESC LIMIT 20"
 ```
 
-For out-of-memory situations use `--streaming` or `--low-memory` (both slower). `--no-optimizations` disables non-default optimizations when a query errors. Run [`scoresql`](#scoresql) first to catch anti-patterns and estimate cost before executing.
+When a query's **result** is too big for memory, use `--streaming`: `sqlp` then writes the result batch by batch as it is computed instead of collecting it first (`csv`, `jsonl`, `parquet` and `arrow` output; `json` and `avro` still collect). Queries already run on Polars' streaming engine, so it isn't slower. An `--output` file only appears, or replaces the old one, once the query succeeds; on stdout, rows go out as they are computed, so check the exit code before using the output. (Unreleased, after 26.0.0: before that, `--streaming` had no effect on Polars 2.0, and `--low-memory`, which has been removed, never did.) `--no-optimizations` disables Polars' query optimizations when a query errors.
+
+```bash
+# a big result to a file, without holding it all in memory
+qsv sqlp big.csv --streaming --format parquet -o big.parquet "SELECT * FROM big WHERE year >= 2020"
+``` Run [`scoresql`](#scoresql) first to catch anti-patterns and estimate cost before executing.
 
 See also: [`/docs/help/sqlp.md`](https://github.com/dathere/qsv/blob/master/docs/help/sqlp.md), [Polars SQL reference](https://docs.pola.rs/py-polars/html/reference/sql/index.html), [`scoresql`](#scoresql), [`pivotp`](#pivotp), [`joinp`](Joins-and-Set-Ops#joinp), [Recipe: Build a Data Pipeline](Recipe-Build-a-Data-Pipeline).
 
