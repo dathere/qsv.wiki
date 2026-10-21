@@ -289,6 +289,28 @@ Like `read_csv()`, `read_ndjson()` takes Polars' `scan_ndjson` options as named 
 
 Two computed `GROUP BY` keys on the same column, e.g. `GROUP BY ip % 3, ip % 2`, now work. On 25.0.0 they fail with "group_by keys contained duplicate output name 'ip'".
 
+**New after 26.0.0 (Unreleased, [#4864](https://github.com/dathere/qsv/pull/4864)):** `CURRENT_DATE`/`CURRENT_TIME`/`CURRENT_TIMESTAMP`, subqueries in `JOIN … ON`, and `read_*()` over a list of files:
+
+```bash
+# today's date (and CURRENT_TIME / CURRENT_TIMESTAMP)
+qsv sqlp orders.csv "SELECT id FROM orders WHERE CAST(due AS DATE) < CURRENT_DATE"
+
+# a correlated subquery in JOIN ... ON: each t1 row joins only t2's top match
+qsv sqlp t1.csv t2.csv \
+  "SELECT t1.a, t2.a AS x FROM t1 JOIN t2
+     ON t2.b = t1.a AND t2.a = (SELECT MAX(y.a) FROM t2 y WHERE y.b = t1.a)"
+
+# a correlated scalar subquery no longer needs an aggregate (no match -> null)
+qsv sqlp t1.csv t2.csv "SELECT a, (SELECT x.a FROM t2 x WHERE x.b = t1.a) AS s FROM t1"
+
+# several files with the same columns, read as one table
+qsv sqlp SKIP_INPUT "SELECT * FROM read_csv(['jan.csv', 'feb.csv'])"
+```
+
+`read_parquet()` and `read_ipc()` now take named options too, like `read_csv()`. On 26.0.0, each of these fails with an error.
+
+⚠️ **Decimal-to-integer casts now truncate toward zero.** On 26.0.0 they rounded half to even. `CAST(-1.7 AS INT)` is now `-1` (was `-2`) and `CAST(1.99 AS INT)` is `1` (was `2`). Exact numeric literals such as `1.99` are decimals, so literal casts change too. To round instead, use `CAST(ROUND(x) AS INT)`; `ROUND` takes halves away from zero (`2.5` → `3`).
+
 ### SQL scripts (multi-query)
 
 If the `sql` argument ends in `.sql`, it's read as a **script**: queries separated by `;`, single-line `--` comments allowed, and the result of the **last** query is returned. Earlier queries typically build temporary tables consumed by later ones. In long scripts, `TRUNCATE TABLE <name>;` frees a temp table's memory before the script ends.
