@@ -494,13 +494,13 @@ qsv pivotp --index Borough --values latency_ms --agg q@0.95 nyc311.csv
 
 ### Smart aggregation
 
-With `--agg smart` (the default), `pivotp` reads the [stats cache](Stats-Cache-and-Caching) for the value column and picks an aggregation from its data type and distribution — so you usually don't have to think about it. In group-by mode `smart` resolves to `len` (count). In pivot mode it considers type, cardinality, sparsity, sign distribution, and sort order; when richer stats are present it goes further:
+With `--agg smart` (the default), `pivotp` reads the [stats cache](Stats-Cache-and-Caching) for the value column and picks an aggregation from its data type and distribution — so you usually don't have to think about it. In group-by mode `smart` resolves to `len` (count). In pivot mode it considers type, cardinality, sparsity, sign distribution, and sort order.
 
-- a prior [`stats --everything`](Aggregation-and-Statistics#stats) adds skewness and mode count,
-- [`moarstats`](Aggregation-and-Statistics) adds outlier profile, MAD/stddev and mean/median divergence, and quartile dispersion,
-- `moarstats --advanced` adds kurtosis, bimodality, entropy, and the Gini coefficient.
+With a single `--values` column it also uses the distribution-shape statistics of [`moarstats --advanced`](Aggregation-and-Statistics): outlier profile, Pearson and moment skewness (G1), MAD/stddev, mean/median divergence, quartile dispersion, mode count, kurtosis, bimodality, entropy, and the Gini coefficient. If the input's stats cache doesn't have them yet, `pivotp` runs `moarstats --advanced` once (the same cache `viz smart --smarter` builds) and reuses it on later runs. That first pass reads the whole file; skip it with `--no-moarstats`. It is also skipped with an explicit `--delimiter`, stdin, special formats and `QSV_STATSCACHE_MODE=none`.
 
-In practice: a clean numeric column → `sum`; heavy-tailed / outlier-laden / skewed → `median`; mixed-sign → `mean` (to avoid `sum` cancellation); sparse or near-uniform → `len`; a single distinct value → `item`. (**24.0.0+:** a column is only treated as bimodal when its bimodality coefficient clears 0.555 **and** its excess kurtosis is negative, so heavily skewed single-peaked columns — amounts, counts, durations — are no longer mistaken for bimodal ones.) The chosen function and the reasoning are printed to stderr (silence with `-q`). Smart only engages with a single value column; with multiple value columns it falls back to `first`.
+In practice: a clean numeric column → `sum`; highly variable (CV above 100%, i.e. stddev larger than the mean) / heavy-tailed / outlier-laden / highly skewed (|G1| ≥ 1, or Pearson skewness when G1 isn't cached) → `median`; mixed-sign (over 20% each of negative and positive values) → `mean` (to avoid `sum` cancellation); sparse, near-uniform, bimodal (bimodality coefficient ≥ 0.60 **and** negative excess kurtosis, so skewed single-peaked amounts aren't mistaken for two-peaked ones) or more than 10 tied modes → `len`; a single distinct value → `first`. The median/mean and quartile-dispersion ratios are only used on positive data. The chosen function and the reasoning are printed to stderr (silence with `-q`). Smart only engages with a single value column; with multiple value columns it falls back to `first`.
+
+> **Unreleased, after 26.0.0, [#4869](https://github.com/dathere/qsv/pull/4869), [#4870](https://github.com/dathere/qsv/pull/4870).** Smart aggregation used to read the stats cache's CV (a percentage) as if it were a ratio, so nearly every numeric column got `median`, its skewness check could never fire, and its moarstats checks only ran if you had built a rich stats cache yourself. All three are fixed, so **a pivot that relied on the default may now return a different aggregation (often `sum` where it returned `median`)**, and the first smart pivot of a file takes an extra pass. Pass an explicit `--agg` (e.g. `--agg median`) to pin a result across qsv versions.
 
 ### Totals & subtotals
 
@@ -521,10 +521,12 @@ For subtotals in long (un-pivoted) form, `sqlp` has `GROUP BY ROLLUP(…)` (24.0
 
 ### Ordering, validation & parsing
 
-- `--maintain-order` — preserve input column order (pivot) / group order (group-by) instead of the faster unspecified order.
+- Output is in first-appearance order: rows follow their index values' first appearance and pivoted columns their `<on-cols>` values' (**Unreleased, after 26.0.0, [#4871](https://github.com/dathere/qsv/pull/4871):** always; `--maintain-order` is accepted for compatibility).
+- `.sz` (snappy) input and `--output` are handled like `sqlp`/`joinp`, as are `QSV_COMMENT_CHAR`, `QSV_POLARS_FLOAT_PRECISION` and `QSV_OUTPUT_BOM`.
 - `--sort-columns` — sort the generated pivot columns alphabetically (pivot mode only).
 - `--validate` — check the `<on-cols>` cardinality first and warn (>1,000 result columns) or error (>100,000) before doing the work; great for guarding against an accidental high-cardinality pivot (pivot mode only).
-- `--try-parsedates`, `--infer-len <n>`, `--decimal-comma` (needs an alternate `--delimiter`), and `--ignore-errors` control CSV parsing.
+- `--try-parsedates`, `--infer-len <n>` (`0` scans the whole file), `--decimal-comma` (needs a non-comma delimiter), and `--ignore-errors` control CSV parsing.
+- Delimiters resolve like `sqlp`/`joinp`: `--delimiter`, else `QSV_DEFAULT_DELIMITER`, else `,`; a `.tsv`/`.tab`/`.ssv` extension on the input or `--output` file sets that file's delimiter (stdout defaults to `,`).
 
 ```bash
 # cardinality check before committing to a wide pivot
