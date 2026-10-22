@@ -769,6 +769,8 @@ qsv viz parcats sales_sample.csv --cols region,product_category,payment_method -
 qsv viz parcoords sales_sample.csv --cols units_sold,revenue,discount_pct,profit_margin_pct --color revenue -o parcoords.html
 
 # heatmap (pivot) — region x category grid of revenue (give --x, --y AND --z)
+# both axes are category axes: numeric labels ascending first, then other labels in first-seen
+# order (Unreleased (after 26.0.0)); pre-sort the CSV to put date labels in chronological order
 qsv viz heatmap sales_sample.csv --x region --y product_category --z revenue -o heatmap_pivot.html
 
 # candlestick / ohlc — OHLC price action
