@@ -906,10 +906,10 @@ qsv viz icicle sales_sample.csv --cols region,product_category,payment_method -o
 
 Where `viz map`/`viz geo` plot **points**, `viz choropleth` **fills whole regions** — countries, US states, or your own polygons — coloring each by a value (`--value`/`--agg`, or row counts when omitted). How a row finds its region is set by `--location-mode`:
 
-- **`iso3`** (the default) — `--locations` holds an ISO-3166-1 alpha-3 country code.
+- **`iso3`** (the default without `--geojson`) — `--locations` holds an ISO-3166-1 alpha-3 country code.
 - **`usa-states`** — 2-letter US state codes, drawn on built-in state geometry (`albers-usa`); no GeoJSON needed.
 - **`country-names`** — full country names.
-- **`geojson-id`** — match a feature id in a custom **`--geojson`** (point the matcher at it with **`--feature-id-key`**, e.g. `id` or `properties.fips`).
+- **`geojson-id`** — match a feature id in a custom **`--geojson`** (point the matcher at it with **`--feature-id-key`**, e.g. `id` or `properties.fips`). This is the default whenever a `--geojson` is given without `--geocode`. *(Unreleased, after 26.0.0: before this, an omitted `--location-mode` stayed `iso3` beside a `--geojson`, and the map drew no regions. Pass `--location-mode geojson-id` on 26.0.0 and earlier.)*
 
 By default the fill is drawn on a **token-free projection basemap** (no tiles, no token); add **`--map`** to render a custom `--geojson` on a token-free **MapLibre tile** basemap instead (reuses `--style`). Recolor with `--color-scale` (`viridis` default, plus `cividis`, `blues`, `reds`, `rdbu`, …).
 
