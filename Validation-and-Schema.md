@@ -95,13 +95,17 @@ ls NYC_311_SR_2010-2020-sample-1M.*
 
 ```json
 {
+  "type": "object",
   "properties": {
-    "Created Date":       { "uniqueCombinedWith": ["Complaint Type", "Incident Address"] }
-  }
+    "Created Date":     { "type": "string" },
+    "Complaint Type":   { "type": "string" },
+    "Incident Address": { "type": "string" }
+  },
+  "uniqueCombinedWith": ["Created Date", "Complaint Type", "Incident Address"]
 }
 ```
 
-This enforces that the **combination** of those three columns is unique across the file.
+This enforces that the **combination** of those three columns is unique across the file. `uniqueCombinedWith` goes at the **top level** of the schema, beside `properties`, because it checks the whole row. Placed inside one column's schema, it sees only that cell, and every row fails with `Instance must be an object`. Columns can also be given by 0-based index, e.g. `[1, 2]`.
 
 **Example: `currency` format validation**
 
@@ -157,7 +161,7 @@ qsv schema NYC_311_SR_2010-2020-sample-1M.csv
 # Produces NYC_311_SR_2010-2020-sample-1M.csv.schema.json
 ```
 
-The generated schema has inferred types, min/max ranges (for numerics), date formats, enum values (for low-cardinality columns), regex patterns (when `--pattern-columns` is used), and the qsv-specific `currency`, `dynamicEnum`, `uniqueCombinedWith` custom keywords where appropriate.
+The generated schema has inferred types, min/max ranges (for numerics), date formats, enum values (for low-cardinality columns), and regex patterns (when `--pattern-columns` is used). It does not add the qsv-specific `currency` format or the `dynamicEnum` and `uniqueCombinedWith` keywords; add those by hand where you need them.
 
 > **`--enum-threshold` is applied consistently (26.0.0, [#4830](https://github.com/dathere/qsv/pull/4830)).** Which columns got `enum`, `const` and `format` constraints used to depend on the *other* columns in the file. With no column at or under `--enum-threshold`, every column got an exhaustive `enum`. With at least one, single-value columns lost their `const`, and `--strict-formats` skipped high-cardinality String columns, so an email column with many distinct values got no `format: email`. Now only columns at or under the threshold get an `enum` (with `--ignore-case`, String columns are counted case-insensitively), every single-value column gets `const`, and `--strict-formats` checks every String column.
 >
