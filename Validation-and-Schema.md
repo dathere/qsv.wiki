@@ -127,6 +127,16 @@ qsv validate --fancy-regex data.csv strict-schema.json
 
 By default `validate` uses the same fast regex crate as `search`. `--fancy-regex` opts into the slower but more expressive `fancy-regex` crate for schemas that need it.
 
+**Example: refuse external `$ref`s in a schema you don't trust** (Unreleased (after 26.0.0))
+
+```bash
+qsv validate --offline data.csv untrusted-schema.json
+```
+
+With `--offline`, a `$ref` to a schema outside the file, whether a URL or a local file, fails to compile instead of being fetched. The schema file itself and `dynamicEnum` lookups still load as usual.
+
+**Unknown formats are errors** (Unreleased (after 26.0.0)). A `"format"` that qsv doesn't know, such as a typo like `"emial"`, makes the schema fail to compile instead of silently checking nothing. Pass `--no-format-validation` to ignore every `format`.
+
 See also: [`/docs/help/validate.md`](https://github.com/dathere/qsv/blob/master/docs/help/validate.md), [`docs/Validate.md`](https://github.com/dathere/qsv/blob/master/docs/Validate.md) — deep dive, [`schema`](#schema), [Lookup Tables](Lookup-Tables) — for `dynamicEnum` patterns, [Recipe: JSON Schema Validation](Recipe-JSON-Schema-Validate).
 
 ## `schema`
@@ -181,7 +191,11 @@ qsv sqlp NYC_311_SR_2010-2020-sample-1M.csv \
 
 ```bash
 qsv validate schema fine-tuned-schema.json
+# the same options as `validate` apply, e.g. check its patterns compile with fancy-regex
+qsv validate schema --fancy-regex fine-tuned-schema.json
 ```
+
+`validate schema` compiles the schema exactly as `validate` would, so qsv's own `currency` format is recognized and the regex and `--offline` options apply (Unreleased (after 26.0.0)).
 
 See also: [`/docs/help/schema.md`](https://github.com/dathere/qsv/blob/master/docs/help/schema.md), [`validate`](#validate), [JSON Schema 2020-12 spec](https://json-schema.org/draft/2020-12/json-schema-validation), [`stats`](Aggregation-and-Statistics#stats), [Stats Cache & Caching](Stats-Cache-and-Caching).
 
