@@ -135,7 +135,7 @@ qsv validate --offline data.csv untrusted-schema.json
 
 With `--offline`, a `$ref` to a schema outside the file, whether a URL or a local file, fails to compile instead of being fetched. The schema file itself and `dynamicEnum` lookups still load as usual.
 
-**Unknown formats are errors** (Unreleased (after 26.0.0)). A `"format"` that qsv doesn't know, such as a typo like `"emial"`, makes the schema fail to compile instead of silently checking nothing. Pass `--no-format-validation` to ignore every `format`.
+**Unknown formats are named in a warning** (Unreleased (after 26.0.0)). JSON Schema treats a `"format"` it doesn't know as a label, so `validate` still runs, but it warns about each one, e.g. a typo like `"emial"`, which would otherwise check nothing. `validate schema` rejects them. Pass `--no-format-validation` to ignore every `format`.
 
 See also: [`/docs/help/validate.md`](https://github.com/dathere/qsv/blob/master/docs/help/validate.md), [`docs/Validate.md`](https://github.com/dathere/qsv/blob/master/docs/Validate.md) — deep dive, [`schema`](#schema), [Lookup Tables](Lookup-Tables) — for `dynamicEnum` patterns, [Recipe: JSON Schema Validation](Recipe-JSON-Schema-Validate).
 
