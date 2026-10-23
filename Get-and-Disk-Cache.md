@@ -22,7 +22,7 @@ For each source, `get`:
 - **Streams large remote objects in parallel byte-ranges** — tune with `QSV_GET_PART_SIZE` (default 8 MiB) and `QSV_GET_CONCURRENCY` (default 4, clamped 1–64).
 
 > [!NOTE]
-> `get` is behind the `get` feature flag (✨). **Of the prebuilt binaries, only `qsvdp` has it** (Linux only): the prebuilt `qsv`, `qsvpy*`, `qsvmcp` and `qsvlite` are built without it, so `qsv get` and `dc:` inputs aren't available there (check with `qsv --list`). To use `get` in the full `qsv`, build from source with `-F get` (or `-F distrib_features`/`-F all_features`, which include it). Cloud sources (`s3://`, `gs://`, `az://`) additionally require the `get_cloud` sub-feature. See [Binary Variants](Binary-Variants).
+> `get` is behind the `get` feature flag (✨). **Of the prebuilt binaries, `qsv` and `qsvdp` have it** *(`qsv`: Unreleased, after 26.0.0; through 26.0.0 only `qsvdp`, Linux only)*. The prebuilt `qsvpy*`, `qsvmcp` and `qsvlite` are built without it, so `qsv get` and `dc:` inputs aren't available there (check with `qsv --list`). On those, or on `qsv` 26.0.0 and earlier, build from source with `-F get` (or `-F distrib_features`/`-F all_features`, which include it). Cloud sources (`s3://`, `gs://`, `az://`) additionally require the `get_cloud` sub-feature, which of the prebuilts only `qsvdp` has. See [Binary Variants](Binary-Variants).
 
 ## Quick decision table
 
@@ -154,7 +154,7 @@ Age is clamped at zero, because `downloaded_at` can legitimately sit in the futu
 > [!WARNING]
 > **The `qsvmcp` binary no longer ships `get` at all**, no longer accepts `dc:` prefixed inputs, and no longer reads cloud (`s3://`, `gs://`, `az://`) sources.
 >
-> `qsvdp` and source builds with the `get`/`get_cloud` features keep the full `get` command and cloud support. The prebuilt `qsv` has never included `get` ([Binary Variants](Binary-Variants#the-matrix)). Within `qsvmcp`, the `http(s)://`, `dathere://` and `ckan://` schemes are unaffected, and auto-decompression of compressed sources still works.
+> `qsvdp` and source builds with the `get`/`get_cloud` features keep the full `get` command and cloud support. The prebuilt `qsv` had no `get` through 26.0.0, and has plain `get` (no cloud sources) after it ([Binary Variants](Binary-Variants#the-matrix)). Within `qsvmcp`, the `http(s)://`, `dathere://` and `ckan://` schemes are unaffected, and auto-decompression of compressed sources still works.
 >
 > If you drive qsv through the [MCP server](MCP-Server) and relied on `dc:` or an `s3://` source, fetch the object with your own tooling (or a full `qsv` binary) and hand the MCP server a local path.
 

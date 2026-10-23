@@ -378,6 +378,23 @@ qsv-clientd register data.csv --schematic data.html
 qsv-clientd approve K7Q-4MZ
 ```
 
+**Try it on CKAN data.** A schematic viewed on a CKAN site stays a static page, by design. To try live mode on a CKAN resource, copy its page address from your browser (or its download link) and let qsv-clientd do the rest: it downloads the data, renders the schematic, registers it with that address as its source, and opens it in your browser (needs a qsv-client release after 0.5.0):
+
+```bash
+qsv-clientd viz https://data.example.gov/dataset/housing/resource/<resource id>
+```
+
+Fetch latest then gets the resource's current data from that CKAN site, with or without qsv's `get` command. A dataset page works too when it has exactly one CSV/TSV resource. A schematic rendered from `dc:` data that `qsv get` downloaded without credentials also records where that data came from (`source` in its provenance block), so `qsv-clientd register --schematic` picks the source up without `--source-url`. A private CKAN dataset, downloaded with a CKAN token, is never recorded *(Unreleased, after 26.0.0)*.
+
+**Posting a schematic as a CKAN resource: mind where its scripts run.** A Data Schematic is an HTML page full of JavaScript. When CKAN shows an uploaded HTML file inline, that script runs **on the CKAN site's own address**, so it can read the CKAN page around it and call CKAN's API with the viewer's session cookies (checked on CKAN 2.11.6). For writes, CKAN also wants a CSRF token, but a script on the same origin can read that from the page too, so treat it as able to act as whoever is viewing it, a logged-in admin included. CKAN 2.10 and 2.11 serve uploaded HTML inline (`Content-Disposition: inline`, `text/html`) on the site's origin. Newer CKAN sends HTML uploads as downloads unless an admin adds `text/html` to `ckan.files.inline_content_types`, and that setting applies to **every** HTML upload, from anyone who can add resources. Your own schematics are trustworthy; the setting is not selective. Before asking a CKAN admin to enable inline HTML, prefer one of these:
+
+- **Host schematics on a separate domain** (a static bucket, a CDN, GitHub Pages, `schematics.example.gov`) and add them to the package as a link resource and/or a Webpage view pointing there. The schematic then runs on its own origin, isolated from CKAN.
+- **Embed them in a sandboxed Webpage view.** Stock CKAN's `webpage_view` iframe has no `sandbox` attribute, so this needs a template override with `sandbox="allow-scripts allow-popups allow-downloads"`. Do **not** add `allow-same-origin`, which would undo the isolation. The charts, the guided Tour and the Explore data viewer all work inside such a sandbox.
+
+Either way, the schematic on CKAN stays static: live mode never activates on a hosted page. One exception for CKAN developers: a sandboxed frame has a `null` origin, like a page opened from a file, so on a CKAN served from `localhost` a sandboxed schematic can still offer the **Live data** chip. Pairing it still needs a code approved in a shell, and `qsv-clientd approve` labels it "a page opened from a file, or a sandboxed frame".
+
+**Keeping it current.** Nothing refreshes a posted schematic when the data resource changes: re-render (`qsv get` revalidates the `dc:` copy) and replace the HTML with `resource_update`.
+
 The schematic never sends a file path. It identifies itself with the `qsv-schematic-source` JSON block that `viz smart` embeds: a per-render uuid, a BLAKE3 fingerprint of the input, and the smart arguments, with the input and output paths removed. Without the daemon nothing changes. A schematic published on a website (CKAN, GitHub Pages...) never contacts the viewer's machine, so it can't trigger a browser's local-network permission prompt. Pass `--no-daemon-bridge` (or set `QSV_VIZ_NO_DAEMON=1`) to leave the bridge out entirely; that also skips the fingerprint, and with it a full extra read of the input. See [DATA_SCHEMATIC.md](https://github.com/dathere/qsv/blob/master/docs/DATA_SCHEMATIC.md) ("Live mode") for the format and [DAEMON.md](https://github.com/dathere/qsv-client/blob/main/docs/DAEMON.md) for the daemon's security model.
 
 ## The Data Dictionary
