@@ -262,6 +262,8 @@ qsv frequency --select 'Session ID' \
 
 **`--ignore-case` and the `<ALL_UNIQUE>` shortcut** (Unreleased (after 26.0.0)). The stats cache's cardinality is case-sensitive, so it can't show that `Bob@x.com` and `bob@x.com` are the same value. Under `-i`, all-unique columns are therefore counted in full instead of being collapsed to `<ALL_UNIQUE>`, except Integer columns, which have no letters to fold. On large files that costs memory proportional to the row count for each such text column (emails, names); leave out the ones you don't need with `--select`.
 
+**Whitespace and the `<ALL_UNIQUE>` shortcut** (Unreleased (after 26.0.0)). The stats cache counts untrimmed values, and `frequency` trims by default, so ` a` and `a` are distinct to the stats cache but one value to `frequency`. While skipping an all-unique column, `frequency` checks whether trimming changes any of its values; if one does, it recounts that column in full and names it in a message, instead of printing a misleading `<ALL_UNIQUE>` row. Clean ID columns keep the shortcut, and `--no-trim` (nothing is trimmed) is unaffected.
+
 **Example: filter columns dynamically with a Luau expression on stats**
 
 ```bash
