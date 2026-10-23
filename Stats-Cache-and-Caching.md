@@ -122,15 +122,18 @@ my_file.freq.csv.data.jsonl        — frequency distribution per column
 qsv frequency --frequency-jsonl my_file.csv
 ```
 
-Stored as JSONL with metadata per column. Two sentinel values appear for memory-bounded columns:
+Stored as JSONL with metadata per column. A column can be stored as a single sentinel value instead of its frequencies:
 
 - `ALL_UNIQUE` — when `rowcount == cardinality` (typical of ID columns)
 - `HIGH_CARDINALITY` — when cardinality exceeds the smaller of `QSV_FREQ_HIGH_CARD_THRESHOLD` (default 100) and `QSV_FREQ_HIGH_CARD_PCT` (default 90%) of rowcount
+- `NON_UTF8` (Unreleased (after 26.0.0)) — when any value in the column is not valid UTF-8. The cache stores values as UTF-8 text, and writing them lossily would merge values that differ only in their invalid bytes (Latin-1 `Pé` / `Pè`).
+
+`HIGH_CARDINALITY` and `NON_UTF8` columns are recomputed when the cache is reused; the rest are served from it.
 
 ### Who reads it
 
 - **`describegpt`** — frequency context for LLM data dictionaries
-- **`sqlp scoresql`** — filter-selectivity scoring
+- **`scoresql`** — filter-selectivity scoring
 
 ### Invalidation
 
