@@ -286,6 +286,8 @@ As of v21.1.0, compressed inputs **just work** — qsv detects and decompresses 
 
 **Zip handling is now consistent across commands.** The "extract all entries" path (`cat`, `sqlp`, `to`, `validate`, `scoresql`) and the reader-level "first tabular entry" path (every other command) now share a single zip module with one selection rule. Entries are returned **tabular-first** (CSV/TSV/TAB/SSV before other supported formats), so a single-input command and a `Config`-only command (`stats`, `count`, …) pick the *same* entry from a mixed multi-entry zip. A zip with **no supported entry now errors clearly** instead of failing downstream with a vague message.
 
+**Local compressed CSVs are read exactly as written** (Unreleased, after 26.0.0, [#4901](https://github.com/dathere/qsv/pull/4901)). A local `.csv.gz` / `.csv.zst` / `.csv.zlib` (or `.tsv`/`.ssv` form) used to be decompressed by having polars parse the file and write it back out as CSV, which rewrote values for every command: leading zeros were dropped (`00501` → `501`), `1.50` became `1.5`, `TRUE` became `true`, and each blank line became an all-null row. It is now decompressed byte-for-byte, so it gives the same results as the uncompressed file. As a consequence, a `pschema.json` and `QSV_POLARS_FLOAT_PRECISION` no longer re-type or reformat compressed CSVs; they still apply to Parquet, Avro, Arrow, JSON and JSONL.
+
 ### Converted temp files
 
 **Both fixed in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1).** A special-format input — `.gz`, `.zip`, `.parquet`, `.jsonl` — is not read in place; it is read through a **converted temp file**. Two bugs lived in that machinery.

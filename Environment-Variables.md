@@ -168,7 +168,7 @@ Polars commands respect [Polars's own env vars](https://github.com/pola-rs/polar
 - **`POLARS_VERBOSE`** — verbose logging to stderr
 - **`POLARS_PANIC_ON_ERR`** — panic on Polars errors
 - **`POLARS_BACKTRACE_IN_ERR`** — include backtrace in Polars errors
-- **`QSV_POLARS_FLOAT_PRECISION`** — float precision for Polars → CSV conversion
+- **`QSV_POLARS_FLOAT_PRECISION`** — float precision for Polars → CSV conversion (Avro, Arrow, Parquet, JSON, JSONL). Since [#4901](https://github.com/dathere/qsv/pull/4901) (Unreleased, after 26.0.0) it no longer applies to gz/zlib/zst compressed CSVs, which are decompressed as-is.
 - **`QSV_POLARS_DECIMAL_SCALE`** — Polars Decimal scale (default 5)
 
 ## MCP server (qsvmcp only)
