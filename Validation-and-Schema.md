@@ -107,6 +107,8 @@ ls NYC_311_SR_2010-2020-sample-1M.*
 
 This enforces that the **combination** of those three columns is unique across the file. `uniqueCombinedWith` goes at the **top level** of the schema, beside `properties`, because it checks the whole row. Placed inside one column's schema, it sees only that cell, and every row fails with `Instance must be an object`. Columns can also be given by 0-based index, e.g. `[1, 2]`.
 
+**Which duplicate is flagged** (Unreleased (after 26.0.0)). Rows are checked in file order: the first row with a combination is valid, and its later duplicates are invalid. To keep that order, a schema using `uniqueCombinedWith` is validated on a single thread. Through 26.0.0 rows were checked in parallel, so which copy of a duplicate ended up in `.invalid` could change from run to run.
+
 **Example: `currency` format validation**
 
 ```json
