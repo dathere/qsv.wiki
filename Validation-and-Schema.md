@@ -91,6 +91,8 @@ ls NYC_311_SR_2010-2020-sample-1M.*
 
 `dynamicEnum` accepts a local path or a URL — including `ckan://` to fetch a resource by CKAN ID.
 
+**Numeric columns and empty cells** (Unreleased (after 26.0.0)). Values are compared as text, so `dynamicEnum` also works on `"integer"` and `"number"` columns: `1` in the data matches `1` in the reference file. Empty cells are not looked up; whether they are allowed is up to the column's `type`, e.g. `["string", "null"]`. Through 26.0.0, `dynamicEnum` rejected every value of a numeric column and every empty cell.
+
 **Example: `uniqueCombinedWith` for a composite primary key**
 
 ```json
