@@ -311,6 +311,28 @@ qsv sqlp SKIP_INPUT "SELECT * FROM read_csv(['jan.csv', 'feb.csv'])"
 
 ⚠️ **Decimal-to-integer casts now truncate toward zero.** On 26.0.0 they rounded half to even. `CAST(-1.7 AS INT)` is now `-1` (was `-2`) and `CAST(1.99 AS INT)` is `1` (was `2`). Exact numeric literals such as `1.99` are decimals, so literal casts change too. To round instead, use `CAST(ROUND(x) AS INT)`; `ROUND` takes halves away from zero (`2.5` → `3`).
 
+⚠️ **Breaking: a `FROM` subquery's alias is no longer a table.** On 26.0.0, `(SELECT …) AS a` could also be read as a table named `a` in another subquery or a later `FROM` item. That now fails with `relation '<alias>' was not found`, as in DuckDB and PostgreSQL. The alias still qualifies columns (`a.x`), so queries like the [quarterly turnaround recipe](Recipe-Date-Enrichment) are unaffected. To fix a query, move the subquery into a `WITH` clause, or in a `.sql` script, into `CREATE TABLE a AS …`:
+
+```bash
+# fails now: `a` is read as a table inside the IN subquery
+qsv sqlp t.csv "SELECT a.x FROM (SELECT * FROM t WHERE g = 1) AS a WHERE a.x IN (SELECT x FROM a)"
+# works, same rows as before
+qsv sqlp t.csv "WITH a AS (SELECT * FROM t WHERE g = 1) SELECT a.x FROM a WHERE a.x IN (SELECT x FROM a)"
+```
+
+An alias also no longer hides a loaded table of the same name: in `SELECT x FROM (SELECT g AS x FROM u) AS t WHERE x IN (SELECT g FROM t)`, the inner `t` now reads the `t` input file instead of failing.
+
+**Also new after 26.0.0 (Unreleased):** recursive CTEs, a `JOIN … ON` subquery correlated with only one input, and `CREATE TEMP TABLE` in scripts:
+
+```bash
+# a recursive CTE: numbers 1 to 5
+qsv sqlp SKIP_INPUT "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 5) SELECT n FROM r"
+
+# walk a parent/child table, with each row's depth
+qsv sqlp tree.csv "WITH RECURSIVE d AS (SELECT id, 0 AS depth FROM tree WHERE id = 1
+  UNION ALL SELECT tree.id, d.depth + 1 FROM tree JOIN d ON tree.parent = d.id) SELECT * FROM d"
+```
+
 ### SQL scripts (multi-query)
 
 If the `sql` argument ends in `.sql`, it's read as a **script**: queries separated by `;`, single-line `--` comments allowed, and the result of the **last** query is returned. Earlier queries typically build temporary tables consumed by later ones. In long scripts, `TRUNCATE TABLE <name>;` frees a temp table's memory before the script ends.
