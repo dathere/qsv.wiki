@@ -111,6 +111,8 @@ This enforces that the **combination** of those three columns is unique across t
 
 **Which duplicate is flagged** (Unreleased (after 26.0.0)). Rows are checked in file order: the first row with a combination is valid, and its later duplicates are invalid. To keep that order, a schema using `uniqueCombinedWith` is validated on a single thread. Through 26.0.0 rows were checked in parallel, so which copy of a duplicate ended up in `.invalid` could change from run to run.
 
+**Every listed column must exist** (Unreleased (after 26.0.0)). A column name missing from the CSV header, or an index past its last column, makes the schema fail to compile with an error naming the column; through 26.0.0 such a column was skipped silently, so uniqueness was checked on fewer columns. An index whose header name a later column repeats is also an error, as the row then holds only the later column's value. A schema shared across files with different columns needs a `uniqueCombinedWith` that fits each file.
+
 **Example: `currency` format validation**
 
 ```json
