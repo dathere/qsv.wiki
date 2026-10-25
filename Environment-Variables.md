@@ -28,7 +28,9 @@ qsv also supports `.env` files. See [`docs/ENVIRONMENT_VARIABLES.md#env-file-sup
 - Precedence, highest first: `--delimiter` → `QSV_SNIFF_DELIMITER` → file extension → `QSV_DEFAULT_DELIMITER` → `,`.
 - **Piped stdin** is copied to a temp `stdin.csv` by commands that take several inputs. That copy is read with `QSV_DEFAULT_DELIMITER`, as stdin is, not with the comma its name implies (Unreleased (after 26.0.0)). Commands that run qsv subprocesses on it, such as `describegpt`, `moarstats` and `profile`, pass its path down in **`QSV_STDIN_SPOOL`**, which qsv sets itself; don't set it by hand.
   - Exception: `joinp`, `sqlp`, `scoresql` and `readstat` always use tab for a `.tsv`/`.tab` path and semicolon for an `.ssv` path, whether reading it or writing it with `--output`, even when `--delimiter` is given.
-- **`QSV_SNIFF_PREAMBLE`** — auto-detect preamble line count
+- **`QSV_SNIFF_PREAMBLE`** — detect the preamble rows above the header (a title or a "generated on" line) and skip them, so every command reads from the header; it also sniffs the delimiter. (Unreleased (after 26.0.0): it used to detect the rows and ignore them.)
+  - Covers the Polars-based commands (`sqlp`, `joinp`, `pivotp`, `to parquet`, …) and the DuckDB queries of `scoresql` and `describegpt` too. Not covered: stdin and Polars SQL's `read_csv()` table function.
+  - A file with a preamble is never read through its index, and `qsv index` still indexes the file as stored.
 - **`QSV_NO_HEADERS`** — treat the first row as data, not headers
 - **`QSV_TOGGLE_HEADERS`** — invert header behavior
 - **`QSV_COMMENT_CHAR`** — skip lines starting with this character
