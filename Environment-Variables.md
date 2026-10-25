@@ -31,6 +31,7 @@ qsv also supports `.env` files. See [`docs/ENVIRONMENT_VARIABLES.md#env-file-sup
 - **`QSV_SNIFF_PREAMBLE`** — detect the preamble rows above the header (a title or a "generated on" line) and skip them, so every command reads from the header; it also sniffs the delimiter. (Unreleased (after 26.0.0): it used to detect the rows and ignore them.)
   - Covers the Polars-based commands (`sqlp`, `joinp`, `pivotp`, `to parquet`, …) and the DuckDB queries of `scoresql` and `describegpt` too. Not covered: stdin and Polars SQL's `read_csv()` table function.
   - A file with a preamble is never read through its index, and `qsv index` still indexes the file as stored.
+  - Stats caches and Polars schemas are kept apart for the two modes, so turning the env var on or off never reuses one built the other way. A schema of the rows past an N-line preamble is `<file>.skip<N>.pschema.json`.
 - **`QSV_NO_HEADERS`** — treat the first row as data, not headers
 - **`QSV_TOGGLE_HEADERS`** — invert header behavior
 - **`QSV_COMMENT_CHAR`** — skip lines starting with this character
