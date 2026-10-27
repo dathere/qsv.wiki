@@ -20,7 +20,7 @@
 | Section | Jump to |
 |---|---|
 | **[Gallery](#gallery)** · **[Quick decision table](#quick-decision-table)** | every chart type, rendered |
-| **[`viz smart` — the Data Schematic](#viz-smart--the-auto-dashboard)** | [panels](#smart-panels) · [skew](#skew-aware-encoding) · [moarstats](#moarstats-informed-dashboards) · [`--bivariate`](#bivariate) · [animation](#judicious-animated-panels) · [photos](#photo-hovers) · [distribution panels](#distribution-panels) · [downsampling](#downsampling) · [data viewer](#data-viewer) · [guided Tour](#guided-tour) · [languages](#localized-schematics) · [live mode](#live-mode-with-qsv-clientd) |
+| **[`viz smart` — the Data Schematic](#viz-smart--the-auto-dashboard)** | [panels](#smart-panels) · [skew](#skew-aware-encoding) · [moarstats](#moarstats-informed-dashboards) · [`--bivariate`](#bivariate) · [animation](#judicious-animated-panels) · [photos](#photo-hovers) · [distribution panels](#distribution-panels) · [downsampling](#downsampling) · [data viewer](#data-viewer) · [guided Tour](#guided-tour) · [languages](#localized-schematics) · [live mode](#live-mode-with-qsv-clientd) · [embedding](#embedding) |
 | **[The Data Dictionary](#data-dictionary)** | [panel selection](#dictionary-guided-panel-selection-experimental) · [hand-tuning](#hand-tuning-the-data-dictionary) · [KPI row](#kpi-row) · [units & money](#units-and-money) · [denominators](#dictionary-denominator) · [pipelines](#pipelines) · [`--dict-info`](#dict-info) |
 | **[Chart subcommands](#chart-subcommands)** | [animation, range & annotation](#animation) · [hierarchy charts](#hierarchy-charts) |
 | **[Maps & geography](#maps)** | [point maps](#maps-in-depth) · [choropleths](#choropleths) · [Census boundaries](#census-boundaries) · [`--check-geojson-key`](#check-geojson-key) · [point-in-polygon](#point-in-polygon) · [rate maps](#rate-maps) |
@@ -396,6 +396,20 @@ Either way, the schematic on CKAN stays static: live mode never activates on a h
 **Keeping it current.** Nothing refreshes a posted schematic when the data resource changes: re-render (`qsv get` revalidates the `dc:` copy) and replace the HTML with `resource_update`.
 
 The schematic never sends a file path. It identifies itself with the `qsv-schematic-source` JSON block that `viz smart` embeds: a per-render uuid, a BLAKE3 fingerprint of the input, and the smart arguments, with the input and output paths removed. Without the daemon nothing changes. A schematic published on a website (CKAN, GitHub Pages...) never contacts the viewer's machine, so it can't trigger a browser's local-network permission prompt. Pass `--no-daemon-bridge` (or set `QSV_VIZ_NO_DAEMON=1`) to leave the bridge out entirely; that also skips the fingerprint, and with it a full extra read of the input. See [DATA_SCHEMATIC.md](https://github.com/dathere/qsv/blob/master/docs/DATA_SCHEMATIC.md) ("Live mode") for the format and [DAEMON.md](https://github.com/dathere/qsv-client/blob/main/docs/DAEMON.md) for the daemon's security model.
+
+<a id="embedding"></a>
+### Embedding a schematic in an iframe
+
+A Data Schematic in an iframe talks to the page around it with `postMessage`. Each message is a plain object whose key is the message name (there's no `type` field), sent with target origin `"*"`; check `event.source` against your iframe's `contentWindow` before acting on one.
+
+| Direction | Message | What the host does |
+|---|---|---|
+| schematic → host | `{qsvVizHeight: <px>}` | Set the iframe's height to it, larger or smaller. Sent on load, on resize (the data viewer opening and closing included) and when the content reflows *(Unreleased, after 27.0.1, [#4949](https://github.com/dathere/qsv/pull/4949))*. |
+| schematic → host | `{qsvVizWantViewport: 1}` | Reply to `event.source` with `{qsvVizViewport: window.innerHeight}`, and send that again to each schematic on your own window resize. An auto-sized iframe has no viewport of its own, so without the answer the data viewer opens far taller than the window. |
+| schematic → host | `{qsvVizReveal: "bottom"}` | The data viewer opened: if the iframe's bottom edge is below the window, scroll it into view. |
+| schematic → host | `{qsvVizReveal: "top", qsvVizOffset: <px>}` | Scroll to the iframe's top plus the offset, minus 80px. |
+
+Use `behavior: "instant"` for the reveal scrolls; a smooth scroll can be cancelled by layout work on a busy page. Frame the schematic with `scrolling="no"` and `overflow: hidden`, and add `allow="fullscreen"` if the panels' fullscreen button should work. The height is only reported from schematics rendered by a qsv release after 27.0.1, so fall back to a fixed height when none arrives. The [gallery](#gallery) is a working example: its generator, [`gen_gallery.py`](https://github.com/dathere/qsv/blob/master/examples/viz/gen_gallery.py), carries the listener.
 
 ## The Data Dictionary
 
