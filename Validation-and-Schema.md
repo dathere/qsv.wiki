@@ -91,7 +91,7 @@ ls NYC_311_SR_2010-2020-sample-1M.*
 
 `dynamicEnum` accepts a local path or a URL — including `ckan://` to fetch a resource by CKAN ID.
 
-**Numeric columns and empty cells** (Unreleased (after 26.0.0)). Values are compared as text, so `dynamicEnum` also works on `"integer"` and `"number"` columns: `1` in the data matches `1` in the reference file. Empty cells are not looked up; whether they are allowed is up to the column's `type`, e.g. `["string", "null"]`. Through 26.0.0, `dynamicEnum` rejected every value of a numeric column and every empty cell.
+**Numeric columns and empty cells** (27.0.1). Values are compared as text, so `dynamicEnum` also works on `"integer"` and `"number"` columns: `1` in the data matches `1` in the reference file. Empty cells are not looked up; whether they are allowed is up to the column's `type`, e.g. `["string", "null"]`. Through 26.0.0, `dynamicEnum` rejected every value of a numeric column and every empty cell.
 
 **Example: `uniqueCombinedWith` for a composite primary key**
 
@@ -109,9 +109,9 @@ ls NYC_311_SR_2010-2020-sample-1M.*
 
 This enforces that the **combination** of those three columns is unique across the file. `uniqueCombinedWith` goes at the **top level** of the schema, beside `properties`, because it checks the whole row. Placed inside one column's schema, it sees only that cell, and every row fails with `Instance must be an object`. Columns can also be given by 0-based index, e.g. `[1, 2]`.
 
-**Which duplicate is flagged** (Unreleased (after 26.0.0)). Rows are checked in file order: the first row with a combination is valid, and its later duplicates are invalid. To keep that order, a schema using `uniqueCombinedWith` is validated on a single thread. Through 26.0.0 rows were checked in parallel, so which copy of a duplicate ended up in `.invalid` could change from run to run.
+**Which duplicate is flagged** (27.0.1). Rows are checked in file order: the first row with a combination is valid, and its later duplicates are invalid. To keep that order, a schema using `uniqueCombinedWith` is validated on a single thread. Through 26.0.0 rows were checked in parallel, so which copy of a duplicate ended up in `.invalid` could change from run to run.
 
-**Every listed column must exist** (Unreleased (after 26.0.0)). A column name missing from the CSV header, or an index past its last column, makes the schema fail to compile with an error naming the column; through 26.0.0 such a column was skipped silently, so uniqueness was checked on fewer columns. An index whose header name a later column repeats is also an error, as the row then holds only the later column's value. A schema shared across files with different columns needs a `uniqueCombinedWith` that fits each file.
+**Every listed column must exist** (27.0.1). A column name missing from the CSV header, or an index past its last column, makes the schema fail to compile with an error naming the column; through 26.0.0 such a column was skipped silently, so uniqueness was checked on fewer columns. An index whose header name a later column repeats is also an error, as the row then holds only the later column's value. A schema shared across files with different columns needs a `uniqueCombinedWith` that fits each file.
 
 **Example: `currency` format validation**
 
@@ -137,7 +137,7 @@ qsv validate --fancy-regex data.csv strict-schema.json
 
 By default `validate` uses the same fast regex crate as `search`. `--fancy-regex` opts into the slower but more expressive `fancy-regex` crate for schemas that need it.
 
-**Example: refuse external `$ref`s in a schema you don't trust** (Unreleased (after 26.0.0))
+**Example: refuse external `$ref`s in a schema you don't trust** (27.0.1)
 
 ```bash
 qsv validate --offline data.csv untrusted-schema.json
@@ -145,7 +145,7 @@ qsv validate --offline data.csv untrusted-schema.json
 
 With `--offline`, a `$ref` to a schema outside the file, whether a URL or a local file, fails to compile instead of being fetched. The schema file itself and `dynamicEnum` lookups still load as usual.
 
-**Unknown formats are named in a warning** (Unreleased (after 26.0.0)). JSON Schema treats a `"format"` it doesn't know as a label, so `validate` still runs, but it warns about each one, e.g. a typo like `"emial"`, which would otherwise check nothing. `validate schema` rejects them. Pass `--no-format-validation` to ignore every `format`.
+**Unknown formats are named in a warning** (27.0.1). JSON Schema treats a `"format"` it doesn't know as a label, so `validate` still runs, but it warns about each one, e.g. a typo like `"emial"`, which would otherwise check nothing. `validate schema` rejects them. Pass `--no-format-validation` to ignore every `format`.
 
 See also: [`/docs/help/validate.md`](https://github.com/dathere/qsv/blob/master/docs/help/validate.md), [`docs/Validate.md`](https://github.com/dathere/qsv/blob/master/docs/Validate.md) — deep dive, [`schema`](#schema), [Lookup Tables](Lookup-Tables) — for `dynamicEnum` patterns, [Recipe: JSON Schema Validation](Recipe-JSON-Schema-Validate).
 
@@ -205,7 +205,7 @@ qsv validate schema fine-tuned-schema.json
 qsv validate schema --fancy-regex fine-tuned-schema.json
 ```
 
-`validate schema` compiles the schema exactly as `validate` would, so qsv's own `currency` format is recognized and the regex and `--offline` options apply (Unreleased (after 26.0.0)).
+`validate schema` compiles the schema exactly as `validate` would, so qsv's own `currency` format is recognized and the regex and `--offline` options apply (27.0.1).
 
 See also: [`/docs/help/schema.md`](https://github.com/dathere/qsv/blob/master/docs/help/schema.md), [`validate`](#validate), [JSON Schema 2020-12 spec](https://json-schema.org/draft/2020-12/json-schema-validation), [`stats`](Aggregation-and-Statistics#stats), [Stats Cache & Caching](Stats-Cache-and-Caching).
 

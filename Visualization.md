@@ -293,7 +293,7 @@ Where the schematic has a map panel, the drawer and the map talk to each other *
 
 A Data Schematic is a storytelling dictionary, but a first-time reader used to land on a wall of panels with no narrator — nothing explained that the dictionary drawer exists, that the data viewer has three complementary search surfaces, or *why* each panel was chosen.
 
-Every `viz smart` HTML page now ships an **interactive guided tour**: auto-started the first time a reader opens the page, and relaunchable anytime from the **Tour** button. It walks the Data Dictionary drawer, the data viewer and the summary panels, explaining why each chart suits this data. A returning reader can jump past the general opening steps (the welcome step and the dictionary and data-viewer chapters) with the **Skip to panels →** link on their progress row, which lands on the first chart-panel spotlight (Unreleased, after 26.0.0, [#4859](https://github.com/dathere/qsv/pull/4859)). Alongside it, the page's three pills — the **Data Schematic** dictionary drawer, the **Tour** relaunch pill, and the **Explore**/**Preview** data viewer in the metadata table's Rows row — **pulse once on a reader's first visit**.
+Every `viz smart` HTML page now ships an **interactive guided tour**: auto-started the first time a reader opens the page, and relaunchable anytime from the **Tour** button. It walks the Data Dictionary drawer, the data viewer and the summary panels, explaining why each chart suits this data. A returning reader can jump past the general opening steps (the welcome step and the dictionary and data-viewer chapters) with the **Skip to panels →** link on their progress row, which lands on the first chart-panel spotlight (27.0.1, [#4859](https://github.com/dathere/qsv/pull/4859)). Alongside it, the page's three pills — the **Data Schematic** dictionary drawer, the **Tour** relaunch pill, and the **Explore**/**Preview** data viewer in the metadata table's Rows row — **pulse once on a reader's first visit**.
 
 | Flag | Effect |
 |---|---|
@@ -359,7 +359,7 @@ Curated coverage is **eight languages**: `en`, `es`, `fr`, `de`, `it`, `pt-BR`, 
 <a name="data-dictionary"></a>
 ### Live mode with qsv-clientd
 
-> **Unreleased, after 26.0.0, [#4848](https://github.com/dathere/qsv/pull/4848).** It needs a qsv-client release that includes qsv-clientd ([qsv-client#12](https://github.com/dathere/qsv-client/pull/12)).
+> **27.0.1, [#4848](https://github.com/dathere/qsv/pull/4848).** It needs a qsv-client release that includes qsv-clientd ([qsv-client#12](https://github.com/dathere/qsv-client/pull/12)).
 
 A Data Schematic is a static file, but it can do more when [qsv-clientd](https://github.com/dathere/qsv-client/blob/main/docs/DAEMON.md) is running. qsv-clientd is an optional per-user daemon that comes with the qsv-client Python library. Every smart schematic carries a small bridge script. When the schematic is opened from disk (or served from `127.0.0.1`/`localhost`) and the daemon answers on `127.0.0.1:14470`, a **Live data** chip appears. Once you approve the pairing code it shows, the schematic can:
 
@@ -384,7 +384,7 @@ qsv-clientd approve K7Q-4MZ
 qsv-clientd viz https://data.example.gov/dataset/housing/resource/<resource id>
 ```
 
-Fetch latest then gets the resource's current data from that CKAN site, with or without qsv's `get` command. A dataset page works too when it has exactly one CSV/TSV resource. A schematic rendered from `dc:` data that `qsv get` downloaded without credentials also records where that data came from (`source` in its provenance block), so `qsv-clientd register --schematic` picks the source up without `--source-url`. A private CKAN dataset, downloaded with a CKAN token, is never recorded *(Unreleased, after 26.0.0)*.
+Fetch latest then gets the resource's current data from that CKAN site, with or without qsv's `get` command. A dataset page works too when it has exactly one CSV/TSV resource. A schematic rendered from `dc:` data that `qsv get` downloaded without credentials also records where that data came from (`source` in its provenance block), so `qsv-clientd register --schematic` picks the source up without `--source-url`. A private CKAN dataset, downloaded with a CKAN token, is never recorded *(27.0.1)*.
 
 **Posting a schematic as a CKAN resource: mind where its scripts run.** A Data Schematic is an HTML page full of JavaScript. When CKAN shows an uploaded HTML file inline, that script runs **on the CKAN site's own address**, so it can read the CKAN page around it and call CKAN's API with the viewer's session cookies (checked on CKAN 2.11.6). For writes, CKAN also wants a CSRF token, but a script on the same origin can read that from the page too, so treat it as able to act as whoever is viewing it, a logged-in admin included. CKAN 2.10 and 2.11 serve uploaded HTML inline (`Content-Disposition: inline`, `text/html`) on the site's origin. Newer CKAN sends HTML uploads as downloads unless an admin adds `text/html` to `ckan.files.inline_content_types`, and that setting applies to **every** HTML upload, from anyone who can add resources. Your own schematics are trustworthy; the setting is not selective. Before asking a CKAN admin to enable inline HTML, prefer one of these:
 
@@ -787,7 +787,7 @@ qsv viz parcoords sales_sample.csv --cols units_sold,revenue,discount_pct,profit
 
 # heatmap (pivot) — region x category grid of revenue (give --x, --y AND --z)
 # both axes are category axes: numeric labels ascending first, then other labels in first-seen
-# order (Unreleased (after 26.0.0)); pre-sort the CSV to put date labels in chronological order
+# order (27.0.1); pre-sort the CSV to put date labels in chronological order
 qsv viz heatmap sales_sample.csv --x region --y product_category --z revenue -o heatmap_pivot.html
 
 # candlestick / ohlc — OHLC price action
@@ -928,7 +928,7 @@ Where `viz map`/`viz geo` plot **points**, `viz choropleth` **fills whole region
 - **`iso3`** (the default without `--geojson`) — `--locations` holds an ISO-3166-1 alpha-3 country code.
 - **`usa-states`** — 2-letter US state codes, drawn on built-in state geometry (`albers-usa`); no GeoJSON needed.
 - **`country-names`** — full country names.
-- **`geojson-id`** — match a feature id in a custom **`--geojson`** (point the matcher at it with **`--feature-id-key`**, e.g. `id` or `properties.fips`). This is the default whenever a `--geojson` is given without `--geocode`. *(Unreleased, after 26.0.0: before this, an omitted `--location-mode` stayed `iso3` beside a `--geojson`, and the map drew no regions. Pass `--location-mode geojson-id` on 26.0.0 and earlier.)*
+- **`geojson-id`** — match a feature id in a custom **`--geojson`** (point the matcher at it with **`--feature-id-key`**, e.g. `id` or `properties.fips`). This is the default whenever a `--geojson` is given without `--geocode`. *(27.0.1: before this, an omitted `--location-mode` stayed `iso3` beside a `--geojson`, and the map drew no regions. Pass `--location-mode geojson-id` on 26.0.0 and earlier.)*
 
 By default the fill is drawn on a **token-free projection basemap** (no tiles, no token); add **`--map`** to render a custom `--geojson` on a token-free **MapLibre tile** basemap instead (reuses `--style`). Recolor with `--color-scale` (`viridis` default, plus `cividis`, `blues`, `reds`, `rdbu`, …).
 

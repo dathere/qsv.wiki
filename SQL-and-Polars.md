@@ -289,7 +289,7 @@ Like `read_csv()`, `read_ndjson()` takes Polars' `scan_ndjson` options as named 
 
 Two computed `GROUP BY` keys on the same column, e.g. `GROUP BY ip % 3, ip % 2`, now work. On 25.0.0 they fail with "group_by keys contained duplicate output name 'ip'".
 
-**New after 26.0.0 (Unreleased, [#4864](https://github.com/dathere/qsv/pull/4864)):** `CURRENT_DATE`/`CURRENT_TIME`/`CURRENT_TIMESTAMP`, subqueries in `JOIN … ON`, and `read_*()` over a list of files:
+**New in 27.0.1 ([#4864](https://github.com/dathere/qsv/pull/4864)):** `CURRENT_DATE`/`CURRENT_TIME`/`CURRENT_TIMESTAMP`, subqueries in `JOIN … ON`, and `read_*()` over a list of files:
 
 ```bash
 # today's date (and CURRENT_TIME / CURRENT_TIMESTAMP)
@@ -322,7 +322,7 @@ qsv sqlp t.csv "WITH a AS (SELECT * FROM t WHERE g = 1) SELECT a.x FROM a WHERE 
 
 An alias also no longer hides a loaded table of the same name: in `SELECT x FROM (SELECT g AS x FROM u) AS t WHERE x IN (SELECT g FROM t)`, the inner `t` now reads the `t` input file instead of failing.
 
-**Also new after 26.0.0 (Unreleased):** recursive CTEs, a `JOIN … ON` subquery correlated with only one input, and `CREATE TEMP TABLE` in scripts:
+**Also new in 27.0.1:** recursive CTEs, a `JOIN … ON` subquery correlated with only one input, and `CREATE TEMP TABLE` in scripts:
 
 ```bash
 # a recursive CTE: numbers 1 to 5
@@ -388,7 +388,7 @@ For date parsing on input, add `--try-parsedates` (falls back to strings on fail
 qsv sqlp wcp.csv "EXPLAIN SELECT * FROM wcp WHERE Population > 10000 ORDER BY Population DESC LIMIT 20"
 ```
 
-When a query's **result** is too big for memory, use `--streaming`: `sqlp` then writes the result batch by batch as it is computed instead of collecting it first (`csv`, `jsonl`, `parquet` and `arrow` output; `json` and `avro` still collect). Queries already run on Polars' streaming engine, so it isn't slower. An `--output` file only appears, or replaces the old one, once the query succeeds; on stdout, rows go out as they are computed, so check the exit code before using the output. (Unreleased, after 26.0.0: before that, `--streaming` had no effect on Polars 2.0, and `--low-memory`, which has been removed, never did.) `--no-optimizations` disables Polars' query optimizations when a query errors.
+When a query's **result** is too big for memory, use `--streaming`: `sqlp` then writes the result batch by batch as it is computed instead of collecting it first (`csv`, `jsonl`, `parquet` and `arrow` output; `json` and `avro` still collect). Queries already run on Polars' streaming engine, so it isn't slower. An `--output` file only appears, or replaces the old one, once the query succeeds; on stdout, rows go out as they are computed, so check the exit code before using the output. (27.0.1: before that, `--streaming` had no effect on Polars 2.0, and `--low-memory`, which has been removed, never did.) `--no-optimizations` disables Polars' query optimizations when a query errors.
 
 ```bash
 # a big result to a file, without holding it all in memory
@@ -522,7 +522,7 @@ With a single `--values` column it also uses the distribution-shape statistics o
 
 In practice: a clean numeric column → `sum`; highly variable (CV above 100%, i.e. stddev larger than the mean) / heavy-tailed / outlier-laden / highly skewed (|G1| ≥ 1, or Pearson skewness when G1 isn't cached) → `median`; mixed-sign (over 20% each of negative and positive values) → `mean` (to avoid `sum` cancellation); sparse, near-uniform, bimodal (bimodality coefficient ≥ 0.60 **and** negative excess kurtosis, so skewed single-peaked amounts aren't mistaken for two-peaked ones) or more than 10 tied modes → `len`; a single distinct value → `first`. The median/mean and quartile-dispersion ratios are only used on positive data. The chosen function and the reasoning are printed to stderr (silence with `-q`). Smart only engages with a single value column; with multiple value columns it falls back to `first`.
 
-> **Unreleased, after 26.0.0, [#4869](https://github.com/dathere/qsv/pull/4869), [#4870](https://github.com/dathere/qsv/pull/4870).** Smart aggregation used to read the stats cache's CV (a percentage) as if it were a ratio, so nearly every numeric column got `median`, its skewness check could never fire, and its moarstats checks only ran if you had built a rich stats cache yourself. All three are fixed, so **a pivot that relied on the default may now return a different aggregation (often `sum` where it returned `median`)**, and the first smart pivot of a file takes an extra pass. Pass an explicit `--agg` (e.g. `--agg median`) to pin a result across qsv versions.
+> **27.0.1, [#4869](https://github.com/dathere/qsv/pull/4869), [#4870](https://github.com/dathere/qsv/pull/4870).** Smart aggregation used to read the stats cache's CV (a percentage) as if it were a ratio, so nearly every numeric column got `median`, its skewness check could never fire, and its moarstats checks only ran if you had built a rich stats cache yourself. All three are fixed, so **a pivot that relied on the default may now return a different aggregation (often `sum` where it returned `median`)**, and the first smart pivot of a file takes an extra pass. Pass an explicit `--agg` (e.g. `--agg median`) to pin a result across qsv versions.
 
 ### Totals & subtotals
 
@@ -543,7 +543,7 @@ For subtotals in long (un-pivoted) form, `sqlp` has `GROUP BY ROLLUP(…)` (24.0
 
 ### Ordering, validation & parsing
 
-- Output is in first-appearance order: rows follow their index values' first appearance and pivoted columns their `<on-cols>` values' (**Unreleased, after 26.0.0, [#4871](https://github.com/dathere/qsv/pull/4871):** always; `--maintain-order` is accepted for compatibility).
+- Output is in first-appearance order: rows follow their index values' first appearance and pivoted columns their `<on-cols>` values' (**27.0.1, [#4871](https://github.com/dathere/qsv/pull/4871):** always; `--maintain-order` is accepted for compatibility).
 - `.sz` (snappy) input and `--output` are handled like `sqlp`/`joinp`, as are `QSV_COMMENT_CHAR`, `QSV_POLARS_FLOAT_PRECISION` and `QSV_OUTPUT_BOM`.
 - `--sort-columns` — sort the generated pivot columns alphabetically (pivot mode only).
 - `--validate` — check the `<on-cols>` cardinality first and warn (>1,000 result columns) or error (>100,000) before doing the work; great for guarding against an accidental high-cardinality pivot (pivot mode only).

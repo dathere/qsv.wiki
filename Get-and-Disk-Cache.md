@@ -22,7 +22,7 @@ For each source, `get`:
 - **Streams large remote objects in parallel byte-ranges** — tune with `QSV_GET_PART_SIZE` (default 8 MiB) and `QSV_GET_CONCURRENCY` (default 4, clamped 1–64).
 
 > [!NOTE]
-> `get` is behind the `get` feature flag (✨). **Of the prebuilt binaries, `qsv` and `qsvdp` have it** *(`qsv`: Unreleased, after 26.0.0; through 26.0.0 only `qsvdp`, Linux only)*. The prebuilt `qsvpy*`, `qsvmcp` and `qsvlite` are built without it, so `qsv get` and `dc:` inputs aren't available there (check with `qsv --list`). On those, or on `qsv` 26.0.0 and earlier, build from source with `-F get` (or `-F distrib_features`/`-F all_features`, which include it). Cloud sources (`s3://`, `gs://`, `az://`) additionally require the `get_cloud` sub-feature, which of the prebuilts only `qsvdp` has. See [Binary Variants](Binary-Variants).
+> `get` is behind the `get` feature flag (✨). **Of the prebuilt binaries, `qsv` and `qsvdp` have it** *(`qsv`: 27.0.1; through 26.0.0 only `qsvdp`, Linux only)*. The prebuilt `qsvpy*`, `qsvmcp` and `qsvlite` are built without it, so `qsv get` and `dc:` inputs aren't available there (check with `qsv --list`). On those, or on `qsv` 26.0.0 and earlier, build from source with `-F get` (or `-F distrib_features`/`-F all_features`, which include it). Cloud sources (`s3://`, `gs://`, `az://`) additionally require the `get_cloud` sub-feature, which of the prebuilts only `qsvdp` has. See [Binary Variants](Binary-Variants).
 
 ## Quick decision table
 
