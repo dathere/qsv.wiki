@@ -25,7 +25,7 @@ Under the hood it runs the same statistical + frequency analysis DataPusher+ (DP
 Skip blocks you don't need: `--no-projection` drops the projection block (keeping dpp/stats/frequency/ckan); `--no-ckan` drops the CKAN block.
 
 > [!NOTE]
-> **Stats are computed in-process.** `profile` does **not** shell out to `qsv schema` — it builds its own stats cache internally (mode = `ProfileSchema`: schema stats + quartiles + mode) so the descriptive-statistics projection always surfaces the full extended-stat set on a fresh run. It does shell out to `qsv frequency`, `qsv count`, and (when a spec declares validators) `qsv validate`. *(Unreleased (after 27.0.1): `--validate` also runs `qsv validate` once for the RFC 4180 / UTF-8 check described under [Computed DCAT-US v3 properties](#computed-dcat-us-v3-properties).)*
+> **Stats are computed in-process.** `profile` does **not** shell out to `qsv schema` — it builds its own stats cache internally (mode = `ProfileSchema`: schema stats + quartiles + mode) so the descriptive-statistics projection always surfaces the full extended-stat set on a fresh run. It does shell out to `qsv frequency`, `qsv count`, and (when a spec declares validators) `qsv validate`. *(Unreleased (after 27.0.1): `--validate` also runs `qsv validate` once for the CSV-structure / UTF-8 check described under [Computed DCAT-US v3 properties](#computed-dcat-us-v3-properties).)*
 
 ## Choosing a profile
 
@@ -79,10 +79,10 @@ Many DCAT-US v3 properties are facts *about the file* that are tedious and error
 | `spatial` (bbox) | lat/lon ranges, excluding out-of-range and (0, 0) "null island" rows (noted in `projection_warnings`) |
 | `spatialResolutionInMeters` | the coordinates' decimal precision, as the finest separation they can express |
 | `language` | ISO 639-1 code of the text values, using describegpt's chunk-agreement detector (builds with the `apply` feature) |
-| `hasQualityMeasurement` | [DQV](https://www.w3.org/TR/vocab-dqv/) measurements with W3C [`ldqd`](https://www.w3.org/2016/05/ldqd) dimensions: share of non-empty cells, empty and partly-empty column counts. With `--validate`, also duplicate rows and RFC 4180 / UTF-8 validity. This replaces the removed `dataQuality` flag, as the [v3 guidance](https://resources.data.gov/resources/dcat-us3/#what-stays-the-same) directs |
-| Distribution `conformsTo`, `characterEncoding` | RFC 4180 and `["UTF-8"]`, asserted only after `qsv validate` passes (`--validate`) |
+| `hasQualityMeasurement` | [DQV](https://www.w3.org/TR/vocab-dqv/) measurements with W3C [`ldqd`](https://www.w3.org/2016/05/ldqd) dimensions: share of non-empty cells, empty and partly-empty column counts. With `--validate`, also duplicate rows and CSV structure / UTF-8 validity. This replaces the removed `dataQuality` flag, as the [v3 guidance](https://resources.data.gov/resources/dcat-us3/#what-stays-the-same) directs |
+| Distribution `characterEncoding` | `["UTF-8"]`, asserted only after `qsv validate` passes (`--validate`). No RFC 4180 `conformsTo` is claimed: `qsv validate` is deliberately lenient (LF line endings, any delimiter) |
 | Distribution `modified` | the server's `Last-Modified` header (URL inputs) |
-| `csvw:tableSchema` | columns in file order with `required`, value ranges, string lengths, an enumeration regex for small categorical columns, and a `primaryKey` |
+| `csvw:tableSchema` | columns in file order with `required`, value ranges, string lengths (ASCII columns), an enumeration regex for small categorical columns, and a `primaryKey` (a column with as many distinct values as rows) |
 
 ### Supplied, discovered, inferred: who wins
 
