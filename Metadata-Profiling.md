@@ -25,7 +25,7 @@ Under the hood it runs the same statistical + frequency analysis DataPusher+ (DP
 Skip blocks you don't need: `--no-projection` drops the projection block (keeping dpp/stats/frequency/ckan); `--no-ckan` drops the CKAN block.
 
 > [!NOTE]
-> **Stats are computed in-process.** `profile` does **not** shell out to `qsv schema` — it builds its own stats cache internally (mode = `ProfileSchema`: schema stats + quartiles + mode) so the descriptive-statistics projection always surfaces the full extended-stat set on a fresh run. It does shell out to `qsv frequency`, `qsv count`, and (when a spec declares validators) `qsv validate`.
+> **Stats are computed in-process.** `profile` does **not** shell out to `qsv schema` — it builds its own stats cache internally (mode = `ProfileSchema`: schema stats + quartiles + mode) so the descriptive-statistics projection always surfaces the full extended-stat set on a fresh run. It does shell out to `qsv frequency`, `qsv count`, and (when a spec declares validators) `qsv validate`. *(Unreleased (after 27.0.1): `--validate` also runs `qsv validate` once for the RFC 4180 / UTF-8 check described under [Computed DCAT-US v3 properties](#computed-dcat-us-v3-properties).)*
 
 ## Choosing a profile
 
@@ -63,6 +63,39 @@ Step-by-step, from a bare CSV to a projection that passes `--strict`: [Recipe: D
 > RFC 4180 structural failures from `qsv validate` (emitted when a spec declares `validators`) are *always* appended as warnings, regardless of `--strict`.
 
 External validators (`pyshacl`, `mlcroissant`) are Python tools you must have installed for `--validate` to run them. For **bundled** profiles they always run, because the profile content is vetted at qsv release time. For a profile loaded from an arbitrary YAML **file**, the external validator declared by `validation.external` is *not* spawned unless you pass `--allow-external-validator` — otherwise the run emits a Recommended-severity warning instead, so an untrusted YAML can't silently execute arbitrary commands. Findings from `mlcroissant` are reported as Required, since it reports only on documents that fail validation (25.0.0; before that they were Recommended).
+
+## Computed DCAT-US v3 properties
+
+> [!NOTE]
+> **Unreleased (after 27.0.1)** ([#4967](https://github.com/dathere/qsv/pull/4967)).
+
+Many DCAT-US v3 properties are facts *about the file* that are tedious and error-prone to write by hand: the time span, the spatial extent, the data's resolution, how complete it is, what its columns look like. `profile` now computes them deterministically from the statistics it already gathers, plus a SQL pass over the file. The [MiniJinja](https://github.com/mitsuhiko/minijinja) templates in [`dcat-us-v3.yaml`](https://github.com/dathere/qsv/blob/master/resources/profiles/dcat-us-v3.yaml) compose them, so a custom profile can reuse or replace each one.
+
+| Property | Computed from |
+|---|---|
+| `temporal` | min/max of every Date **and** DateTime column (normalized to accepted forms; placeholder dates like `1900-01-01` are noted) |
+| `temporalResolution` | the step of a regular series (`PT15M`, `P1D`, `P1M`); otherwise the precision values are recorded at (`P1D`, `PT1M`, `PT1S`) |
+| `accrualPeriodicity` | an ISO 19115 code, **only** when ≥90% of gaps between dates are one exact calendar step. Event timestamps say nothing about an update schedule and get none |
+| `spatial` (bbox) | lat/lon ranges, excluding out-of-range and (0, 0) "null island" rows (noted in `projection_warnings`) |
+| `spatialResolutionInMeters` | the coordinates' decimal precision, as the finest separation they can express |
+| `language` | ISO 639-1 code of the text values, using describegpt's chunk-agreement detector (builds with the `apply` feature) |
+| `hasQualityMeasurement` | [DQV](https://www.w3.org/TR/vocab-dqv/) measurements with W3C [`ldqd`](https://www.w3.org/2016/05/ldqd) dimensions: share of non-empty cells, empty and partly-empty column counts. With `--validate`, also duplicate rows and RFC 4180 / UTF-8 validity. This replaces the removed `dataQuality` flag, as the [v3 guidance](https://resources.data.gov/resources/dcat-us3/#what-stays-the-same) directs |
+| Distribution `conformsTo`, `characterEncoding` | RFC 4180 and `["UTF-8"]`, asserted only after `qsv validate` passes (`--validate`) |
+| Distribution `modified` | the server's `Last-Modified` header (URL inputs) |
+| `csvw:tableSchema` | columns in file order with `required`, value ranges, string lengths, an enumeration regex for small categorical columns, and a `primaryKey` |
+
+### Supplied, discovered, inferred: who wins
+
+Values qsv *measures* (byte size, checksum, bbox, temporal coverage, CSVW schema, quality measurements) always come from the file. Values qsv *generates or detects* form an **inferred tier**: description, language, update schedule, temporal resolution, and a URL used as `identifier`. Anything you supply (`--initial-context`, a spec) beats them, and so does the publisher's own [discovered DCAT](#url-inputs--dcat-discovery). The output's `projection_provenance` block lists each inferred value as `inferred`, or `replaced` once discovery or an override superseded it.
+
+When no description exists, qsv writes a factual one from the statistics (rows, columns, time span, column names). It ends with a disclosure in the style of describegpt's:
+
+> WARNING: Description generated automatically by qsv profile from summary statistics; not reviewed by a person. Verify before using!
+
+A Recommended review warning stays in `projection_warnings` until a human-authored description replaces it, so `--strict` runs still show the gap. `contactPoint` is never inferred.
+
+> [!TIP]
+> A CSVW column's `datatype` is now an object (`{"base": "integer", "minimum": …}`) when the column carries constraints. Read `datatype.base` for the type.
 
 ## URL inputs & DCAT discovery
 
