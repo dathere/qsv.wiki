@@ -194,7 +194,7 @@ This applies to `QSV_DISKCACHE_TTL_SECS`, `QSV_REDIS_TTL_SECS`, `geocode --cache
 
 ### Smaller consequences
 
-- **`geocode cache-info` reports the entry count as `"unknown"`**, not `0`. `RedbCache::cache_size()` is `Ok(None)` by design, and reporting `0` would be actively misleading.
+- **`RedbCache::cache_size()` is `Ok(None)` by design**, as counting entries is a full scan that the library won't run implicitly. Until Unreleased (after 27.0.1), `geocode cache-info` therefore reported the entry count as `"unknown"`. It now reads each cache file once, so it reports the real `entry_count` (expired-but-unpruned entries included), the `oldest_entry`/`newest_entry` timestamps, and any `undecodable_entries`.
 - The **recomputable** external-API caches (fetch/fetchpost disk cache, geocode OpenCage lookups) keep sled's **non-durable** behavior via `.durable(false)`, avoiding an fsync per write on the per-row hot paths.
 
 ## The HTTP cache (fetch / fetchpost / describegpt)
