@@ -76,7 +76,7 @@ Many DCAT-US v3 properties are facts *about the file* that are tedious and error
 | `temporal` | min/max of every Date **and** DateTime column (normalized to accepted forms; placeholder dates like `1900-01-01` are noted) |
 | `temporalResolution` | the step of a regular series (`PT15M`, `P1D`, `P1M`); otherwise the precision values are recorded at (`P1D`, `PT1M`, `PT1S`) |
 | `accrualPeriodicity` | an ISO 19115 code, **only** when ≥90% of gaps between dates are one exact calendar step. Event timestamps say nothing about an update schedule and get none |
-| `spatial` (bbox) | lat/lon ranges, excluding out-of-range and (0, 0) "null island" rows (noted in `projection_warnings`) |
+| `spatial` (bbox) | lat/lon ranges, excluding out-of-range and (0, 0) "null island" rows (noted in `projection_warnings`). *Unreleased (after 27.0.1) ([#4974](https://github.com/dathere/qsv/pull/4974)):* a file without lat/lon columns uses a WKT `POINT (longitude latitude)` column instead, the shape Socrata exports locations in (listed in `dpp` as `POINT_FIELD`) |
 | `spatialResolutionInMeters` | the coordinates' decimal precision, as the finest separation they can express |
 | `language` | ISO 639-1 code of the text values, using describegpt's chunk-agreement detector (builds with the `apply` feature) |
 | `hasQualityMeasurement` | [DQV](https://www.w3.org/TR/vocab-dqv/) measurements with W3C [`ldqd`](https://www.w3.org/2016/05/ldqd) dimensions: share of non-empty cells, empty and partly-empty column counts. With `--validate`, also duplicate rows and CSV structure / UTF-8 validity. This replaces the removed `dataQuality` flag, as the [v3 guidance](https://resources.data.gov/resources/dcat-us3/#what-stays-the-same) directs |

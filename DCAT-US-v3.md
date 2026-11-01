@@ -79,6 +79,7 @@ Many v3 properties are facts **about the file**. They are tedious and error-pron
 
 The [Computed DCAT-US v3 properties](Metadata-Profiling#computed-dcat-us-v3-properties) table on the Metadata Profiling page gives the source of each one. For v3 specifically:
 
+- **`spatial`** comes from latitude/longitude columns or, without them, a WKT `POINT` column ([#4974](https://github.com/dathere/qsv/pull/4974)).
 - **`temporal`, `spatial` and `language`** are three of the four fields GSA singles out as [most likely to fail validation](https://resources.data.gov/resources/dcat-us3/#who-needs-to-act-and-when). qsv builds them in the required object shapes from the data, so they don't have to be hand-converted.
 - **`hasQualityMeasurement`** replaces v1.1's `dataQuality` flag, as GSA's [fields not in the v3.0 core schema](https://resources.data.gov/resources/dcat-us3/#fields-not-in-the-v30-core-schema) directs. Its measurements are [DQV](https://www.w3.org/TR/vocab-dqv/) with W3C [`ldqd`](https://www.w3.org/2016/05/ldqd) dimensions: completeness always, plus duplicate rows and CSV/UTF-8 validity with `--validate`.
 - **`accrualPeriodicity`** is emitted only when the dates step by one exact calendar interval at least 90% of the time. Event timestamps, such as 311 requests, say nothing about how often a dataset is updated, so they get none.
