@@ -98,7 +98,7 @@ The values qsv measures from the file (byte size, checksum, bbox, temporal cover
 
 - **One statistics pass.** `profile` computes its own statistics in-process and reuses them for every derived property.
 - **A capped `--locate` sample.** Place lookups use at most 40 of the densest coordinate cells, each weighted by its row count, not every row.
-- **Costly checks only with `--validate`.** The duplicate-row count hashes every full row, and the CSV structure/UTF-8 check runs `qsv validate`. Both run only with `--validate`, so a default run stays light. On the 1M-row, 255 MB [LA crime file](#worked-example-a-popular-data-gov-dataset-v11-to-v3) (release build, Apple M4 Max), `profile --catalog` peaks at about 340 MB in 2.5 s; adding `--validate` raises that to about 970 MB in 2.8 s, nearly all of it the duplicate-row count (`qsv validate` itself stays under 25 MB).
+- **Costly checks only with `--validate`.** The duplicate-row count hashes every full row, and the CSV structure/UTF-8 check runs `qsv validate`. Both run only with `--validate`, so a default run stays light. On the 1M-row, 255 MB [LA crime file](#worked-example-a-popular-datagov-dataset-v11-to-v3) (release build, Apple M4 Max), `profile --catalog` peaks at about 340 MB in 2.5 s; adding `--validate` raises that to about 970 MB in 2.8 s, nearly all of it the duplicate-row count (`qsv validate` itself stays under 25 MB).
 - **Cached describegpt answers.** `--infer` honors describegpt's cache, so re-profiling the same file doesn't call the LLM again.
 - **No network by default.** `--locate` and `--infer` are opt-in. With them off, the output depends only on the file and your inputs, so it is reproducible.
 
