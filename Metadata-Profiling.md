@@ -84,6 +84,26 @@ Many DCAT-US v3 properties are facts *about the file* that are tedious and error
 | Distribution `modified` | the server's `Last-Modified` header (URL inputs) |
 | `csvw:tableSchema` | columns in file order with `required`, value ranges, string lengths (ASCII columns), an enumeration regex for small categorical columns, and a `primaryKey` (a column with as many distinct values as rows) |
 
+### Naming the places: `--locate`
+
+> [!NOTE]
+> **Unreleased (after 27.0.1)** ([#4968](https://github.com/dathere/qsv/pull/4968)).
+
+A bounding box says *where* the coordinates are, not that they are "Boston" or "Suffolk County". `--locate <geonames|census|both>` names those places as `spatial` Locations. Up to 40 of the densest ~110 m coordinate cells are looked up with [`qsv geocode`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md), so its caches, rate limiting and URL overrides apply. The same out-of-range and (0, 0) rows the bbox ignores are left out here too. Every result is **weighted by how many rows its cell holds**, so a few stray points cannot outvote the bulk of the data.
+
+| Mode | Adds |
+|---|---|
+| `geonames` (offline index) | a `prefLabel` on the bbox Location: the nearest place that 80% of the sampled rows share, with its `https://sws.geonames.org/<id>/` identifier. If no place reaches 80%, the shared admin1 region is used, then the country. A dataset split between two places is labelled by what they have in common. |
+| `census` ([US Census Geocoder](https://github.com/dathere/qsv/wiki/US-Census-Integration): keyless, cached) | one Location per state, and per county holding at least 5% of the sampled rows (up to 10), each keyed by its Census GEOID. A file **without coordinates** but with a state column (header mentioning "state"; USPS code, FIPS code or name) gets its states from that column. This needs the `viz` feature, which qsvdp lacks. |
+| `both` | both of the above |
+
+Every mode also adds the coordinates' centroid. A lookup that cannot run, for example offline or during a Census outage, is noted in `projection_warnings`, and the bounding box is kept. Without `--locate`, nothing changes.
+
+```bash
+# Boston 311 sample: "Massachusetts, United States" + Massachusetts (25) + Suffolk County (25025)
+qsv profile boston311.csv --locate both --validate
+```
+
 ### Supplied, discovered, inferred: who wins
 
 Values qsv *measures* (byte size, checksum, bbox, temporal coverage, CSVW schema, quality measurements) always come from the file. Values qsv *generates or detects* form an **inferred tier**: description, language, update schedule, temporal resolution, and a URL used as `identifier`. Anything you supply (`--initial-context`, a spec) beats them, and so does the publisher's own [discovered DCAT](#url-inputs--dcat-discovery). The output's `projection_provenance` block lists each inferred value as `inferred`, or `replaced` once discovery or an override superseded it.
