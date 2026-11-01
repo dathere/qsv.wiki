@@ -150,7 +150,7 @@ The local check and data.gov's validator use the same schema bundle. It is still
 3. At <https://harvest.data.gov/validate/>, choose `dcatus3.0 catalog` and **upload** `data.json`. Uploading checks the exact bytes. Pasted text can be silently altered (an em-dash, for example), so a pass would not prove anything about the file you publish.
 4. Also upload a copy you have broken on purpose, for example with `contactPoint` deleted. It must fail. Otherwise you can't tell a real pass from a page that didn't re-run.
 
-The Catalog emitted by 24.0.0 passed data.gov's validator when it was released.
+The Catalog emitted by 24.0.0 passed data.gov's validator when it was released. On 2026-11-01, unreleased master output passed it with no errors. That Catalog was `boston311-100.csv` profiled with `--catalog --validate --locate both` and every seed field from [`dcat-init-context.json`](https://github.com/dathere/qsv/blob/master/tests/resources/profile/dcat-init-context.json): 31 Dataset properties, including the computed `temporal`, `temporalResolution`, `hasQualityMeasurement`, `language` and named `spatial` Locations, and 21 Distribution properties. The negative control, the same file with `contactPoint` deleted, was rejected with `'contactPoint' is a required property`.
 
 ## See also
 
