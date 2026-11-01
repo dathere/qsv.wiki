@@ -198,6 +198,7 @@ DataPusher+ reads the `ckan` block of the same output; the projection is unchang
 ## See also
 
 - [Metadata & Profiling](Metadata-Profiling): output blocks, profiles, validation, seeding
+- [DCAT-US v3](DCAT-US-v3): GSA guidance, migration steps, computed properties, how validation matches data.gov's
 - [Recipe: CKAN Integration](Recipe-CKAN-Integration)
 - [`docs/help/profile.md`](https://github.com/dathere/qsv/blob/master/docs/help/profile.md): canonical flag reference
 - [GSA DCAT-US](https://github.com/GSA/dcat-us): the schema, migration guide and conformance examples

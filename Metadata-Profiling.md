@@ -49,7 +49,7 @@ Skip blocks you don't need: `--no-projection` drops the projection block (keepin
 
 `--validate` checks the emitted projection against the active profile's declared validators (see table above). By default violations are appended to `projection_warnings`. Add `--strict` to **fail the command** on Required-severity findings instead of just warning (24.0.0+; on 23.0.1 and earlier it aborted on any finding).
 
-Step-by-step, from a bare CSV to a projection that passes `--strict`: [Recipe: DCAT-US v3 for data.gov](Recipe-DCAT-US-data-gov).
+Step-by-step, from a bare CSV to a projection that passes `--strict`: [Recipe: DCAT-US v3 for data.gov](Recipe-DCAT-US-data-gov). How DCAT-US validation mirrors data.gov's validator, and how `profile` follows GSA's migration guide: [DCAT-US v3](DCAT-US-v3).
 
 > [!NOTE]
 > **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** DCAT-US validation is stricter and more precise ([#4632](https://github.com/dathere/qsv/pull/4632), [#4633](https://github.com/dathere/qsv/pull/4633)):
@@ -218,6 +218,7 @@ The `croissant` profile renders per-column descriptive statistics as Croissant a
 ## See also
 
 - [`/docs/help/profile.md`](https://github.com/dathere/qsv/blob/master/docs/help/profile.md) — canonical flag reference
+- [DCAT-US v3](DCAT-US-v3) — GSA guidance, migration steps applied, and how `--validate` matches data.gov's validator
 - [`resources/profiles/README.md`](https://github.com/dathere/qsv/blob/master/resources/profiles/README.md) — profile YAML schema & authoring guide
 - [Validation & Schema](Validation-and-Schema) — `validate` / `schema` / `sniff`
 - [Aggregation & Statistics → stats](Aggregation-and-Statistics#stats) — the stats `profile` computes

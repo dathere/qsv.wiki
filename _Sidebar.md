@@ -16,6 +16,7 @@
 - [SQL & Polars](SQL-and-Polars)
 - [Validation & Schema](Validation-and-Schema)
 - [Metadata Profiling (profile)](Metadata-Profiling)
+  - [DCAT-US v3](DCAT-US-v3)
 - [Conversion & I/O](Conversion-and-IO)
 - [Geospatial](Geospatial)
 - [Visualization (viz)](Visualization)
