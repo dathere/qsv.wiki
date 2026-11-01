@@ -98,7 +98,7 @@ The values qsv measures from the file (byte size, checksum, bbox, temporal cover
 
 - **One statistics pass.** `profile` computes its own statistics in-process and reuses them for every derived property.
 - **A capped `--locate` sample.** Place lookups use at most 40 of the densest coordinate cells, each weighted by its row count, not every row.
-- **Costly checks only with `--validate`.** The duplicate-row count hashes every full row (measured: +223 MB peak RSS on a 1M-row, 149 MB file), and the CSV structure/UTF-8 check runs `qsv validate`. Both run only with `--validate`, so a default run stays light.
+- **Costly checks only with `--validate`.** The duplicate-row count hashes every full row, and the CSV structure/UTF-8 check runs `qsv validate`. Both run only with `--validate`, so a default run stays light. On the 1M-row, 255 MB [LA crime file](#worked-example-a-popular-data-gov-dataset-v11-to-v3) (release build, Apple M4 Max), `profile --catalog` peaks at about 340 MB in 2.5 s; adding `--validate` raises that to about 970 MB in 2.8 s, nearly all of it the duplicate-row count (`qsv validate` itself stays under 25 MB).
 - **Cached describegpt answers.** `--infer` honors describegpt's cache, so re-profiling the same file doesn't call the LLM again.
 - **No network by default.** `--locate` and `--infer` are opt-in. With them off, the output depends only on the file and your inputs, so it is reproducible.
 
@@ -150,7 +150,39 @@ The local check and data.gov's validator use the same schema bundle. It is still
 3. At <https://harvest.data.gov/validate/>, choose `dcatus3.0 catalog` and **upload** `data.json`. Uploading checks the exact bytes. Pasted text can be silently altered (an em-dash, for example), so a pass would not prove anything about the file you publish.
 4. Also upload a copy you have broken on purpose, for example with `contactPoint` deleted. It must fail. Otherwise you can't tell a real pass from a page that didn't re-run.
 
-The Catalog emitted by 24.0.0 passed data.gov's validator when it was released. On 2026-11-01, unreleased master output passed it with no errors. That Catalog was `boston311-100.csv` profiled with `--catalog --validate --locate both` and every seed field from [`dcat-init-context.json`](https://github.com/dathere/qsv/blob/master/tests/resources/profile/dcat-init-context.json): 31 Dataset properties, including the computed `temporal`, `temporalResolution`, `hasQualityMeasurement`, `language` and named `spatial` Locations, and 21 Distribution properties. The negative control, the same file with `contactPoint` deleted, was rejected with `'contactPoint' is a required property`.
+The Catalog emitted by 24.0.0 passed data.gov's validator when it was released.
+
+### Worked example: a popular data.gov dataset, v1.1 to v3
+
+[Crime Data from 2020 to Present](https://catalog.data.gov/dataset/crime-data-from-2020-to-present) (City of Los Angeles) is one of data.gov's most-viewed datasets. data.gov harvests it as a DCAT-US **v1.1** record, so it makes a realistic migration test: 1,004,894 rows (255 MB), two date columns in US `04/11/2021 12:00:00 AM` format, latitude/longitude with placeholder `(0, 0)` rows, and English free text.
+
+```bash
+# The data, and the publisher's own v1.1 record as data.gov holds it
+curl -L -o lacrime.csv 'https://data.lacity.org/api/views/2nrs-mtv8/rows.csv?accessType=DOWNLOAD'
+curl -s 'https://catalog.data.gov/api/dataset/crime-data-from-2020-to-present' | jq '.results[0].dcat' > la-v11.json
+
+# Map the v1.1 fields to the CKAN package terms profile reads
+jq '(first(.distribution[] | select(.describedBy))) as $d | {package: {
+  title, notes: .description, name: .identifier, publisher: .publisher.name,
+  contact_point: {fn: .contactPoint.fn, hasEmail: .contactPoint.hasEmail},
+  license_id: .license, metadata_created: .issued, metadata_modified: .modified,
+  landing_page: .landingPage, tags: .keyword, groups: [.theme[] | {title: .}],
+  access_level: .accessLevel, data_dictionary: $d.describedBy, describedByType: $d.describedByType
+}, resource: {url: "https://data.lacity.org/api/views/2nrs-mtv8/rows.csv?accessType=DOWNLOAD"}}' la-v11.json > la-seed.json
+
+qsv profile lacrime.csv --catalog --validate --locate both --initial-context la-seed.json
+jq '.projection' lacrime.metadata.json > data.json
+```
+
+The v1.1 record's plain-string `landingPage` and `describedBy` (with `describedByType`) became v3 objects, the license moved to the Distribution, and the `Public Safety` theme became a `Concept`. From the data, qsv added:
+
+- `temporal`: one `PeriodOfTime` per date column, 2020-01-01 to 2025-03-28. The publisher's title says "2020 to 2024"; the data runs further.
+- `spatial`: a bounding box over Los Angeles that leaves out 2,240 rows at `(0, 0)` or out of range (noted in `projection_warnings`), plus Census Locations for California (`06`) and Los Angeles County (`06037`).
+- `spatialResolutionInMeters` `11.1`, from the 4-decimal coordinates; `language` `en`.
+- `hasQualityMeasurement`: 80.13% of cells non-empty, 13 columns with gaps, no duplicate rows, valid UTF-8 CSV.
+- `csvw:tableSchema` with `DR_NO` as the primary key.
+
+On 2026-11-01, this Catalog, made by unreleased master, passed <https://harvest.data.gov/validate/> (`dcatus3.0 catalog`, uploaded) with **no validation errors**. The same file with `contactPoint` deleted was rejected with `'contactPoint' is a required property`. data.gov's most popular dataset, [Electric Vehicle Population Data](https://catalog.data.gov/dataset/electric-vehicle-population-data) (Washington State), passed too.
 
 ## See also
 
