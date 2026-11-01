@@ -128,6 +128,13 @@ qsv describegpt data.csv --all --format json -o data.describegpt.json
 qsv profile data.csv --describegpt data.describegpt.json --tag-vocab themes.csv --validate
 ```
 
+### CKAN groups as `theme`
+
+> [!NOTE]
+> **Unreleased (after 27.0.1)** ([#4972](https://github.com/dathere/qsv/pull/4972)).
+
+When the package comes from CKAN (`--initial-context`, or DataPusher+), each of its groups becomes a `theme` Concept: the group's title as `prefLabel`, its description as `definition`, and `inScheme` the portal's own group list, such as `{"@id": "https://data.wprdc.org/group/", "title": "data.wprdc.org groups"}`. The portal is read from the resource URL, or the input URL, when it has CKAN's `/dataset/` path; a linked resource hosted elsewhere is not mistaken for the portal. Without such a URL the scheme is titled "CKAN groups". Both titles are in the profile's `concept_schemes` vocabulary.
+
 ### Supplied, discovered, inferred: who wins
 
 Values qsv *measures* (byte size, checksum, bbox, temporal coverage, CSVW schema, quality measurements) always come from the file. Values qsv *generates or detects* form an **inferred tier**: description, language, update schedule, temporal resolution, and a URL used as `identifier`. Anything you supply (`--initial-context`, a spec) beats them, and so does the publisher's own [discovered DCAT](#url-inputs--dcat-discovery). The output's `projection_provenance` block lists each inferred value as `inferred`, or `replaced` once discovery or an override superseded it.
