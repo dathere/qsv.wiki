@@ -25,7 +25,7 @@ These are the sources qsv follows. When GSA's prose and its schema disagree, qsv
 
 ### v3 is plain JSON, not JSON-LD
 
-GSA removed the JSON-LD context and SHACL shapes from the v3 repository. v3 is **plain JSON validated by JSON Schema 2020-12**:
+GSA retired the JSON-LD context and SHACL shapes, moving them aside in the v3 repository. v3 is **plain JSON validated by JSON Schema 2020-12**:
 
 - keys are unprefixed (`title`, not `dct:title`);
 - `@type` values are unprefixed (`Dataset`, `Distribution`, `Catalog`, `Location`, …);
@@ -46,7 +46,7 @@ GSA's [fields not in the v3.0 core schema](https://resources.data.gov/resources/
 
 ## The migration steps, applied
 
-GSA's [Technical Migration Guide](https://resources.data.gov/resources/dcat-us-3-migration/) lists 16 steps for turning a v1.1 record into a v3.0 record. `profile` applies them when it builds the record, so a CKAN package or a seed file written in v1.1 terms still produces valid v3. Each rule lives in [`dcat-us-v3.yaml`](https://github.com/dathere/qsv/blob/master/resources/profiles/dcat-us-v3.yaml), next to a comment citing its step.
+GSA's [Technical Migration Guide](https://resources.data.gov/resources/dcat-us-3-migration/) lists 16 steps for turning a v1.1 record into a v3.0 record. `profile` applies them when it builds the record, so a CKAN package or a seed file written in v1.1 terms still produces valid v3. Each rule lives in [`dcat-us-v3.yaml`](https://github.com/dathere/qsv/blob/master/resources/profiles/dcat-us-v3.yaml). Some of its comments cite step numbers from an earlier edition of the guide, which GSA has since renumbered; the table below uses the current numbers.
 
 | Step | What `profile` does |
 |---|---|
@@ -58,7 +58,7 @@ GSA's [Technical Migration Guide](https://resources.data.gov/resources/dcat-us-3
 | [6: license on Distribution](https://resources.data.gov/resources/dcat-us-3-migration/#step-6--add-license-to-distribution-objects) | `license` goes on the Distribution, with CKAN license ids such as `cc-by` mapped to their URLs. `--dcat-legacy-license` also keeps a Dataset-level copy |
 | [7: `rights` array](https://resources.data.gov/resources/dcat-us-3-migration/#step-7--convert-rights-to-an-array) | a single string is wrapped in an array |
 | [8: `describedBy`](https://resources.data.gov/resources/dcat-us-3-migration/#step-8--upgrade-describedby-and-remove-describedbytype) | a data-dictionary URL becomes a `Distribution` object, and `describedByType` becomes its `mediaType` |
-| [10: `conformsTo`](https://resources.data.gov/resources/dcat-us-3-migration/#step-10--upgrade-conformsto-on-dataset-and-distribution) | a `Standard` object on the Dataset |
+| [10: `conformsTo`](https://resources.data.gov/resources/dcat-us-3-migration/#step-10--upgrade-conformsto-on-dataset-and-distribution) | a `Standard` object on the Dataset, and on the Distribution when the resource supplies one (a bare identifier is wrapped as a `Standard`) |
 | [11: `landingPage`](https://resources.data.gov/resources/dcat-us-3-migration/#step-11--upgrade-landingpage) | a `Document` object, titled with the dataset title when no page title is given (GSA requires one) |
 | [12: `issued`](https://resources.data.gov/resources/dcat-us-3-migration/#step-12--normalize-issued) | normalized like `modified` |
 | [14: Catalog `conformsTo`](https://resources.data.gov/resources/dcat-us-3-migration/#step-14--update-conformsto-on-the-catalog) | `--catalog` writes a `Standard` keyed `identifier: "https://resources.data.gov/dcat-us/3.0.0"`. That IRI is an identifier and is not meant to resolve |
@@ -116,6 +116,8 @@ data.gov's validator checks submissions against GSA's JSON Schema bundle. qsv sh
   - the Catalog overlay passes the record through unchanged.
 
 ### What qsv checks, and why
+
+These checks shipped in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0) ([#4632](https://github.com/dathere/qsv/pull/4632), [#4633](https://github.com/dathere/qsv/pull/4633)).
 
 | Check | Why it matters |
 |---|---|
