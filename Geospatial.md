@@ -338,7 +338,7 @@ qsv geocode cache-prune --older-than 2025-01-01
 qsv geocode cache-info
 ```
 
-`cache-prune` is the tool for honoring data-retention policies without discarding the whole cache; `cache-info` emits a JSON summary you can pipe into other commands.
+`cache-prune` is the tool for honoring data-retention policies without discarding the whole cache; `cache-info` emits a JSON summary you can pipe into other commands: since 28.0.0, each cache's real `entry_count`, its `oldest_entry`/`newest_entry` timestamps, and any `undecodable_entries` (which `cache-prune` removes), where it used to print `unknown` ([#4966](https://github.com/dathere/qsv/pull/4966), [#4983](https://github.com/dathere/qsv/pull/4983); details in [Stats Cache & Caching](Stats-Cache-and-Caching)).
 
 See also: [`/docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md), [Geonames](https://www.geonames.org/), [MaxMind GeoLite2](https://www.maxmind.com/en/geolite-free-ip-geolocation-data), [OpenCage API](https://opencagedata.com/api), [NYC Geoclient](https://api-portal.nyc.gov), [US Census Geocoder](https://geocoding.geo.census.gov/geocoder/), [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment), [Lookup Tables](Lookup-Tables) — for fallback when `geocode` misses.
 

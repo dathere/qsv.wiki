@@ -151,6 +151,8 @@ Automatic [content-language detection](#automatic-content-language-detection-new
 
 Detection now requires **agreement across chunks** rather than confidence on one, so a confidently-wrong reading of proper nouns no longer wins.
 
+*(28.0.0)* Two fixes stop the gate from being passed trivially. Each distinct value now goes into the sample once: a column holding only "Central Park" used to contribute it three times (top frequency value, min and max), and three identical chunks agreed on Spanish; `profile` already counted each value once ([#4976](https://github.com/dathere/qsv/pull/4976)). And each chunk must hold at least 10 letters in runs of two or more, so identifier-like values (`n1 n2 … n20`, once read as Welsh) carry no language; text in scripts written without spaces (Japanese, Chinese) still counts; this applies to `profile` and `viz smart` too ([#4979](https://github.com/dathere/qsv/pull/4979)).
+
 ### Output formats
 
 `describegpt` emits **Markdown** (default), **JSON**, **TOON** ([Toon Format](https://toonformat.dev/) — a compact JSON encoding designed for LLM prompts), **JSONSchema**, **SemanticMd**, and **OKF** (the last three dictionary-centric — see below). See [`docs/describegpt/`](https://github.com/dathere/qsv/tree/master/docs/describegpt) for examples of each.
@@ -372,6 +374,19 @@ Override the Markdown layout that `describegpt` emits with a TOML file of MiniJi
 ```bash
 qsv describegpt customers.csv --all --markdown-template team-style.toml > customers-dictionary.md
 ```
+
+### Answer cache
+
+`describegpt` caches each LLM answer, on disk by default or in Redis with `--redis-cache`, so an identical re-run costs no inference:
+
+```bash
+qsv describegpt data.csv --all                          # served from the cache on a re-run
+qsv describegpt data.csv --description --tags --fresh   # ask again and overwrite those entries
+qsv describegpt data.csv --dictionary --forget          # remove one cached answer, then exit
+qsv describegpt --flush-cache                           # remove every disk-cache entry (add --redis-cache for Redis)
+```
+
+> **28.0.0 ([#4970](https://github.com/dathere/qsv/pull/4970), [#4971](https://github.com/dathere/qsv/pull/4971), [#4978](https://github.com/dathere/qsv/pull/4978), [#4980](https://github.com/dathere/qsv/pull/4980)): the cache now does what these options say.** Before, `--forget` reported "Found and removed" but removed nothing (on disk or Redis); `--fresh` didn't replace the cached answer; with `--format json` or `toon`, the Description, Tags and Prompt phases of an `--all` run never hit the cache; and on Redis, dropping a bad entry (after a failed `--prompt` SQL query) did nothing. A dictionary answer that matches none of the columns (usually malformed JSON) is no longer cached, so a re-run asks the LLM again. `--forget` needs no API key, handles every selected phase (all of them with no phase flag), and completes a short `--model` name (`gpt-oss-20b` → `openai/gpt-oss-20b`) from the server's model list when it can reach it.
 
 ### Lower LLM cost in 20.1.0
 

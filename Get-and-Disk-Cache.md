@@ -194,7 +194,7 @@ qsv get cache-set-policy data.csv --refresh=never
 - `--sample <n>` / `--offset <mb>` / `--random` — preview a single source without caching (see [Sampling preview](#sampling-preview---sample) above).
 - `--timeout <secs>` — request timeout (default `60`; `0` = no timeout). For cache downloads it's an inactivity timeout; for preview mode (`--sample`/`--offset`/`--random`) a total-request timeout.
 - `--cache-dir <dir>` — cache directory (default `~/.qsv-cache`; overrides `QSV_CACHE_DIR`).
-- `-o, --output <file>` — for a single source, also write the fetched (decompressed) data to `<file>` (use `-` for stdout).
+- `-o, --output <file>` — for a single source, also write the fetched (decompressed) data to `<file>` (use `-` for stdout). Overwriting an existing file never exposes the new contents: the replacement is written owner-only (`0600`), then takes the old file's mode and group, without setuid/setgid bits *(28.0.0, [#4948](https://github.com/dathere/qsv/pull/4948); also `get cache-fetch`)*.
 - `-q, --quiet` — suppress progress/summary output on stderr.
 
 ## Environment variables

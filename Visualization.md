@@ -33,6 +33,7 @@ A single page rendering **every** chart type below, generated from the sample da
 - **▶ View the gallery** (rendered): <https://dathere.github.io/qsv/gallery.html>
 - Raw HTML (downloads / shows source): <https://raw.githubusercontent.com/dathere/qsv/master/examples/viz/gallery.html>
 - The datasets + a copy-paste command per chart: [`examples/viz/README.md`](https://github.com/dathere/qsv/blob/master/examples/viz/README.md)
+- The WPRDC 2-1-1 and Boston 311 Data Schematics each have a **"Make it a Live Data Schematic"** how-to: download the page and the exact data it was rendered from, register it with qsv-clientd, and open it from disk ([live mode](#live-mode-with-qsv-clientd)). The two data files too large to commit are attached to the [27.0.1 release](https://github.com/dathere/qsv/releases/tag/27.0.1) *(28.0.0, [#4952](https://github.com/dathere/qsv/pull/4952))*.
 
 _The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer, sunburst` dashboard) render their in-sector labels **radially** — running along each ring's spoke — a plotly.js 3.6 refinement that keeps deep-path labels legible instead of clipping them tangentially._
 
@@ -409,7 +410,7 @@ A Data Schematic in an iframe talks to the page around it with `postMessage`. Ea
 | schematic → host | `{qsvVizReveal: "bottom"}` | The data viewer opened: if the iframe's bottom edge is below the window, scroll it into view. |
 | schematic → host | `{qsvVizReveal: "top", qsvVizOffset: <px>}` | Scroll to the iframe's top plus the offset, minus 80px. |
 
-Use `behavior: "instant"` for the reveal scrolls; a smooth scroll can be cancelled by layout work on a busy page. Frame the schematic with `scrolling="no"` and `overflow: hidden`, and add `allow="fullscreen"` if the panels' fullscreen button should work. The height is only reported from schematics rendered by a qsv release after 27.0.1, so fall back to a fixed height when none arrives. The [gallery](#gallery) is a working example: its generator, [`gen_gallery.py`](https://github.com/dathere/qsv/blob/master/examples/viz/gen_gallery.py), carries the listener.
+Use `behavior: "instant"` for the reveal scrolls; a smooth scroll can be cancelled by layout work on a busy page. Frame the schematic with `scrolling="no"` and `overflow: hidden`, and add `allow="fullscreen"` if the panels' fullscreen button should work. The height is only reported from schematics rendered by qsv 28.0.0 or later, so fall back to a fixed height when none arrives. The [gallery](#gallery) is a working example: its generator, [`gen_gallery.py`](https://github.com/dathere/qsv/blob/master/examples/viz/gen_gallery.py), carries the listener.
 
 ## The Data Dictionary
 
@@ -847,6 +848,8 @@ qsv viz choropleth western_states.csv --locations state --value wind_capacity_gw
     --geojson western_states.geojson --feature-id-key id --map --style carto-positron \
     -o choropleth_map.html
 ```
+
+`--color` and `--size` are numeric encodings in `viz map` and `viz geo`. To color points by a category (e.g. `Borough`), use `--series`. Since 28.0.0, a non-numeric `--color`/`--size` column gets an error naming it, instead of dropping every row and blaming `--lat`/`--lon` ([#4959](https://github.com/dathere/qsv/pull/4959)).
 
 > [!NOTE]
 > `--ohlc-open` is spelled out (not `--open`) because `--open` already means "open the result in a browser".

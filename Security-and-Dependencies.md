@@ -24,6 +24,8 @@ issues automatically.
 which holds the vetted ignore list described below. The same file applies when
 you run `cargo audit` locally.
 
+**CI hardening** *(28.0.0)*. Every workflow declares least-privilege `GITHUB_TOKEN` permissions: `contents: read` for test and lint workflows, and `contents: write` only on the publish job that uploads release assets ([#4985](https://github.com/dathere/qsv/pull/4985), [#4986](https://github.com/dathere/qsv/pull/4986)). Third-party actions are pinned to full commit SHAs with a `# <version>` comment, so a moved or compromised tag can't change what runs, and Dependabot keeps them current ([#4957](https://github.com/dathere/qsv/pull/4957)).
+
 ## Two ways qsv handles a finding
 
 ### 1. Patch the fork
