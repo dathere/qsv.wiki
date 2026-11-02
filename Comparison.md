@@ -9,12 +9,12 @@ A short, honest comparison of qsv against neighboring tools. The deep numbers li
 
 ## qsv vs xsv
 
-[xsv](https://github.com/BurntSushi/xsv) is the original Rust CSV tool from [BurntSushi](https://github.com/BurntSushi). qsv is a **maintained, multithreaded fork** that adds many commands and features. xsv has been on minimal-maintenance status since ~2019.
+[xsv](https://github.com/BurntSushi/xsv) is the original Rust CSV tool from [BurntSushi](https://github.com/BurntSushi). qsv is a **maintained, multithreaded fork**: forked in September 2021, it has since grown into a general-purpose data-wrangling toolkit ([README → Origins](https://github.com/dathere/qsv#origins)). xsv's last release was 0.13.0, and its GitHub repository is now archived.
 
-| | xsv 0.13 | qsv 21+ |
+| | xsv 0.13 | qsv 28 |
 |---|---|---|
-| Commands | ~13 | 70+ |
-| Multithreaded | No | Many commands (🚀 / 🏎️) |
+| Commands | 20 | 80 (across all [variants](Binary-Variants)) |
+| Multithreaded | `frequency`, `split` and `stats`, with an index (`--jobs`) | Many commands, many without an index (🚀 / 🏎️) |
 | Polars-powered SQL | No | `sqlp`, `joinp`, `pivotp`, `scoresql` |
 | JSON Schema validation | No | `validate` (with custom keywords) |
 | Geocoding | No | `geocode` |
@@ -23,10 +23,10 @@ A short, honest comparison of qsv against neighboring tools. The deep numbers li
 | Embedded scripting DSL | No | Luau and Python |
 | External-* commands | No | `extsort`, `extdedup` |
 | Apache DataSketches | No | `--cardinality-method approx`, `--quantile-method approx`, `frequency --sketch-method frequent_items` |
-| `stats` output columns | 12 (default), 14 (`--everything`) | 27 (default), 48 (`--everything`) — see [legacy wiki page](xsv-0.13.0-%60stats%60-compared-with-qsv-1.0.0-%60stats%60) |
-| Ongoing Development | Archived | Active |
+| `stats` output columns | 12 (default), 14 (`--everything`) | 28 (default), 48 (`--everything`) — see [legacy wiki page](xsv-0.13.0-%60stats%60-compared-with-qsv-1.0.0-%60stats%60) |
+| Ongoing Development | Archived | Active (frequent releases) |
 
-**Migration path:** install `qsvlite` — it's the xsv-compatible subset, with the same flags and command set. Or install full `qsv` for everything.
+**Migration path:** if you want the same experience and feature set as xsv, install `qsvlite` (the README's recommendation for xsv migrants): all feature-gated commands are left out, and it's ~16% of `qsv`'s size. Or install full `qsv` for everything.
 
 ## qsv vs csvkit
 
@@ -60,8 +60,8 @@ A short, honest comparison of qsv against neighboring tools. The deep numbers li
 
 **Where qsv shines:**
 
-- 48-metric stats with guaranteed type inference.
-- JSON Schema validation at 780k rows/sec.
+- Up to 48 summary statistics with guaranteed type inference.
+- JSON Schema validation at up to 1,338,688 rows/sec.
 - Polars-powered SQL and asof joins.
 - Integrated AI workflows.
 - MCP server / Cowork plugin / qsv pro ecosystem.
