@@ -9,7 +9,7 @@ This page covers what qsv does specifically for v3: how it follows GSA's guidanc
 
 ```bash
 qsv profile data.csv --catalog --validate --strict --initial-context seed.json
-jq '.projection' data.metadata.json > data.json
+jq '.projection' data.csv.metadata.json > data.json
 ```
 
 ## GSA guidance
@@ -79,7 +79,7 @@ Many v3 properties are facts **about the file**. They are tedious and error-pron
 
 The [Computed DCAT-US v3 properties](Metadata-Profiling#computed-dcat-us-v3-properties) table on the Metadata Profiling page gives the source of each one. For v3 specifically:
 
-- **`spatial`** comes from latitude/longitude columns or, without them, a WKT `POINT` column ([#4974](https://github.com/dathere/qsv/pull/4974)).
+- **`spatial`** comes from latitude/longitude columns or, without them, a WKT `POINT` column (*Unreleased (after 27.0.1)*, [#4974](https://github.com/dathere/qsv/pull/4974)).
 - **`temporal`, `spatial` and `language`** are three of the four fields GSA singles out as [most likely to fail validation](https://resources.data.gov/resources/dcat-us3/#who-needs-to-act-and-when). qsv builds them in the required object shapes from the data, so they don't have to be hand-converted.
 - **`hasQualityMeasurement`** replaces v1.1's `dataQuality` flag, as GSA's [fields not in the v3.0 core schema](https://resources.data.gov/resources/dcat-us3/#fields-not-in-the-v30-core-schema) directs. Its measurements are [DQV](https://www.w3.org/TR/vocab-dqv/) with W3C [`ldqd`](https://www.w3.org/2016/05/ldqd) dimensions: completeness always, plus duplicate rows and CSV/UTF-8 validity with `--validate`.
 - **`accrualPeriodicity`** is emitted only when the dates step by one exact calendar interval at least 90% of the time. Event timestamps, such as 311 requests, say nothing about how often a dataset is updated, so they get none.
@@ -87,13 +87,13 @@ The [Computed DCAT-US v3 properties](Metadata-Profiling#computed-dcat-us-v3-prop
 - **`description`**: `--describegpt` / `--infer` supply one from an LLM, after checking it. When there is none, a factual summary is written from the statistics. Either way it carries a disclosure that it was generated and keeps a Recommended review warning, so a generated description is never passed off as human-authored.
 
 > [!NOTE]
-> **Unreleased (after 27.0.1)** ([#4967](https://github.com/dathere/qsv/pull/4967), [#4968](https://github.com/dathere/qsv/pull/4968), [#4969](https://github.com/dathere/qsv/pull/4969), [#4972](https://github.com/dathere/qsv/pull/4972)): the computed properties, `--locate`, the LLM inputs and the CKAN-group themes. 27.0.1 emits the field shapes above, but computes fewer of them.
+> **Unreleased (after 27.0.1)** ([#4967](https://github.com/dathere/qsv/pull/4967), [#4968](https://github.com/dathere/qsv/pull/4968), [#4969](https://github.com/dathere/qsv/pull/4969), [#4972](https://github.com/dathere/qsv/pull/4972), [#4973](https://github.com/dathere/qsv/pull/4973), [#4974](https://github.com/dathere/qsv/pull/4974), [#4975](https://github.com/dathere/qsv/pull/4975)): the computed properties, `--locate` (including county columns), the WKT `POINT` fallback for `spatial`, the LLM inputs, the CKAN-group themes and the lighter duplicate-row count. 27.0.1 emits the field shapes above, but computes fewer of them.
 
-`contactPoint` is never inferred. The dataset's `identifier` falls back to its source URL only for URL inputs, and with a review warning.
+`contactPoint` is never inferred. When no identifier is supplied, the dataset's `identifier` falls back to the resource URL, with a review warning. That URL is the input URL for URL inputs, or a seeded `resource.url` (for example, a CKAN resource's) for local files. It must be an absolute IRI.
 
 ### Who wins
 
-The values qsv measures from the file (byte size, checksum, bbox, temporal coverage, column schema, quality) always come from the file. Generated or detected values form an **inferred tier**. Anything you supply (`--initial-context`, a spec) or that the publisher's discovered DCAT provides replaces them. `projection_provenance` records which values were inferred. See [Supplied, discovered, inferred: who wins](Metadata-Profiling#supplied-discovered-inferred-who-wins).
+The values qsv measures from the file (byte size, checksum, bbox, temporal coverage, column schema, quality) always come from the file. Values it generates, detects or estimates form an **inferred tier**. These include the temporal and spatial resolution, and a Distribution `modified` taken from `Last-Modified`. Anything you supply (`--initial-context`, a spec) or that the publisher's discovered DCAT provides replaces them. `projection_provenance` records which values were inferred. It also lists the LLM dictionary's column annotations (*Unreleased*, [#4981](https://github.com/dathere/qsv/pull/4981)); discovered DCAT has no per-column metadata, so only a `dataset_info` override replaces those. See [Supplied, discovered, inferred: who wins](Metadata-Profiling#supplied-discovered-inferred-who-wins).
 
 ### Kept cheap
 
@@ -101,7 +101,7 @@ The values qsv measures from the file (byte size, checksum, bbox, temporal cover
 - **A capped `--locate` sample.** Place lookups use at most 40 of the densest coordinate cells, each weighted by its row count, not every row.
 - **Costly checks only with `--validate`.** The duplicate-row count is one more pass over the file, and the CSV structure/UTF-8 check runs `qsv validate`. Both run only with `--validate`, so a default run stays light. On the 1M-row, 255 MB [LA crime file](#worked-example-a-popular-datagov-dataset-v11-to-v3) (release build, Apple M4 Max), `profile --catalog` peaks at about 360 MB in 2.4 s; adding `--validate` raises that to about 450 MB in 3.1 s. *Unreleased (after 27.0.1) ([#4975](https://github.com/dathere/qsv/pull/4975)):* the duplicate-row count keeps a 128-bit hash per distinct row instead of every full row. Before that, `--validate` peaked at about 990 MB on this file.
 - **Cached describegpt answers.** `--infer` honors describegpt's cache, so re-profiling the same file doesn't call the LLM again.
-- **No network by default.** `--locate` and `--infer` are opt-in. With them off, the output depends only on the file and your inputs, so it is reproducible.
+- **No network for local files by default.** `--locate` and `--infer` are opt-in. With them off, a local file's output depends only on the file and your inputs, so it is reproducible. A URL input always goes to the network: qsv downloads the file, probes it for the publisher's DCAT markup (turn this off with `--no-dcat-discovery`) and reads its `Last-Modified` header.
 
 ## How `--validate` matches GSA's validator
 
@@ -147,7 +147,7 @@ A further test checks every field in `dcat-us-v3.yaml` against the bundle, so a 
 The local check and data.gov's validator use the same schema bundle. It is still worth one external check before registering a harvest source:
 
 1. Profile with `--catalog`: data.gov's validator offers **`dcatus3.0 catalog`** as its only v3 option, so a Dataset-only record has nothing to check it against there.
-2. Extract the Catalog: `jq '.projection' data.metadata.json > data.json`.
+2. Extract the Catalog: `jq '.projection' data.csv.metadata.json > data.json`.
 3. At <https://harvest.data.gov/validate/>, choose `dcatus3.0 catalog` and **upload** `data.json`. Uploading checks the exact bytes. Pasted text can be silently altered (an em-dash, for example), so a pass would not prove anything about the file you publish.
 4. Also upload a copy you have broken on purpose, for example with `contactPoint` deleted. It must fail. Otherwise you can't tell a real pass from a page that didn't re-run.
 
@@ -172,7 +172,7 @@ jq '(first(.distribution[] | select(.describedBy))) as $d | {package: {
 }, resource: {url: "https://data.lacity.org/api/views/2nrs-mtv8/rows.csv?accessType=DOWNLOAD"}}' la-v11.json > la-seed.json
 
 qsv profile lacrime.csv --catalog --validate --locate both --initial-context la-seed.json
-jq '.projection' lacrime.metadata.json > data.json
+jq '.projection' lacrime.csv.metadata.json > data.json
 ```
 
 The v1.1 record's plain-string `landingPage` and `describedBy` (with `describedByType`) became v3 objects, the license moved to the Distribution, and the `Public Safety` theme became a `Concept`. From the data, qsv added:
@@ -183,7 +183,7 @@ The v1.1 record's plain-string `landingPage` and `describedBy` (with `describedB
 - `hasQualityMeasurement`: 80.13% of cells non-empty, 13 columns with gaps, no duplicate rows, valid UTF-8 CSV.
 - `csvw:tableSchema` with `DR_NO` as the primary key.
 
-On 2026-11-01, this Catalog, made by unreleased master, passed <https://harvest.data.gov/validate/> (`dcatus3.0 catalog`, uploaded) with **no validation errors**. The same file with `contactPoint` deleted was rejected with `'contactPoint' is a required property`. data.gov's most popular dataset, [Electric Vehicle Population Data](https://catalog.data.gov/dataset/electric-vehicle-population-data) (Washington State), passed too. It has no latitude/longitude columns; with [#4973](https://github.com/dathere/qsv/pull/4973), `--locate census` names Washington and its King, Snohomish, Pierce and Clark counties from the file's `State` and `County` columns.
+On 2026-11-01, this Catalog, made by unreleased master, passed <https://harvest.data.gov/validate/> (`dcatus3.0 catalog`, uploaded) with **no validation errors**. The same file with `contactPoint` deleted was rejected with `'contactPoint' is a required property`. data.gov's most popular dataset, [Electric Vehicle Population Data](https://catalog.data.gov/dataset/electric-vehicle-population-data) (Washington State), passed too. It has no latitude/longitude columns; with *(Unreleased (after 27.0.1))* [#4973](https://github.com/dathere/qsv/pull/4973), `--locate census` names Washington and its King, Snohomish, Pierce and Clark counties from the file's `State` and `County` columns.
 
 ## See also
 

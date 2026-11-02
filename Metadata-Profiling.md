@@ -10,9 +10,9 @@
 
 Under the hood it runs the same statistical + frequency analysis DataPusher+ (DP+) runs in CKAN, builds a Jinja2 evaluation context from the results, and — when a CKAN [scheming](https://github.com/ckan/ckanext-scheming) YAML spec is supplied — evaluates the spec's `formula` / `suggestion_formula` templates against that context. The Jinja2 helpers/filters are a native Rust port of DP+'s `jinja2_helpers.py`, built on [`minijinja`](https://github.com/mitsuhiko/minijinja).
 
-## The five output blocks
+## Output blocks
 
-`profile` emits a single `<input>.metadata.json` carrying up to five top-level blocks:
+`profile` emits a single `<input>.metadata.json` (for `data.csv`, `data.csv.metadata.json`). Five main blocks carry the analysis and the metadata:
 
 | Block | Source | Purpose |
 |---|---|---|
@@ -22,10 +22,20 @@ Under the hood it runs the same statistical + frequency analysis DataPusher+ (DP
 | `ckan` | derived | CKAN-shaped package + resources block DP+ uses to prepopulate CKAN |
 | `projection` | active profile | the dataset re-expressed in the chosen metadata vocabulary |
 
+Supporting blocks appear alongside them:
+
+| Block | When | Purpose |
+|---|---|---|
+| `formula_results` | always | raw per-formula results from a `--spec`, including error strings, for debugging |
+| `projection_warnings` | when there are findings | validation and review findings, each with a severity |
+| `dcat_discovered` | URL inputs whose publisher markup was found | the raw discovered DCAT, before it is merged into `projection` |
+| `projection_provenance` | when the projection holds inferred values | each inferred value's JSON pointer, marked `inferred`, or `replaced` once discovery or an override superseded it *(Unreleased (after 27.0.1), [#4967](https://github.com/dathere/qsv/pull/4967))* |
+| `llm_attribution` | with `--describegpt` / `--infer` | describegpt's attribution footer (command line, API URL, timestamp), kept out of the published description *(Unreleased (after 27.0.1), [#4969](https://github.com/dathere/qsv/pull/4969))* |
+
 Skip blocks you don't need: `--no-projection` drops the projection block (keeping dpp/stats/frequency/ckan); `--no-ckan` drops the CKAN block.
 
 > [!NOTE]
-> **Stats are computed in-process.** `profile` does **not** shell out to `qsv schema` — it builds its own stats cache internally (mode = `ProfileSchema`: schema stats + quartiles + mode) so the descriptive-statistics projection always surfaces the full extended-stat set on a fresh run. It does shell out to `qsv frequency`, `qsv count`, and (when a spec declares validators) `qsv validate`. *(Unreleased (after 27.0.1): `--validate` also runs `qsv validate` once for the CSV-structure / UTF-8 check described under [Computed DCAT-US v3 properties](#computed-dcat-us-v3-properties).)*
+> **Stats are computed in-process.** `profile` does **not** shell out to `qsv schema` — it builds its own stats cache internally (mode = `ProfileSchema`: schema stats + quartiles + mode) so the descriptive-statistics projection always surfaces the full extended-stat set on a fresh run. It does shell out to `qsv frequency`, `qsv count`, and (when a spec declares validators) `qsv validate`. *(Unreleased (after 27.0.1): `--validate` also runs `qsv validate` once for the CSV-structure / UTF-8 check described under [Computed DCAT-US v3 properties](#computed-dcat-us-v3-properties). `--locate` runs `qsv geocode` ([#4968](https://github.com/dathere/qsv/pull/4968)), and `--infer` runs `qsv describegpt` ([#4969](https://github.com/dathere/qsv/pull/4969)).)*
 
 ## Choosing a profile
 
@@ -94,7 +104,7 @@ A bounding box says *where* the coordinates are, not that they are "Boston" or "
 | Mode | Adds |
 |---|---|
 | `geonames` (offline index) | a `prefLabel` on the bbox Location: the nearest place that 80% of the sampled rows share, with its `https://sws.geonames.org/<id>/` identifier. If no place reaches 80%, the shared admin1 region is used, then the country. A dataset split between two places is labelled by what they have in common. |
-| `census` ([US Census Geocoder](https://github.com/dathere/qsv/wiki/US-Census-Integration): keyless, cached) | one Location per state, and per county holding at least 5% of the sampled rows (up to 10), each keyed by its Census GEOID. Region columns, when they resolve, supply them instead, with or without coordinates, since they name every row exactly where the lookup samples cells (the coordinates still give the bounding box, centroid and Geonames label): states from a state column (header mentioning "state"; USPS code, FIPS code or name), and *(Unreleased (after 27.0.1), [#4973](https://github.com/dathere/qsv/pull/4973))* counties from a county column (header mentioning "county"; names such as `King` or `King County`, or 5-digit GEOIDs). County names are matched exactly against the Census county name table, within each row's own state, so `King, WA` is King County, Washington; a name several counties share, such as `Baltimore` in Maryland, is noted and left out rather than guessed. Without a state column, the states are those of the resolved counties. This needs the `viz` feature, which qsvdp lacks. |
+| `census` ([US Census Geocoder](https://github.com/dathere/qsv/wiki/US-Census-Integration): keyless, cached) | one Location for each state and each county holding at least 5% of the sampled rows (the heaviest state always; up to 10 counties), each keyed by its Census GEOID. The threshold keeps a few stray, mis-geocoded rows from adding a state. Region columns, when they resolve, supply them instead, with or without coordinates, since they name every row exactly where the lookup samples cells (the coordinates still give the bounding box, centroid and Geonames label): states from a state column (header mentioning "state"; USPS code, FIPS code or name), and *(Unreleased (after 27.0.1), [#4973](https://github.com/dathere/qsv/pull/4973))* counties from a county column (header mentioning "county"; names such as `King` or `King County`, or 5-digit GEOIDs). County names are matched exactly against the Census county name table, within each row's own state, so `King, WA` is King County, Washington; a name several counties share, such as `Baltimore` in Maryland, is noted and left out rather than guessed. Without a state column, the states are those of the resolved counties. This needs the `viz` feature, which qsvdp lacks. |
 | `both` | both of the above |
 
 Every mode also adds the coordinates' centroid. A lookup that cannot run, for example offline or during a Census outage, is noted in `projection_warnings`, and the bounding box is kept. Without `--locate`, nothing changes.
@@ -111,7 +121,7 @@ qsv profile boston311.csv --locate both --validate
 
 [`describegpt`](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md) writes a description, tags and a data dictionary with an LLM. `profile` can use that output, but only after **checking it**:
 
-- `--describegpt <json>` reads a saved `qsv describegpt --format json` result. It works offline, and also works with MCP sampling.
+- `--describegpt <json>` reads a saved `qsv describegpt --format json` result. It works offline, and accepts a result produced through the MCP server's sampling mode, as long as that describegpt run used `--format json`.
 - `--infer` runs `qsv describegpt --all` on the input, with the LLM configured through describegpt's `QSV_LLM_*` variables. If no LLM is reachable, `profile` warns and keeps the statistics-based description.
 - `--tag-vocab <csv>` is a `tag,description` vocabulary. describegpt only *asks* the model to keep to it, so `profile` enforces it.
 
@@ -119,9 +129,9 @@ qsv profile boston311.csv --locate both --validate
 |---|---|
 | Description | `description`, preferred over the statistics summary. describegpt's attribution footer (its command line, API URL and timestamp) is **not** published: it moves to the `llm_attribution` output block. Instead, the description ends with *"WARNING: Description generated by an LLM (qsv describegpt, model …) and may contain inaccuracies. Verify before using!"* A review warning keeps the generated description visible. |
 | Tags | `keyword`, trimmed and de-duplicated. With `--tag-vocab`, only vocabulary members are kept (the rest are listed in an Info warning), and those members also become `theme` Concepts that carry the vocabulary's description. |
-| Dictionary | the CSVW columns it names get its label in `titles` and its description as `dc:description`. A dictionary that names none of the file's columns is reported and ignored. |
+| Dictionary | the CSVW columns it names get its label in `titles` and its description as `dc:description`. A dictionary that names none of the file's columns is reported and ignored. The column's measured schema (`datatype`, constraints, `required`) is unchanged. |
 
-All of these are *inferred* values, so anything you supply or that discovery finds replaces them (see below).
+All of these are *inferred* values, so anything you supply replaces them (see below). Discovered DCAT can replace the description, keywords and themes. It has no per-column metadata, though, so only a `dataset_info` override in `--initial-context` replaces a dictionary annotation. *(Unreleased, [#4981](https://github.com/dathere/qsv/pull/4981):* the annotations are listed in `projection_provenance` too.)
 
 ```bash
 qsv describegpt data.csv --all --format json -o data.describegpt.json
@@ -137,7 +147,18 @@ When the package comes from CKAN (`--initial-context`, or DataPusher+), each of 
 
 ### Supplied, discovered, inferred: who wins
 
-Values qsv *measures* (byte size, checksum, bbox, temporal coverage, CSVW schema, quality measurements) always come from the file. Values qsv *generates or detects* form an **inferred tier**: description, language, update schedule, temporal resolution, and a URL used as `identifier`. Anything you supply (`--initial-context`, a spec) beats them, and so does the publisher's own [discovered DCAT](#url-inputs--dcat-discovery). The output's `projection_provenance` block lists each inferred value as `inferred`, or `replaced` once discovery or an override superseded it.
+> [!NOTE]
+> **Unreleased (after 27.0.1)** ([#4967](https://github.com/dathere/qsv/pull/4967)): the inferred tier, `projection_provenance`, the generated description and the CSVW `datatype` object below.
+
+Values qsv *measures* (byte size, checksum, bbox, temporal coverage, CSVW schema, quality measurements) always come from the file. Values qsv *generates, detects or estimates* form an **inferred tier**:
+
+- the description, and the LLM's keywords and themes;
+- the language and the update schedule (`accrualPeriodicity`);
+- the estimates `temporalResolution`, `spatialResolutionInMeters`, and a Distribution `modified` read from the server's `Last-Modified` header;
+- the resource URL used as `identifier` when none is supplied;
+- *(Unreleased, [#4981](https://github.com/dathere/qsv/pull/4981))* the LLM dictionary's CSVW column annotations (`titles`, `dc:description`).
+
+Anything you supply (`--initial-context`, a spec) beats them. So does the publisher's own [discovered DCAT](#url-inputs--dcat-discovery), except for the column annotations: discovery has no per-column metadata, so only an override replaces those. The output's `projection_provenance` block lists each inferred value as `inferred`, or `replaced` once discovery or an override superseded it.
 
 When no description exists, qsv writes a factual one from the statistics (rows, columns, time span, column names). It ends with a disclosure in the style of describegpt's:
 
@@ -146,7 +167,7 @@ When no description exists, qsv writes a factual one from the statistics (rows, 
 A Recommended review warning stays in `projection_warnings` until a human-authored description replaces it, so `--strict` runs still show the gap. `contactPoint` is never inferred.
 
 > [!TIP]
-> A CSVW column's `datatype` is now an object (`{"base": "integer", "minimum": …}`) when the column carries constraints. Read `datatype.base` for the type.
+> In the `dcat-us-v3` profile, a CSVW column's `datatype` is now an object (`{"base": "integer", "minimum": …}`) when the column carries constraints (`dcat-ap-v3` keeps the bare string). Read `datatype.base` for the type.
 
 ## URL inputs & DCAT discovery
 
