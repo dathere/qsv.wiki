@@ -7,32 +7,37 @@ This page covers the five ways to install qsv. For the absolute fastest path, **
 > [!NOTE]
 > **Looking for the MCP server or Claude Cowork plugin?** Those are separate installations described in the [qsv MCP Server Getting Started guide](https://github.com/dathere/qsv/blob/master/.claude/skills/docs/guides/START_HERE.md). See also [MCP Server](MCP-Server) and [Claude Cowork Plugin](Claude-Cowork-Plugin).
 
+> [!TIP]
+> **Running qsv from Python?** Use **[qsv-client](https://github.com/dathere/qsv-client)** (`pip install qsv-client`). It stops qsv and every process qsv started on a timeout, raises typed exceptions instead of making you parse stderr, and reports the installed binary's version, features and commands. It has sync and asyncio clients and no runtime dependencies. qsv itself is not bundled: install qsv 25.0.0 or later with one of the options below.
+
 ## Option 0 — qsv pro (GUI)
 
 Prefer a graphical interface? **[qsv pro](https://qsvpro.dathere.com)** is the GUI companion to qsv: drop a spreadsheet and explore it interactively. Available for Windows, macOS, and Linux. See [qsv pro Spotlight](qsv-pro-Spotlight) for what it adds over the CLI.
+
+Download: [Windows](https://qsv.dathere.com/download/qsv-pro/windows) · [macOS](https://qsv.dathere.com/download/qsv-pro/macos) · [Linux (deb)](https://qsv.dathere.com/download/qsv-pro/linux-deb) · [Linux (rpm)](https://qsv.dathere.com/download/qsv-pro/linux-rpm) · [Linux (AppImage)](https://qsv.dathere.com/download/qsv-pro/linux-appimage)
 
 ## Option 1 — Prebuilt binaries (fastest)
 
 Full-featured prebuilt binaries for Linux, macOS, and Windows ship with every release. They include all features except Python (use `qsvpy*` variants for Python).
 
-As of **21.1.0**, prebuilt binaries on native targets are **Profile-Guided-Optimization (PGO)** tuned for extra performance out of the box — no action required. (The 24.0.0 Apple Silicon build was the exception, shipped without PGO; it is restored in 25.0.0.) See [Performance Tuning → PGO-optimized prebuilt binaries](Performance-Tuning#pgo-optimized-prebuilt-binaries).
+The macOS Apple Silicon, Linux x86_64 (GNU), Linux ARM64 (GNU) and Windows x86_64 (MSVC) prebuilts are **Profile-Guided-Optimization (PGO)** tuned for extra performance out of the box (since **21.1.0**) — no action required. (The 24.0.0 Apple Silicon build was the exception, shipped without PGO; it is restored in 25.0.0.) Apple Silicon, Windows on ARM, IBM Power (ppc64le) and IBM Z (s390x) prebuilts also have CPU optimizations enabled (`target-cpu=native`); x86_64 prebuilts target `x86-64-v3` ([see below](#sigill-illegal-instruction-on-x86_64)). Releases also include binaries built with [Rust nightly](https://github.com/dathere/qsv/blob/master/docs/PERFORMANCE.md#nightly-release-builds). See [Performance Tuning → PGO-optimized prebuilt binaries](Performance-Tuning#pgo-optimized-prebuilt-binaries).
 
 As of **22.0.1**, the prebuilt binaries also include the new [`viz`](Visualization) command (with static PNG/SVG/PDF export), across the little-endian targets — including the portable and `qsvpy*` builds, which previously shipped a narrower feature set than their release notes implied. See [Binary Variants](Binary-Variants).
 
-Download from the [latest release](https://github.com/dathere/qsv/releases/latest), or browse by platform at [qsv.dathere.com/download](https://qsv.dathere.com/download).
+Download from the [latest release](https://github.com/dathere/qsv/releases/latest), or get your platform's ZIP directly: [Linux x86_64 GNU](https://qsv.dathere.com/download/linux-x86_64-gnu) · [Linux AArch64 GNU](https://qsv.dathere.com/download/linux-aarch64-gnu) · [Linux x86_64 MUSL](https://qsv.dathere.com/download/linux-x86_64-musl) · [Linux PowerPC64 LE](https://qsv.dathere.com/download/linux-powerpc64le-gnu) · [macOS (Apple Silicon)](https://qsv.dathere.com/download/macos-silicon) · [Windows MSVC](https://qsv.dathere.com/download/windows-msvc) · [Windows AArch64 MSVC](https://qsv.dathere.com/download/windows-aarch64-msvc) · [Windows GNU](https://qsv.dathere.com/download/windows-gnu)
 
 ### Platform-specific notes
 
 **macOS** — binaries are signed with an ad-hoc signature. The first time you run qsv, macOS may quarantine it. Remove the quarantine attribute:
 
 ```bash
-# Replace qsv with qsvmcp, qsvlite, or qsvdp if installing those variants
-xattr -d com.apple.quarantine qsv
+# Replace qsv with qsvmcp, qsvlite, qsvdp or qsvpy* if installing those variants
+sudo xattr -d com.apple.quarantine qsv
 ```
 
 Alternatively, use [Gatekeeper settings](https://support.apple.com/en-us/HT202491) to allow the binary.
 
-**Windows** — A one-click **MSI Easy Installer** is available. Download the [`qsv-easy-installer_*.msi`](https://github.com/dathere/qsv-easy-windows-installer/releases) and run it, then click **Install qsv** inside the installer. It downloads the latest `qsv` and adds it to your `PATH`.
+**Windows** — A one-click **MSI Easy Installer** is available. Download [`qsv-easy-installer_1.1.2_x64_en-US.msi`](https://github.com/dathere/qsv-easy-windows-installer/releases/download/v1.1.2/qsv-easy-installer_1.1.2_x64_en-US.msi) ([all releases](https://github.com/dathere/qsv-easy-windows-installer/releases)) and run it, then click **Install qsv** inside the installer. It downloads the latest `qsv` and adds it to your `PATH`.
 
 > [!IMPORTANT]
 > **Upgrade the Easy Installer to v1.1.2 or later _before_ updating qsv to 23.0.1 or later — then confirm with `qsv --version`.**
@@ -49,6 +54,7 @@ Alternatively, use [Gatekeeper settings](https://support.apple.com/en-us/HT20249
 - `linux-aarch64-gnu` — ARM64 Linux (Raspberry Pi 4/5, AWS Graviton, Apple Silicon under Linux)
 - `linux-aarch64-musl` — ARM64 Alpine / static deployments (**new in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0)**; reduced feature set like x86_64 musl, and no `qsvdp`/`qsvmcp`)
 - `linux-powerpc64le-gnu` — IBM Power servers (CPU optimizations enabled)
+- `s390x-unknown-linux-gnu` — IBM Z mainframes (CPU optimizations enabled; from the [releases page](https://github.com/dathere/qsv/releases/latest))
 
 ### SIGILL ("Illegal instruction") on x86_64?
 
@@ -127,7 +133,7 @@ sudo xbps-install qsv
 conda install conda-forge::qsv
 ```
 
-**Heads up:** these distributions are maintained by volunteers and enable different feature sets. For example, Homebrew enables `apply`, `fetch`, `foreach`, `geocode`, `lens`, `luau`, and `to` but not all of them. Run `qsv --version` to see which features are enabled in your install.
+**Heads up:** these distributions are maintained by volunteers and enable different feature sets. For example, Homebrew enables only the `apply`, `fetch`, `foreach`, `geocode`, `lens`, `luau` and `to` features, but it does install shell completion for `bash`, `fish` and `zsh` automatically. Run `qsv --version` to see which features are enabled in your install ([more info](https://github.com/dathere/qsv/blob/master/docs/PERFORMANCE.md#version-details)). datHere loosely collaborates with the package maintainers, but these packages are maintained by third parties.
 
 ### Debian / Ubuntu via datHere APT repo
 
@@ -153,7 +159,7 @@ If you have Rust installed:
 cargo install qsv --locked --features all_features
 ```
 
-This builds from crates.io. It's slower than downloading the prebuilt binary and lacks `self_update`, but it produces a binary matching your exact CPU.
+This builds from crates.io. It's slower than downloading the prebuilt binary and lacks `self_update`. It targets the portable baseline by default, so it runs on x86_64 CPUs without AVX2; add `CARGO_BUILD_RUSTFLAGS='-C target-cpu=native'` for a binary tuned to your exact CPU.
 
 ## Option 4 — Compile from source
 
@@ -189,9 +195,21 @@ You'll need a C linker:
 
 The `feature_capable`, `qsvmcp`, `lite`, and `datapusher_plus` features are **mutually exclusive** — see [`docs/FEATURES.md`](https://github.com/dathere/qsv/blob/master/docs/FEATURES.md) for the full feature flag matrix.
 
+## Tool definitions
+
+`qsv` and `qsvmcp` can describe their own commands in machine-readable form for agents and other tools, generated from the installed binary's usage text so they always match its version and feature set:
+
+```bash
+qsv stats --help --format json        # one command's JSON tool definition
+qsv stats --help --format md          # its help as Markdown
+qsv --export-tool-definitions defs    # all installed commands, plus a manifest.json
+```
+
+See [AI & Documentation](AI-and-Documentation#machine-readable-command-definitions) for details.
+
 ## Shell completion
 
-qsv supports completion in `bash`, `zsh`, `powershell`, `fish`, `nushell`, `fig`, and `elvish`. Download the script for your shell from [qsv.dathere.com/download](https://qsv.dathere.com/download) or follow the step-by-step tutorial at [100.dathere.com](https://100.dathere.com/exercises-setup.html#optional-set-up-qsv-completions).
+qsv supports completion in `bash`, `zsh`, `powershell`, `fish`, `nushell`, `fig`, and `elvish`. Download the script for your shell — [bash](https://qsv.dathere.com/download/bash-shell) · [zsh](https://qsv.dathere.com/download/zsh-shell) · [PowerShell](https://qsv.dathere.com/download/powershell-shell) · [fish](https://qsv.dathere.com/download/fish-shell) · [nushell](https://qsv.dathere.com/download/nushell-shell) · [fig](https://qsv.dathere.com/download/fig-shell) · [elvish](https://qsv.dathere.com/download/elvish-shell) — or, for Bash, follow the step-by-step tutorial at [100.dathere.com](https://100.dathere.com/exercises-setup.html#optional-set-up-qsv-completions).
 
 To customize completions, see [`contrib/completions/README.md`](https://github.com/dathere/qsv/blob/master/contrib/completions/README.md).
 
