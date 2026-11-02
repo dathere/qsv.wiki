@@ -23,11 +23,12 @@ Curated links to learning material, community Q&A, and adjacent projects.
 
 ## datHere blog series — "Have we achieved ACI?"
 
-A three-part series exploring AI-augmented Civic Intelligence with qsv at the center:
+A four-part series exploring AI-augmented Civic Intelligence with qsv at the center:
 
 1. **[The People's API is finally here](https://dathere.com/2026/01/the-peoples-api-is-finally-here/)** (Jan 2026)
 2. **[NYC Snow Analysis 2010–2026 with Claude Cowork](https://dathere.github.io/NYC-Snow-Analysis-2010-2026-Claude-Cowork/)**
 3. **[NYC Housing Policy SOD 2026](https://dathere.github.io/peoples-api-demos/NYC-Housing-Policy-SOD2026/)**
+4. **[Data Schematic: A Neuro-symbolic, Visual, Story-telling Data Explorer/Dictionary](https://dathere.com/2026/08/data-schematic-a-neuro-symbolic-visual-story-telling-data-explorer-dictionary/)** (Aug 2026) — reimagining data dictionaries in the age of AI; see [`viz smart`](Visualization#viz-smart--the-data-schematic)
 
 These walk through real analyses using qsv + Claude Cowork end-to-end. Excellent reading if you're new to the AI-augmented workflow.
 
