@@ -333,6 +333,31 @@ qsv sqlp tree.csv "WITH RECURSIVE d AS (SELECT id, 0 AS depth FROM tree WHERE id
   UNION ALL SELECT tree.id, d.depth + 1 FROM tree JOIN d ON tree.parent = d.id) SELECT * FROM d"
 ```
 
+**New in Unreleased (after 28.0.0):** more correlated subqueries, mixed numeric join keys, `PERCENTILE_CONT`/`PERCENTILE_DISC`, expression `LIKE` patterns, typed literals and `LIMIT` expressions:
+
+```bash
+# a correlated IN with an inequality on the outer row (only equalities worked before)
+qsv sqlp t.csv u.csv "SELECT g, x FROM t WHERE x IN (SELECT y / 10 FROM u WHERE u.y > t.x * 6)"
+
+# join keys of different numeric types (integer vs decimal) are compared in a common type
+qsv sqlp t.csv u.csv "SELECT t.x, u.y FROM t JOIN u ON t.x = u.y / 10.0"
+
+# ordered-set percentiles
+qsv sqlp t.csv "SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY x) AS median FROM t"
+
+# a LIKE pattern built from an expression, a typed numeric literal, a LIMIT from a subquery
+qsv sqlp n.csv "SELECT s FROM n WHERE s LIKE '%' || 'an' || '%'"
+qsv sqlp t.csv "SELECT INTEGER '5' + x AS v FROM t"
+qsv sqlp t.csv u.csv "SELECT x FROM t ORDER BY x LIMIT (SELECT COUNT(*) FROM u WHERE g = 1)"
+```
+
+⚠️ **Some results change:**
+- `IS DISTINCT FROM` now binds tighter than `AND`/`OR`, as in the SQL standard: `a IS DISTINCT FROM b AND c OR d` is `((a IS DISTINCT FROM b) AND c) OR d`. Before, the `AND`/`OR` became part of the right operand.
+- `POSITION('a' IN s)` and `STRPOS(s, 'a')` return NULL when `s` is NULL. Before, they returned `0`, the "not found" value.
+- A query with a window function and no outer `ORDER BY` may return rows in a different order. Add an `ORDER BY` if you depend on row order.
+
+⚠️ **Known issue:** `COUNT(*)` over a `UNION ALL ... LIMIT` panics with `not implemented for dtype UInt128` ([pola-rs/polars#30523](https://github.com/pola-rs/polars/issues/30523)). `COUNT(*)` over a `UNION ALL` without `LIMIT` panics on 28.0.0 too. Count a column instead (`COUNT(g)`).
+
 ### SQL scripts (multi-query)
 
 If the `sql` argument ends in `.sql`, it's read as a **script**: queries separated by `;`, single-line `--` comments allowed, and the result of the **last** query is returned. Earlier queries typically build temporary tables consumed by later ones. In long scripts, `TRUNCATE TABLE <name>;` frees a temp table's memory before the script ends.
