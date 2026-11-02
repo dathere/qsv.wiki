@@ -20,6 +20,7 @@ These are the sources qsv follows. When GSA's prose and its schema disagree, qsv
 |---|---|
 | [DCAT-US v3.0 overview](https://resources.data.gov/resources/dcat-us3/) | GSA's guidance page: [what stays the same](https://resources.data.gov/resources/dcat-us3/#what-stays-the-same), [changes from v1.1](https://resources.data.gov/resources/dcat-us3/#changes-from-v11), [fields not in the v3.0 core schema](https://resources.data.gov/resources/dcat-us3/#fields-not-in-the-v30-core-schema), [validation](https://resources.data.gov/resources/dcat-us3/#validation) |
 | [Technical Migration Guide](https://resources.data.gov/resources/dcat-us-3-migration/) | the 16 steps from v1.1 to v3.0 |
+| [Priority Agency Data Documentation Guidance](https://resources.data.gov/resources/dcat-us-priorities/) | extra keywords and fields for AI research and COVID-19 datasets (see [Priority datasets](#priority-datasets)) |
 | [GSA/dcat-us](https://github.com/GSA/dcat-us) | the JSON Schema 2020-12 [definitions](https://github.com/GSA/dcat-us/tree/main/jsonschema) and their [`good`/`bad` examples](https://github.com/GSA/dcat-us/tree/main/jsonschema/examples) |
 | [harvest.data.gov/validate](https://harvest.data.gov/validate/) | data.gov's online validator |
 
@@ -43,6 +44,10 @@ GSA's [fields not in the v3.0 core schema](https://resources.data.gov/resources/
 | `programCode` | `dcat-us:programCode`, checked against `NNN:NNN` |
 | `accessLevel` | `dcat-us:accessLevel` (default `public`), with `accessRights` alongside it when you supply one ([Step 5](https://resources.data.gov/resources/dcat-us-3-migration/#step-5--manage-accesslevel-alongside-accessrights)) |
 | `dataQuality` | not emitted. qsv computes `hasQualityMeasurement` instead, as GSA directs (see below) |
+
+### Priority datasets
+
+GSA's [priority guidance](https://resources.data.gov/resources/dcat-us-priorities/) asks AI research datasets for the `usg-artificial-intelligence` keyword (plus `usg-ai-training-data` for training data), a contact who can discuss restrictions with AI researchers, `isReferencedBy` and `page` (v3's replacements for `references`), and a quality measurement saying whether the dataset meets the agency's Information Quality Guidelines. COVID-19 datasets get `COVID-19` and `coronavirus`, though that guidance is no longer enforced. `profile` can't tell that a dataset is one of these, and only the agency can make the quality assertion, so none of it is inferred. You supply it in the seed; [Recipe: A DCAT-US v3 Catalog Entry for data.gov → Priority datasets](Recipe-DCAT-US-data-gov#priority-datasets-ai-research-and-covid-19) shows how, and how to add your measurement without losing the computed ones.
 
 ## The migration steps, applied
 

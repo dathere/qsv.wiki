@@ -179,6 +179,67 @@ Both findings are new in 24.0.0. Before that, `format` was only an annotation, s
 
 Both are **Recommended**, so `--strict` still exits 0 on this file. `--strict` aborts only on Required findings, with severity taken from the GSA schema's own `requirementLevel` annotations. Read `projection_warnings` even when `--strict` passes.
 
+### Priority datasets: AI research and COVID-19
+
+GSA's [Priority Agency Data Documentation Guidance](https://resources.data.gov/resources/dcat-us-priorities/) asks for more on two kinds of dataset. `profile` can't tell that a dataset is one of them, so you declare it in the seed:
+
+| Kind | Policy | Keywords |
+|---|---|---|
+| Suitable for AI research | EO 13859, still in effect | `usg-artificial-intelligence` (required); `usg-ai-training-data` (required if it is training data); descriptive terms such as `machine-learning` are encouraged |
+| COVID-19 response | OMB M-20-16, no longer enforced since the public health emergency ended in May 2023 | `COVID-19` and `coronavirus`. Existing ones don't need to be removed |
+
+For AI research datasets, the guidance also asks for:
+
+- **A contact who can discuss the dataset's restrictions and controls with AI researchers.** `contactPoint` is Required anyway; make sure it names that person or team.
+- **References and documentation.** v3 replaced v1.1's `references` with `isReferencedBy` (URLs of publications that cite or use the dataset) and `page` (`Document` objects for documentation, model cards and technical references). No CKAN field maps to them, so set them with `dataset_info` overrides.
+- **Whether the dataset meets your agency's Information Quality Guidelines**, recorded in `hasQualityMeasurement` (v3's replacement for the `dataQuality` boolean). The measurements `profile` computes are facts about the file (completeness, duplicate rows, syntactic validity) and do not say this. Only the agency can, so you add it.
+
+Keywords go in `package.tags`, which become `keyword` as given. With `--catalog`, the Dataset lives at `/projection/dataset/0`, so that is where the overrides point. Without `--catalog`, use `/projection/isReferencedBy` and `/projection/page`. At the wrong level, `profile` warns that they are not Catalog properties, and data.gov harvesters would ignore them.
+
+```json
+{
+  "package": {
+    "...": "as in step 3",
+    "tags": ["usg-artificial-intelligence", "usg-ai-training-data", "machine-learning"]
+  },
+  "dataset_info": {
+    "/projection/dataset/0/isReferencedBy": ["https://doi.org/10.1000/example"],
+    "/projection/dataset/0/page": [
+      { "@type": "Document", "title": "Model card", "accessURL": "https://example.gov/boston311/model-card" }
+    ]
+  }
+}
+```
+
+Save it as `ai-seed.json`.
+
+An override replaces `profile`'s computed `hasQualityMeasurement` instead of adding to it, and an append path (`.../hasQualityMeasurement/-`) is ignored. To keep the computed measurements and add your own, run `profile` once, then seed the combined list. Save the measurement as `iqg.json`. GSA's schema requires every Metric to name a dimension; `trustworthiness` is the closest of the W3C [`ldqd`](https://www.w3.org/TR/vocab-dqv/) dimensions to an Information Quality Guidelines assertion:
+
+```json
+{
+  "@type": "QualityMeasurement",
+  "isMeasurementOf": {
+    "@type": "Metric",
+    "definition": "Meets the agency's Information Quality Guidelines.",
+    "expectedDataType": "xsd:boolean",
+    "inDimension": "http://www.w3.org/2016/05/ldqd#trustworthiness"
+  },
+  "value": "true"
+}
+```
+
+```bash
+qsv profile boston311.csv --validate --strict --catalog --initial-context ai-seed.json -o boston311.metadata.json
+jq --slurpfile m boston311.metadata.json --slurpfile q iqg.json \
+  '.dataset_info["/projection/dataset/0/hasQualityMeasurement"] = ($m[0].projection.dataset[0].hasQualityMeasurement + $q)' \
+  ai-seed.json > ai-iqg.json
+qsv profile boston311.csv --validate --strict --catalog --initial-context ai-iqg.json -o boston311.metadata.json
+jq '.projection.dataset[0].hasQualityMeasurement | length' boston311.metadata.json
+# 6
+```
+
+The record passes `--strict` with all six measurements. The combined list is a snapshot of the first run, so when the data changes, run both steps again.
+
 ### Dates from CKAN are normalized
 
 Dates that come in through `package` fields are normalized to UTC. An offset-less `"metadata_modified": "2024-12-15T08:30:00"` is emitted as `"modified": "2024-12-15T08:30:00Z"`. A date `profile` can't parse (for example `15/12/2024`) is **left out** of the projection rather than emitted invalid, so check that `modified` is present if you rely on it.
