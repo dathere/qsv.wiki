@@ -8,19 +8,25 @@ Common errors and fixes. When in doubt, also check the [Discussions Q&A category
 
 ### `Illegal instruction (core dumped)` / `SIGILL` on x86_64
 
-> [!IMPORTANT]
-> **The advice to "switch to the portable `qsvp` variant" is obsolete.** The `p`-suffixed binaries were [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201) and are in no release archive. They were redundant — `-C target-cpu=native` had already been removed from the x86_64 publish targets, so the regular prebuilts are the portable ones.
+The x86_64 prebuilts target the [`x86-64-v3`](https://en.wikipedia.org/wiki/X86-64#Microarchitecture_levels) level, so they **require a CPU with AVX2, FMA and BMI1/BMI2** (since [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0), [#4649](https://github.com/dathere/qsv/issues/4649)). Intel Haswell (2013) / AMD Excavator (2015) and newer qualify, but some later low-end chips (Intel Pentium/Celeron/Atom up to ~2020) and VMs with a conservative CPU model (QEMU/Proxmox `kvm64`/`qemu64`) don't. On such a CPU, `Illegal instruction` is the expected result, not a bug.
 
-A `SIGILL` from a current prebuilt is therefore a real bug — please [file an issue](https://github.com/dathere/qsv/issues) with your CPU model (`lscpu` on Linux, `Get-WmiObject Win32_Processor` on Windows). As a workaround, build for your own CPU:
+Check with `grep -o avx2 /proc/cpuinfo | head -1` on Linux (no output means no AVX2), or [Coreinfo](https://learn.microsoft.com/sysinternals/downloads/coreinfo) on Windows. Without AVX2:
 
-```bash
-cargo install qsv --locked --features all_features
-```
+- **Compile from source**, which uses the portable baseline by default:
 
-Apple Silicon / Windows-on-ARM / IBM Power / s390x are unaffected.
+  ```bash
+  cargo install qsv --locked --features all_features
+  ```
 
-> [!WARNING]
-> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** the x86_64 prebuilts (every variant except `qsvdp`) require **AVX2/FMA/BMI2** ([#4649](https://github.com/dathere/qsv/issues/4649)). On a CPU without them, `Illegal instruction` is the expected result, not a bug — check with `grep -o avx2 /proc/cpuinfo | head -1` (Linux) and, if it prints nothing, build from source as above or stay on a 23.0.x release. If `qsv --update` already put you on a binary that won't start, it can't update itself back: re-download 23.0.x from the [releases page](https://github.com/dathere/qsv/releases). Details: [Installation](Installation#sigill-illegal-instruction-on-x86_64).
+- or use **`qsvdp`**, the one x86_64 prebuilt that stays on the portable baseline (it has only DataPusher+'s commands);
+- or stay on a 23.0.x release.
+
+If `qsv --update` already put you on a binary that won't start, it can't update itself back: re-download 23.0.x from the [releases page](https://github.com/dathere/qsv/releases), or build from source. Apple Silicon, Windows-on-ARM, IBM Power and IBM Z prebuilts are unaffected. Details: [Installation](Installation#sigill-illegal-instruction-on-x86_64).
+
+If your CPU **does** have AVX2 and a current prebuilt still dies with SIGILL, that's a bug: please [file an issue](https://github.com/dathere/qsv/issues) with your CPU model (`lscpu` on Linux, `Get-WmiObject Win32_Processor` on Windows).
+
+> [!NOTE]
+> The old advice to "switch to the portable `qsvp` variant" is obsolete: the `p`-suffixed binaries were [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201) and are in no release archive.
 
 ### Windows: the Easy Installer said "Successfully installed" but `qsv` is missing or stale
 
@@ -36,10 +42,11 @@ qsv now detects that the input and output are the same file (by file identity, n
 
 ### macOS: "qsv cannot be opened because the developer cannot be verified"
 
-qsv binaries are signed with an ad-hoc signature. Either:
+qsv binaries are signed with an ad-hoc signature. Either remove the quarantine attribute before the first run:
 
 ```bash
-xattr -d com.apple.quarantine qsv
+# replace qsv with qsvmcp, qsvlite, qsvdp or qsvpy* for those variants
+sudo xattr -d com.apple.quarantine qsv
 ```
 
 …or right-click the binary → **Open** → confirm in the Gatekeeper dialog. See [Apple's Gatekeeper docs](https://support.apple.com/en-us/HT202491).
@@ -54,7 +61,7 @@ The binary's enabled features depend on the build. Run `qsv --version` to see th
 
 ### Want the `luau` feature on musl Linux?
 
-Not in the prebuilt — musl builds are cross-compiled and can't statically link Luau. Build from source on your musl distro (Alpine, Void, …) with `cargo build --release --locked --bin qsv -F all_features`.
+Not in the prebuilt: the musl binaries are cross-compiled on a glibc-based Ubuntu runner, and building `luau` that way would require statically linking the host's libc. Build from source on your musl distro (Alpine, Void, …) with `cargo build --release --locked --bin qsv -F all_features`.
 
 ## Encoding & format
 
@@ -71,9 +78,19 @@ iconv -f ISO-8859-1 -t UTF-8 messy.csv -o utf8.csv
 qsv input utf8.csv > clean.csv
 ```
 
-`qsv input` is lossy, not transcoding-correct. Use `iconv` first for known-source encodings. See [Transform & Reshape → input](Transform-and-Reshape#input).
+qsv requires UTF-8 input (ASCII is a subset). `qsv input` does a "lossy save" to UTF-8, replacing invalid sequences with `�` (U+FFFD); to truly transcode, use a utility like `iconv` first. See [Transform & Reshape → input](Transform-and-Reshape#input).
 
 Mojibake in a **`fetch`/`fetchpost` response column** is a different problem: the server sent latin-1/windows-1252 text without a `charset` in its `Content-Type`, so it was decoded as UTF-8. **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** pass `--default-encoding windows-1252` (see [HTTP & Web](HTTP-and-Web#fetch)).
+
+### Windows: Excel puts everything in the first column
+
+In PowerShell, redirecting qsv's output (`qsv stats wcp.csv > wcpstats.csv`) writes the file as **UTF-16LE**, Windows' default encoding, which Excel doesn't recognize as a CSV. Write the file with `--output` instead, so it stays UTF-8:
+
+```bash
+qsv stats wcp.csv --output wcpstats.csv
+```
+
+Or set `QSV_OUTPUT_BOM=1` so qsv adds a UTF-8 Byte Order Mark that Excel on Windows recognizes. Excel on macOS, and files produced on other operating systems, aren't affected.
 
 ### Wrong delimiter detected
 
@@ -106,11 +123,7 @@ Or pass `--flexible` to commands that accept it (`count --flexible`).
 
 ### BOM in the first column header
 
-Strip with:
-
-```bash
-qsv input --trim-headers bom.csv > clean.csv
-```
+qsv strips a leading UTF-8 BOM when it reads a file, so the first header comes through clean (`qsv headers` shows `name`, not `\ufeffname`). If another tool shows the BOM, it's that tool reading the original file.
 
 For generating Excel-friendly CSVs **with** a BOM:
 
@@ -120,17 +133,13 @@ QSV_OUTPUT_BOM=1 qsv stats data.csv --output stats_excel.csv
 
 ## Index & cache
 
-### `Index is stale; please rebuild it`
+### Index out of date after the CSV changed
 
-```bash
-qsv index --force data.csv
-```
-
-Or auto-refresh by setting `QSV_AUTOINDEX_SIZE=<bytes>` — see [Performance Tuning](Performance-Tuning).
+You don't need to do anything: when the CSV is newer than its `.idx`, qsv rebuilds the index automatically (`qsv index` itself "will also automatically update stale indices"). To rebuild by hand, run `qsv index data.csv` again. To have qsv create indexes for large files on its own, set `QSV_AUTOINDEX_SIZE=<bytes>` — see [Performance Tuning](Performance-Tuning).
 
 ### Stats cache not being picked up
 
-Smart commands (`frequency`, `validate`, `schema`, …) consume `<file>.stats.csv.data.jsonl`, not `<file>.stats.csv`. Regenerate with:
+"Automagical" (🪄) commands (`frequency`, `schema`, `pivotp`, `sqlp`, …) consume `<file>.stats.csv.data.jsonl`, not `<file>.stats.csv`. Regenerate with:
 
 ```bash
 qsv stats --stats-jsonl <file>
@@ -160,14 +169,14 @@ Polars commands pick up the corrected `.pschema.json` automatically.
 
 ### `OOM killer` / `qsv exited unexpectedly` on a big file
 
-In-memory commands (🤯) — `sort`, `dedup`, `reverse`, `table`, `transpose`, `pragmastat`, `stats --everything` — can OOM on huge files. Three fixes:
+In-memory commands (🤯 in the [README](https://github.com/dathere/qsv/blob/master/README.md#legend_deeplink)) — `color`, `dedup`, `pragmastat`, `readstat`, `reverse`, `sort`, `stats` (advanced statistics, e.g. `--everything`), `table`, `transpose` and `writestat` — can run out of memory on huge files. qsv's Out-of-Memory prevention checks first, in NORMAL mode by default ([details](https://github.com/dathere/qsv/blob/master/docs/PERFORMANCE.md#out-of-memory-oom-prevention)). Three fixes: Three fixes:
 
 1. **Switch to the streaming variant:**
    - `sort` → [`extsort`](Aggregation-and-Statistics#extsort)
    - `dedup` → [`extdedup`](Aggregation-and-Statistics#extdedup)
    - `stats` with `--cardinality-method approx --quantile-method approx`, plus `--mode-cardinality-cap` under `--everything`/`--mode` (modes keep an exact table of every distinct value; only the cap bounds it)
 
-2. **Enable the pre-flight memory check:**
+2. **Switch the memory check to CONSERVATIVE mode**, which also counts free swap and applies a safety margin:
 
 ```bash
 export QSV_MEMORY_CHECK=1
@@ -224,6 +233,10 @@ QSV_REGEX_UNICODE=1 qsv search 'café' data.csv
 
 (Unicode mode is slower; off by default.)
 
+### "regex parse error": look-around or backreference not supported
+
+qsv uses the Rust [`regex`](https://docs.rs/regex/latest/regex/#syntax) crate (the same engine as ripgrep), which leaves out look-around and backreferences in exchange for guaranteed linear-time matching. Rewrite the pattern without them; test it on [regex101](https://regex101.com) with the **Rust** flavor. In JSON Schema `pattern`s, `validate --fancy-regex` does support look-around and backreferences.
+
 ### `qsv fetch` returns errors against a known-good API
 
 Likely a rate limit. Check the report:
@@ -242,7 +255,7 @@ Recent qsv versions fix several Excel edge cases. Run `qsv --version` and update
 
 ### `qsv luau` not available
 
-The `luau` feature isn't enabled in `qsvlite` / `qsvdp` and isn't available in musl prebuilds. Install the standard `qsv` or `qsvpy*` variant, or build from source. See [Binary Variants](Binary-Variants).
+The `luau` feature isn't enabled in `qsvlite` / `qsvdp`, the musl prebuilds, or the Linux ARM64 prebuilds (run `qsv --list` to check). Install the standard `qsv` or `qsvpy*` variant, or build from source. See [Binary Variants](Binary-Variants).
 
 ## Diagnostics
 
