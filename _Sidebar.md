@@ -1,5 +1,15 @@
 **[Home](Home)** · [Why qsv?](Why-qsv) · [Tier legend](Tier-Legend)
 
+### Quick links
+- [Whirlwind Tour](https://github.com/dathere/qsv/blob/master/docs/whirlwind_tour.md#a-whirlwind-tour) · [Notebooks](https://github.com/dathere/qsv/tree/master/contrib/notebooks) · [Lessons & Exercises](https://100.dathere.com)
+- [Benchmarks](https://qsv.dathere.com/benchmarks) · [Interactive Benchmarks](Benchmarks)
+- [Visualizations Gallery](https://dathere.github.io/qsv/gallery.html)
+- [Neuro](https://dathere.github.io/qsv/smart_allegheny_dogs.html)-[symbolic](https://dathere.github.io/qsv/smart_boston_311_2025.html), [Localizable](https://dathere.github.io/qsv/smart-colombia-calidad-aire.html), [Data](https://dathere.github.io/qsv/smart_nyc311.html) [Schematics](https://dathere.github.io/qsv/pitt311data.html)
+- [Feature Flags](https://github.com/dathere/qsv#feature-flags) · [Goals/Non-goals](https://github.com/dathere/qsv#goals--non-goals) · [Testing](https://github.com/dathere/qsv#testing)
+- Talks: [NYC SOD 2022](https://docs.google.com/presentation/d/e/2PACX-1vQ12ndZL--gkz0HLQRaxqsNOwzddkv1iUKB3sq661yA77OPlAsmHJHpjaqt9s9QEf73VqMfb0cv4jHU/pub) · [csv,conf,v8](https://docs.google.com/presentation/d/10T_3MyIqS5UsKxJaOY7Ktrd-GfhJelQImlE_qYmtuis/edit) · [PyCon US 2025](https://docs.google.com/presentation/d/e/2PACX-1vRKFnU0Hm8oDrtCYbxcf96kHVsPcoLU05jPVNYaAs09D05gPMWDJ96q_4_zgUvadGro4deohisy-XtY/pub) · [csv,conf,v9](https://docs.google.com/presentation/d/1j-S0q5gqR8agsqIPBVXabGEntMlc4FDTwb4r-v8-9tA/edit) · [NYC SOD 2026](https://docs.google.com/presentation/d/e/2PACX-1vTobPFucA1QO6u8dF3CyHjOctoom1DBmgQF558I_gx5e8cWPr0HLvJISvoaZyCMwLZZdDHlhK2cil0o/pub)
+- "Have we achieved ACI?" series: [1](https://dathere.com/2026/01/the-peoples-api-is-finally-here/) · [2](https://dathere.github.io/NYC-Snow-Analysis-2010-2026-Claude-Cowork/) · [3](https://dathere.github.io/peoples-api-demos/NYC-Housing-Policy-SOD2026/) · [4](https://dathere.com/2026/08/data-schematic-a-neuro-symbolic-visual-story-telling-data-explorer-dictionary/)
+- [Sponsor](https://github.com/dathere/qsv#sponsor)
+
 ### Get Started
 - [Installation](Installation)
 - [Getting Started](Getting-Started)
@@ -48,6 +58,7 @@
 
 ### Tuning & Internals
 - [Performance Tuning](Performance-Tuning)
+- [Benchmarks](Benchmarks)
 - [Tuned csv Fork Benchmarks](Tuned-csv-Fork-Benchmarks)
 - [Security & Dependency Audits](Security-and-Dependencies)
 - [Environment Variables](Environment-Variables)
@@ -73,4 +84,5 @@
 - [qsv cheat sheet](qsv-cheat-sheet)
 - [Luau Development](Luau-Development)
 - [Luau Helper Functions](Luau-Helper-Functions-Examples)
+- [`describegpt` model notes](describegpt-model-notes)
 - [xsv vs qsv stats](xsv-0.13.0-%60stats%60-compared-with-qsv-1.0.0-%60stats%60)
