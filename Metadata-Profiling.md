@@ -48,7 +48,7 @@ Skip blocks you don't need: `--no-projection` drops the projection block (keepin
 | [`croissant`](https://github.com/dathere/qsv/blob/master/resources/profiles/croissant.yaml) | [Croissant 1.1](https://docs.mlcommons.org/croissant/docs/croissant-spec-1.1.html) JSON-LD | mlcommons / Hugging Face / Kaggle | `mlcroissant` |
 | [`geoconnex`](https://github.com/dathere/qsv/blob/master/resources/profiles/geoconnex.yaml) | [Geoconnex](https://docs.geoconnex.us/reference/overview) JSON-LD | Internet of Water tooling | `pyshacl` over bundled SHACL shapes |
 
-`geoconnex` is gated behind the `geoconnex` cargo feature. **No prebuilt binary includes it**: build from source with `-F geoconnex` (it is part of `distrib_features`/`all_features`), or `-F datapusher_plus,geoconnex` for `qsvdp`. On a prebuilt, `--profile geoconnex` fails with `unknown --profile`.
+`geoconnex` is gated behind the `geoconnex` cargo feature. **No prebuilt binary includes it**: build `qsv` from source with `-F feature_capable,geoconnex` (`geoconnex` is part of `distrib_features`/`all_features`), or `-F datapusher_plus,geoconnex` for `qsvdp`. On a prebuilt, `--profile geoconnex` fails with `unknown --profile`.
 
 `--profile` also accepts a **path** to a custom YAML profile. Embedded names always win over same-named files, so give custom profiles a non-clashing name. See [`resources/profiles/README.md`](https://github.com/dathere/qsv/blob/master/resources/profiles/README.md) for the schema and authoring guide.
 
