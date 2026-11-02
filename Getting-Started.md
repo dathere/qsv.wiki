@@ -4,7 +4,7 @@
 
 This page walks you through your first ten minutes with qsv using a real 2.7-million-row dataset. You'll learn the daily-driver commands and how to compose them. No prior qsv knowledge is assumed.
 
-If you haven't installed qsv yet, see **[Installation](Installation)**.
+If you haven't installed qsv yet, see **[Installation](Installation)**, or [try it out online at qsv.dathere.com](https://qsv.dathere.com) first. Setting up the qsv MCP Server or Claude Cowork plugin instead? See the [Getting Started guide](https://github.com/dathere/qsv/blob/master/.claude/skills/docs/guides/START_HERE.md). Driving qsv from Python? Use [qsv-client](https://github.com/dathere/qsv-client).
 
 For a deeper tour, follow up with the canonical [Whirlwind Tour](https://github.com/dathere/qsv/blob/master/docs/whirlwind_tour.md) — it explores the same dataset in much more detail.
 
@@ -51,13 +51,13 @@ That's 2.7 million rows. `wcp.csv` is a snapshot in time — your row count may 
 
 ## Profile it in seconds
 
-Compute 48 statistics for every column:
+Compute summary statistics and infer a data type for every column:
 
 ```bash
 qsv stats wcp.csv | qsv table
 ```
 
-On an M2 Pro Mac mini, this runs in **about 0.7 seconds**. With more features turned on (`--everything`), you get cardinality, antimodes, sortiness, quartiles, and more:
+On an M2 Pro Mac mini, this runs in **about 0.7 seconds**. `stats` computes up to [48 statistics](https://github.com/dathere/qsv/blob/master/docs/STATS_DEFINITIONS.md); the default run keeps to the ones it can compute while streaming. Add `--everything` for cardinality, modes and antimodes, median and quartiles, and more, at the cost of loading the file into memory:
 
 ```bash
 qsv stats --everything wcp.csv > wcp-stats.csv
@@ -160,6 +160,9 @@ qsv stats wcp.csv | qsv table | qsv clipboard --save
 
 Paste anywhere. (`clipboard` is part of the UI feature group — `--save` (`-s`) writes stdin to your OS clipboard; calling `qsv clipboard` with no flag *reads* from the clipboard. See [`/docs/help/clipboard.md`](https://github.com/dathere/qsv/blob/master/docs/help/clipboard.md).)
 
+> [!NOTE]
+> Most prebuilt `qsv` binaries (macOS, Windows x86_64, Linux x86_64 and ARM64) are built without the `ui` feature, so `clipboard` isn't there; of the prebuilts, only the Windows ARM64, IBM Power and IBM Z builds include it. Build from source with `-F feature_capable,ui` (or `all_features`) to get it. Run `qsv --list` to check your binary; see [Binary Variants](Binary-Variants).
+
 ## Interactively browse
 
 For a tui-style interactive viewer with search, filter, and column toggling:
@@ -168,7 +171,7 @@ For a tui-style interactive viewer with search, filter, and column toggling:
 qsv lens wcp.csv
 ```
 
-`lens` uses the [`csvlens`](https://github.com/YS-L/csvlens) engine and also opens Parquet, Arrow, JSONL, and Avro files when the `polars` feature is enabled.
+`lens` uses the [`csvlens`](https://github.com/YS-L/csvlens) engine and also opens Parquet, Arrow, Avro/IPC, JSON array and JSONL files when the `polars` feature is enabled.
 
 ## What just happened?
 
@@ -183,6 +186,8 @@ You used **count, headers, stats, sample, search, slice, flatten, select, sort, 
 | Understand the speed numbers | [Why qsv?](Why-qsv) and [Performance Tuning](Performance-Tuning) |
 | Walk through `wcp.csv` in more depth | [docs/whirlwind_tour.md](https://github.com/dathere/qsv/blob/master/docs/whirlwind_tour.md) |
 | Practice with guided exercises | [100.dathere.com](https://100.dathere.com) |
+| Explore in a notebook | [`contrib/notebooks/`](https://github.com/dathere/qsv/tree/master/contrib/notebooks) |
+| Try qsv without installing | [qsv.dathere.com](https://qsv.dathere.com) |
 | Hit an issue | [Troubleshooting](Troubleshooting) |
 
 ## See also
@@ -191,4 +196,4 @@ You used **count, headers, stats, sample, search, slice, flatten, select, sort, 
 - [Selection & Inspection](Selection-and-Inspection) — every command you used above, in depth
 - [Cookbook → Inspect an Unknown CSV](Recipe-Inspect-Unknown-CSV) — when you don't know what's in your file
 - [Why qsv?](Why-qsv) — the elevator pitch
-- [Lessons & Exercises](https://100.dathere.com)
+- [Lessons & Exercises](https://100.dathere.com) · [Notebooks](https://github.com/dathere/qsv/tree/master/contrib/notebooks)
