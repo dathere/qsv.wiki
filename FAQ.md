@@ -27,7 +27,7 @@ See [Integrations → DuckDB](Integrations#duckdb).
 
 ### Why qsv instead of csvkit?
 
-csvkit was the first serious Python CSV toolkit and is excellent for what it does. qsv is **10-14× faster** on real workloads (compiled Rust + multithreading) and has many more commands (geocoding, validation, fetch, describegpt, …). If you're already happy with csvkit on small files, no rush — they serve overlapping niches. If you're processing > 100 MB at a time, qsv will save you minutes per run.
+csvkit was the first serious Python CSV toolkit and is excellent for what it does. qsv is roughly **10× faster** on typical workloads ([Comparison](Comparison#qsv-vs-csvkit)) (compiled Rust + multithreading) and has many more commands (geocoding, validation, fetch, describegpt, …). If you're already happy with csvkit on small files, no rush — they serve overlapping niches. If you're processing > 100 MB at a time, qsv will save you minutes per run.
 
 ### Why qsv instead of Miller?
 
@@ -35,7 +35,7 @@ Miller (`mlr`) is broader (handles TSV, JSON, DKVP, PPRINT, …); qsv is more CS
 
 ### Why qsv instead of xsv?
 
-[xsv](https://github.com/BurntSushi/xsv) was BurntSushi's original CSV tool. qsv is a maintained, multithreaded, feature-expanded fork. If you like xsv, install `qsvlite` — it's the same command set with the same flags, just faster and actively developed. See [Binary Variants](Binary-Variants) and [Comparison](Comparison).
+[xsv](https://github.com/BurntSushi/xsv) was BurntSushi's original CSV tool. qsv is a maintained, multithreaded, feature-expanded fork, forked in September 2021 (see the README's [Origins](https://github.com/dathere/qsv#origins) and [this FAQ](https://github.com/dathere/qsv/discussions/287)). If you're migrating from xsv and want the same experience and feature set, install `qsvlite`: all feature-gated commands are left out, and it's ~16% of `qsv`'s size. See [Binary Variants](Binary-Variants) and [Comparison](Comparison).
 
 ## Compatibility
 
@@ -43,9 +43,9 @@ Miller (`mlr`) is broader (handles TSV, JSON, DKVP, PPRINT, …); qsv is more CS
 
 Yes. There's an MSI Easy Installer, Scoop packages, and direct prebuilt downloads. Some notes:
 
-- macOS line endings (`\n`) vs Windows (`\r\n`) are handled transparently. Set `QSV_OUTPUT_BOM=1` for Excel-friendly outputs.
+- Unix (`\n`) and Windows (`\r\n`) line endings are handled transparently. Set `QSV_OUTPUT_BOM=1` for Excel-friendly outputs.
 - `foreach` works best inside Git Bash on Windows.
-- `lens`, `clipboard`, `prompt`, and `pro lens` are part of the UI feature group — full support on Windows.
+- `clipboard`, `color`, `lens` and `prompt` form the UI (🖥️) group and work on Windows. The Windows x86_64 prebuilts include `color`, `lens` and `prompt` but not `clipboard` (the `ui` feature); the Windows ARM64 prebuilts include it. `qsv pro lens` (Windows only) opens csvlens in a new Alacritty window.
 
 See [Installation → Windows notes](Installation).
 
@@ -55,7 +55,7 @@ Rust 1.99 (bumped for 24.0.0; it was 1.98 for 23.0.1). The MSRV bumps occasional
 
 ### Does it run on ARM (Apple Silicon, Raspberry Pi, AWS Graviton)?
 
-Yes. Prebuilt binaries for `aarch64-apple-darwin` (macOS), `linux-aarch64-gnu`, Windows-on-ARM (`msvc`), and — new in 24.0.0 — `aarch64-unknown-linux-musl` and `aarch64-pc-windows-gnullvm`. The Apple Silicon and Windows-on-ARM builds have `target-cpu=native` enabled; `linux-aarch64-gnu` is built for the generic ARMv8 baseline so it runs on any 64-bit ARM Linux box.
+Yes. Prebuilt binaries for `aarch64-apple-darwin` (macOS), `linux-aarch64-gnu`, Windows-on-ARM (`msvc`), and — new in 24.0.0 — `aarch64-unknown-linux-musl` and `aarch64-pc-windows-gnullvm`. The Apple Silicon and Windows-on-ARM builds have `target-cpu=native` enabled; `linux-aarch64-gnu` is built for the generic ARMv8 baseline so it runs on any 64-bit ARM Linux box. Note that both Linux ARM64 prebuilts use a reduced feature set (no Polars, Luau or `viz`); run `qsv --list` to check, or build from source for everything.
 
 ### Does it run on my older x86_64 CPU?
 
@@ -69,7 +69,7 @@ Yes. Prebuilt binaries for `linux-powerpc64le-gnu` and s390x. Both have `target-
 
 ### Streaming vs in-memory commands?
 
-Commands marked **🤯** in the [README legend](https://github.com/dathere/qsv/blob/master/README.md#legend_deeplink) load the entire CSV into memory: `dedup` (unless `--sorted`), `pragmastat`, `reverse` (unless indexed), `sort`, `stats` (for advanced metrics), `table`, `transpose`.
+Commands marked **🤯** in the [README legend](https://github.com/dathere/qsv/blob/master/README.md#legend_deeplink) load the entire CSV into memory: `color`, `dedup` (unless `--sorted`), `pragmastat`, `readstat`, `reverse` (unless indexed), `sort`, `stats` (for advanced metrics), `table`, `transpose` and `writestat`. The README notes that `dedup`, `stats` and `transpose` have "streaming" modes as well.
 
 Everything else streams. For files larger than RAM, use the `ext-*` companions (`extsort`, `extdedup`) and Polars commands (`sqlp`, `joinp`, `pivotp`).
 
@@ -81,7 +81,7 @@ A `<file>.idx` sidecar that lets random-access commands skip parsing rows they d
 
 ### What's the stats cache?
 
-A `<file>.stats.csv.data.jsonl` sidecar that pre-computes statistics other commands can reuse. Many "smart" commands (`frequency`, `schema`, `validate`, `pragmastat`, `pivotp`, `tojsonl`, `describegpt`, `scoresql`) skip work when the cache exists. See [Stats Cache & Caching](Stats-Cache-and-Caching).
+A `<file>.stats.csv.data.jsonl` sidecar that pre-computes statistics other commands can reuse. The "automagical" (🪄) commands use it to skip work: `describegpt`, `frequency`, `joinp`, `pivotp`, `pragmastat`, `sample`, `schema`, `scoresql`, `sqlp`, `stats`, `tojsonl` and `viz`. See [Stats Cache & Caching](Stats-Cache-and-Caching).
 
 ### What's "automagical"? (🪄)
 
@@ -151,7 +151,7 @@ Include `qsv --version`, `qsv --envlist`, and a minimal reproducer.
 
 ### Can I contribute?
 
-Yes — the project welcomes PRs. See [CONTRIBUTING.md](https://github.com/dathere/qsv/blob/master/CONTRIBUTING.md) for the development setup, plus [Contributing to the Wiki](Contributing-to-the-Wiki) for wiki edits specifically.
+Yes — the project welcomes PRs. See [CONTRIBUTING.md](https://github.com/dathere/qsv/blob/master/CONTRIBUTING.md) for the development setup. qsv uses AI tools heavily and credits the agent/model used in commit messages and PR descriptions; contributors must do the same (see the README's [AI Policy](https://github.com/dathere/qsv#ai-policy) and [CONTRIBUTING.md](https://github.com/dathere/qsv/blob/master/CONTRIBUTING.md#ai-policy)). For wiki edits, see [Contributing to the Wiki](Contributing-to-the-Wiki).
 
 ## See also
 
