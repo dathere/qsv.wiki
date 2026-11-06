@@ -202,7 +202,7 @@ qsv reads stdin, so pipe from any cloud tool:
 aws s3 cp s3://my-bucket/huge.csv - | qsv sample --bernoulli 0.001 -
 ```
 
-For full-file processing in S3, download or mount via `goofys`/`s3fs`. The stdin path works for streaming-friendly commands (count, sample, search, …) and avoids the disk cost of the download.
+For full-file processing in S3, download or mount via `goofys`/`s3fs`. The stdin path works for streaming-friendly commands (count, sample, search, …) and avoids the disk cost of the download. `sample --bernoulli` and integer-size samples stream stdin. Other `sample` options (`--cluster`, `--weighted`, `--systematic`, fractional sizes) copy stdin to a temp file first, so they need disk space for the whole input.
 
 ## Performance notes
 
