@@ -395,6 +395,19 @@ qsv sqlp wcp.csv.sz "SELECT * FROM wcp WHERE Population > 10000" --output result
 
 CSV-output date/number formatting is controlled with `--datetime-format`, `--date-format`, `--time-format`, `--float-precision`, `--decimal-comma`, and `--wnull-value`.
 
+**Avro output converts the types Avro lacks (Unreleased, after 28.0.0).** Avro has far fewer types than Polars, so `--format avro` converts these result columns before writing:
+
+| Result type | Written to Avro as |
+|---|---|
+| `TINYINT`, `SMALLINT`, `UTINYINT`, `USMALLINT` | `int` |
+| `UINT`, `UBIGINT` | `long`; a `UBIGINT` above 2⁶³−1 is an error that names the column, not a wrapped number |
+| `TIMESTAMPTZ` | a UTC timestamp, the same instant |
+| `TIMESTAMP(9)` (nanoseconds) | a microsecond timestamp (the only conversion that drops digits) |
+| `TIME` | a string, `HH:MM:SS` plus any fraction (`03:04:05.123456789`) |
+| intervals/durations | an ISO 8601 string (`P1DT3H4M5.123456S`) |
+
+The same conversions apply to values inside lists. Struct columns whose fields need converting still fail; they only come from nested Parquet or Arrow input. Before this, any of these types failed the whole write with `not yet implemented: write ... to avro`. That included every integer column without negative values once a [`--cache-schema`](#schema-caching--type-casting) file existed, because the cached schema types those columns as unsigned. Other output formats are unchanged.
+
 ### Schema caching & type casting
 
 `--cache-schema` writes a `<file>.pschema.json` next to each input and reuses it on later runs (skipping inference). The file is **editable** — change a column's type to cast it. For example, cast a `Float64` to a `Decimal` with explicit precision/scale by replacing `"Float64"` with `{"Decimal": [10, 3]}`. Valid types include `Boolean`, the sized ints/uints, `Float32/64`, `String`, `Date`, `Datetime`, `Duration`, `Time`, `Categorical`, `Decimal`, and `Enum`. If a `.pschema.json` already exists, `sqlp` uses it automatically — even without `--cache-schema`. When the schema is derived from the stats cache (`--cache-schema` or `qsv schema --polars`), a date column only gets `Date`/`Datetime` if Polars can parse its raw values. Formats Polars can't read, such as `04/18/2019 09:55:45 PM`, and day-first dates without `--prefer-dmy`/`QSV_PREFER_DMY` are typed `String` (25.0.0). A `.pschema.json` written by an earlier version with such a column makes every read fail; delete it to regenerate. Float columns derived from the stats cache are always typed `Float64` (25.0.0). Earlier versions narrowed many to `Float32`, which holds only about 7 significant digits and reads values beyond its range as `inf`, so `sqlp` results changed once a schema was cached; regenerate such files. You can still edit a column to `Float32` to save memory.
