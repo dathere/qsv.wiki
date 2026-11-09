@@ -74,7 +74,7 @@ Step-by-step, from a bare CSV to a projection that passes `--strict`: [Recipe: D
 
 > [!NOTE]
 > **Unreleased (after 28.0.0)** ([#4991](https://github.com/dathere/qsv/issues/4991)): `--strict` also fails
-> - when the input fails `--validate`'s own `qsv validate` pass (inconsistent field counts or quoting, or invalid UTF-8). Such a file also gets a Required `syntacticValidity` warning. On 28.0.0 and earlier it passed `--strict`, recorded only as a `syntacticValidity` measurement of `"false"`;
+> - when the input fails `--validate`'s own `qsv validate` pass (inconsistent field counts or quoting, or invalid UTF-8). Such a file also gets a Required `syntacticValidity` warning, as does a run where that pass cannot run at all. On 28.0.0 and earlier it passed `--strict`, recorded only as a `syntacticValidity` measurement of `"false"`;
 > - when an `--initial-context` override cannot be applied, with or without `--validate` (see [Seeding & overriding values](#seeding--overriding-values)).
 
 External validators (`pyshacl`, `mlcroissant`) are Python tools you must have installed for `--validate` to run them. For **bundled** profiles they always run, because the profile content is vetted at qsv release time. For a profile loaded from an arbitrary YAML **file**, the external validator declared by `validation.external` is *not* spawned unless you pass `--allow-external-validator` — otherwise the run emits a Recommended-severity warning instead, so an untrusted YAML can't silently execute arbitrary commands. Findings from `mlcroissant` are reported as Required, since it reports only on documents that fail validation (25.0.0; before that they were Recommended).

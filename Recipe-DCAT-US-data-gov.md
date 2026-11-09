@@ -237,7 +237,7 @@ jq '.projection.dataset[0].hasQualityMeasurement | length' boston311.metadata.js
 The record passes `--strict` with all six measurements: the five computed ones, then yours.
 
 > [!NOTE]
-> The `-` append is **Unreleased (after 28.0.0)** ([#4991](https://github.com/dathere/qsv/issues/4991)). On 28.0.0 and earlier, an append path is silently ignored, and an override of `hasQualityMeasurement` replaces the computed list. There, save the measurement object alone as `iqg.json`, run `profile` once, then seed the combined list:
+> The `-` append is **Unreleased (after 28.0.0)** ([#4991](https://github.com/dathere/qsv/issues/4991)). On 28.0.0 and earlier, an append path is silently ignored, and an override of `hasQualityMeasurement` replaces the computed list. There, leave the `-` entry out of `ai-seed.json`, save the measurement object alone as `iqg.json`, run `profile` once, then seed the combined list (the computed five plus yours):
 
 ```bash
 qsv profile boston311.csv --validate --strict --catalog --initial-context ai-seed.json -o boston311.metadata.json
