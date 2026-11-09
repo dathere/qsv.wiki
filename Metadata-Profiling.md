@@ -72,6 +72,11 @@ Step-by-step, from a bare CSV to a projection that passes `--strict`: [Recipe: D
 > [!IMPORTANT]
 > RFC 4180 structural failures from `qsv validate` (emitted when a spec declares `validators`) are *always* appended as warnings, regardless of `--strict`.
 
+> [!NOTE]
+> **Unreleased (after 28.0.0)** ([#4991](https://github.com/dathere/qsv/issues/4991)): `--strict` also fails
+> - when the input fails `--validate`'s own `qsv validate` pass (inconsistent field counts or quoting, or invalid UTF-8). Such a file also gets a Required `syntacticValidity` warning. On 28.0.0 and earlier it passed `--strict`, recorded only as a `syntacticValidity` measurement of `"false"`;
+> - when an `--initial-context` override cannot be applied, with or without `--validate` (see [Seeding & overriding values](#seeding--overriding-values)).
+
 External validators (`pyshacl`, `mlcroissant`) are Python tools you must have installed for `--validate` to run them. For **bundled** profiles they always run, because the profile content is vetted at qsv release time. For a profile loaded from an arbitrary YAML **file**, the external validator declared by `validation.external` is *not* spawned unless you pass `--allow-external-validator` — otherwise the run emits a Recommended-severity warning instead, so an untrusted YAML can't silently execute arbitrary commands. Findings from `mlcroissant` are reported as Required, since it reports only on documents that fail validation (25.0.0; before that they were Recommended).
 
 ## Computed DCAT-US v3 properties
@@ -85,7 +90,7 @@ Many DCAT-US v3 properties are facts *about the file* that are tedious and error
 |---|---|
 | `temporal` | min/max of every Date **and** DateTime column (normalized to accepted forms; placeholder dates like `1900-01-01` are noted) |
 | `temporalResolution` | the step of a regular series (`PT15M`, `P1D`, `P1M`); otherwise the precision values are recorded at (`P1D`, `PT1M`, `PT1S`) |
-| `accrualPeriodicity` | an ISO 19115 code, **only** when ≥90% of gaps between dates are one exact calendar step. Event timestamps say nothing about an update schedule and get none |
+| `accrualPeriodicity` | an ISO 19115 code, **only** when the column has at least 4 distinct dates and ≥90% of the gaps between them are the same exact calendar step: a day, week, two weeks, or 1, 2, 3, 6 or 12 months (`daily`, `weekly`, `fortnightly`, `monthly`, `bimonthly`, `quarterly`, `biannually`, `annually`). Any other step gets none. Event timestamps say nothing about an update schedule and get none |
 | `spatial` (bbox) | lat/lon ranges, excluding out-of-range and (0, 0) "null island" rows (noted in `projection_warnings`). *28.0.0 ([#4974](https://github.com/dathere/qsv/pull/4974)):* a file without lat/lon columns uses a WKT `POINT (longitude latitude)` column instead, the shape Socrata exports locations in (listed in `dpp` as `POINT_FIELD`) |
 | `spatialResolutionInMeters` | the coordinates' decimal precision, as the finest separation they can express |
 | `language` | ISO 639-1 code of the text values, using describegpt's chunk-agreement detector (builds with the `apply` feature) |
@@ -104,7 +109,7 @@ A bounding box says *where* the coordinates are, not that they are "Boston" or "
 | Mode | Adds |
 |---|---|
 | `geonames` (offline index) | a `prefLabel` on the bbox Location: the nearest place that 80% of the sampled rows share, with its `https://sws.geonames.org/<id>/` identifier. If no place reaches 80%, the shared admin1 region is used, then the country. A dataset split between two places is labelled by what they have in common. |
-| `census` ([US Census Geocoder](https://github.com/dathere/qsv/wiki/US-Census-Integration): keyless, cached) | one Location for each state and each county holding at least 5% of the sampled rows (the heaviest state always; up to 10 counties), each keyed by its Census GEOID. The threshold keeps a few stray, mis-geocoded rows from adding a state. Region columns, when they resolve, supply them instead, with or without coordinates, since they name every row exactly where the lookup samples cells (the coordinates still give the bounding box, centroid and Geonames label): states from a state column (header mentioning "state"; USPS code, FIPS code or name), and *(28.0.0, [#4973](https://github.com/dathere/qsv/pull/4973))* counties from a county column (header mentioning "county"; names such as `King` or `King County`, or 5-digit GEOIDs). County names are matched exactly against the Census county name table, within each row's own state, so `King, WA` is King County, Washington; a name several counties share, such as `Baltimore` in Maryland, is noted and left out rather than guessed. Without a state column, the states are those of the resolved counties. This needs the `viz` feature, which qsvdp lacks. |
+| `census` ([US Census Geocoder](https://github.com/dathere/qsv/wiki/US-Census-Integration): keyless, cached) | one Location for each state and each county holding at least 5% of the sampled rows (the heaviest state always; up to 10 counties), each keyed by its Census GEOID. The threshold keeps a few stray, mis-geocoded rows from adding a state. Region columns, when they resolve, supply them instead, with or without coordinates, since they name every row exactly where the lookup samples cells (the coordinates still give the bounding box, centroid and Geonames label): states from a state column (header mentioning "state"; USPS code, FIPS code or name; it lists states only when at least 90% of its values are US states), and *(28.0.0, [#4973](https://github.com/dathere/qsv/pull/4973))* counties from a county column (header mentioning "county"; names such as `King` or `King County`, or 5-digit GEOIDs). County names are matched exactly against the Census county name table, within each row's own state, so `King, WA` is King County, Washington; a name several counties share, such as `Baltimore` in Maryland, is noted and left out rather than guessed. Without a state column, the states are those of the resolved counties. This needs the `viz` feature, which qsvdp lacks. |
 | `both` | both of the above |
 
 Every mode also adds the coordinates' centroid. A lookup that cannot run, for example offline or during a Census outage, is noted in `projection_warnings`, and the bounding box is kept. Without `--locate`, nothing changes.
@@ -180,6 +185,13 @@ When `<input>` is a URL whose response carries DCAT markup (HTTP `Link: rel=desc
 - `dataset_info` entries override their target path verbatim.
 - `package` / `resource` entries route through the active profile's `field_mappings:` table (e.g. `package.title force=true` lands at `/projection/title` — `/projection/dct:title` on 23.0.1 and earlier — beating inference and discovery).
 - Forced values for slots the profile doesn't surface are silently dropped (no-op).
+
+`dataset_info` keys are [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) JSON Pointers into the output, such as `/projection/title` (or `/projection/dataset/0/title` with `--catalog`). The value replaces what is there, and missing objects are created. Inside an array, a numeric index replaces that item; it must already exist.
+
+> [!NOTE]
+> **Unreleased (after 28.0.0)** ([#4991](https://github.com/dathere/qsv/issues/4991)):
+> - **A final `-` appends to an array**, as in JSON Patch: `"/projection/hasQualityMeasurement/-": {...}` adds a measurement after the ones `profile` computes. `-` appends only to an array that already exists.
+> - **An override that cannot be applied is reported** as a Required `projection_warnings` entry naming the key and the reason (on stderr with `--no-projection`), and fails `--strict`. That covers a key that isn't a pointer, an index out of range (`/projection/dataset/1/...` on a one-Dataset catalog), a non-numeric token in an array (`/projection/dataset/title` with `--catalog`), and a `-` with nothing to append to. On 28.0.0 and earlier these were dropped silently, and `-` was ignored.
 
 See [`tests/resources/profile/dcat-init-context.README.md`](https://github.com/dathere/qsv/blob/master/tests/resources/profile/dcat-init-context.README.md) for a fully-populated example. (This flag replaces the older `--package-meta` / `--resource-meta` flags.)
 

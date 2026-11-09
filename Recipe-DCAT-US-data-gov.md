@@ -213,10 +213,10 @@ Keywords go in `package.tags`, which become `keyword` as given. With `--catalog`
 
 Save it as `ai-seed.json`.
 
-An override replaces `profile`'s computed `hasQualityMeasurement` instead of adding to it, and an append path (`.../hasQualityMeasurement/-`) is ignored. To keep the computed measurements and add your own, run `profile` once, then seed the combined list. Save the measurement as `iqg.json`. GSA's schema requires every Metric to name a dimension; `trustworthiness` is the closest of the W3C [`ldqd`](https://www.w3.org/TR/vocab-dqv/) dimensions to an Information Quality Guidelines assertion:
+To keep the measurements `profile` computes and add your own, append it with a `-` path. GSA's schema requires every Metric to name a dimension; `trustworthiness` is the closest of the W3C [`ldqd`](https://www.w3.org/TR/vocab-dqv/) dimensions to an Information Quality Guidelines assertion. Add this to `ai-seed.json`'s `dataset_info`:
 
 ```json
-{
+"/projection/dataset/0/hasQualityMeasurement/-": {
   "@type": "QualityMeasurement",
   "isMeasurementOf": {
     "@type": "Metric",
@@ -230,6 +230,17 @@ An override replaces `profile`'s computed `hasQualityMeasurement` instead of add
 
 ```bash
 qsv profile boston311.csv --validate --strict --catalog --initial-context ai-seed.json -o boston311.metadata.json
+jq '.projection.dataset[0].hasQualityMeasurement | length' boston311.metadata.json
+# 6
+```
+
+The record passes `--strict` with all six measurements: the five computed ones, then yours.
+
+> [!NOTE]
+> The `-` append is **Unreleased (after 28.0.0)** ([#4991](https://github.com/dathere/qsv/issues/4991)). On 28.0.0 and earlier, an append path is silently ignored, and an override of `hasQualityMeasurement` replaces the computed list. There, save the measurement object alone as `iqg.json`, run `profile` once, then seed the combined list:
+
+```bash
+qsv profile boston311.csv --validate --strict --catalog --initial-context ai-seed.json -o boston311.metadata.json
 jq --slurpfile m boston311.metadata.json --slurpfile q iqg.json \
   '.dataset_info["/projection/dataset/0/hasQualityMeasurement"] = ($m[0].projection.dataset[0].hasQualityMeasurement + $q)' \
   ai-seed.json > ai-iqg.json
@@ -238,7 +249,7 @@ jq '.projection.dataset[0].hasQualityMeasurement | length' boston311.metadata.js
 # 6
 ```
 
-The record passes `--strict` with all six measurements. The combined list is a snapshot of the first run, so when the data changes, run both steps again.
+The combined list is a snapshot of the first run, so when the data changes, run both steps again.
 
 ### Dates from CKAN are normalized
 
