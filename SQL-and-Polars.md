@@ -356,6 +356,8 @@ qsv sqlp t.csv u.csv "SELECT x FROM t ORDER BY x LIMIT (SELECT COUNT(*) FROM u W
 - `POSITION('a' IN s)` and `STRPOS(s, 'a')` return NULL when `s` is NULL. Before, they returned `0`, the "not found" value.
 - A query with a window function and no outer `ORDER BY` may return rows in a different order. Add an `ORDER BY` if you depend on row order.
 
+**Fixed:** a `CASE` whose `ELSE` applies a strict `CAST` no longer fails on values from rows that take an earlier branch ([pola-rs/polars#30682](https://github.com/pola-rs/polars/pull/30682)). For example, `CASE WHEN a THEN 0 ELSE CAST(COALESCE(v, -1) AS UTINYINT) END` used to fail when `v` was NULL only in rows where `a` is true.
+
 ⚠️ **Known issue:** `COUNT(*)` over a `UNION ALL ... LIMIT` panics with `not implemented for dtype UInt128` ([pola-rs/polars#30523](https://github.com/pola-rs/polars/issues/30523)). `COUNT(*)` over a `UNION ALL` without `LIMIT` panics on 28.0.0 too. Count a column instead (`COUNT(g)`).
 
 ### SQL scripts (multi-query)
