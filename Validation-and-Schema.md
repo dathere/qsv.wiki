@@ -147,6 +147,31 @@ With `--offline`, a `$ref` to a schema outside the file, whether a URL or a loca
 
 **Unknown formats are named in a warning** (27.0.1). JSON Schema treats a `"format"` it doesn't know as a label, so `validate` still runs, but it warns about each one, e.g. a typo like `"emial"`, which would otherwise check nothing. `validate schema` rejects them. Pass `--no-format-validation` to ignore every `format`.
 
+**Example: data-quality findings in GitHub code scanning, via SARIF** (Unreleased (after 28.0.0))
+
+```bash
+qsv validate data/sales.csv sales.schema.json --sarif qsv-validate.sarif
+```
+
+`--sarif` also writes the errors as a [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) log, the format code scanning tools read. Each invalid field becomes a result, pointing at the line its row starts on. That line accounts for multi-line quoted fields, CRLF, blank and comment lines, and a sniffed preamble. Each JSON Schema keyword is its own rule (`minimum`, `pattern`, `format`, `required`, …), as are `dynamicEnum`, `uniqueCombinedWith` and `ragged-row` (with `--split-ragged`). Upload it in CI so code scanning can show the findings on the CSV files (not yet tried end to end):
+
+```yaml
+- run: qsv validate --split-ragged data/sales.csv sales.schema.json --sarif qsv-validate.sarif || true
+- uses: github/codeql-action/upload-sarif@v4
+  with:
+    sarif_file: qsv-validate.sarif
+    category: qsv-validate
+```
+
+The job needs the `security-events: write` permission to upload. `|| true` keeps a validation failure from skipping the upload, but it also means invalid data doesn't fail the job. A complete example in [`resources/examples/validate-sarif`](https://github.com/dathere/qsv/tree/master/resources/examples/validate-sarif) does both: a ready-to-copy workflow that uploads the log and then fails the job on invalid data, plus a sample CSV with one error of each kind, its schema, and the SARIF log qsv writes for them.
+
+- **Always written:** the file is written even when every row is valid (with no results), so a clean run clears earlier alerts.
+- **Result cap:** output stops at 25,000 results by default, GitHub code scanning's limit per run. For a tool that accepts more, set `--sarif-max-results <n>`, or 0 for no limit.
+- **File path:** the URI is relative to the root of the git checkout the CSV is in, so it is right wherever qsv runs.
+- **Where it works:** JSON Schema mode with a file input only; RFC 4180 mode and stdin reject `--sarif`. A compressed or converted input (e.g. `.csv.gz`) gets results that name only the file, as its rows have no line in it.
+- **Runs that stop early:** they write no SARIF file, and remove one left by an earlier run. That is why the example uses `--split-ragged`: without it, a ragged row stops validation. Invalid UTF-8 doesn't stop a JSON Schema run; it is reported like any other error.
+- **Codacy:** `codacy-cli upload -s` reads SARIF too, but it only keeps results from tools Codacy has registered, and qsv isn't one yet.
+
 See also: [`/docs/help/validate.md`](https://github.com/dathere/qsv/blob/master/docs/help/validate.md), [`docs/Validate.md`](https://github.com/dathere/qsv/blob/master/docs/Validate.md) — deep dive, [`schema`](#schema), [Lookup Tables](Lookup-Tables) — for `dynamicEnum` patterns, [Recipe: JSON Schema Validation](Recipe-JSON-Schema-Validate).
 
 ## `schema`
