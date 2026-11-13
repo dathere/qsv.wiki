@@ -351,12 +351,25 @@ qsv sqlp t.csv "SELECT INTEGER '5' + x AS v FROM t"
 qsv sqlp t.csv u.csv "SELECT x FROM t ORDER BY x LIMIT (SELECT COUNT(*) FROM u WHERE g = 1)"
 ```
 
+New aggregates and `REGEXP_EXTRACT` ([pola-rs/polars#30763](https://github.com/pola-rs/polars/pull/30763)):
+
+```bash
+# boolean and conditional aggregates, arg-max/arg-min, and an approximate distinct count
+qsv sqlp t.csv "SELECT side, BOOL_AND(flag), BOOL_OR(qty > 5), COUNT_IF(qty > 3),
+  MAX_BY(name, qty), MIN_BY(name, qty), APPROX_COUNT_DISTINCT(name) FROM t GROUP BY side"
+
+# the whole match, or a capture group; an empty string when nothing matches
+qsv sqlp t.csv "SELECT REGEXP_EXTRACT(s, '[0-9]+') AS m, REGEXP_EXTRACT(s, '([a-z])([0-9])', 2) AS g FROM t"
+```
+
 ⚠️ **Some results change:**
 - `IS DISTINCT FROM` now binds tighter than `AND`/`OR`, as in the SQL standard: `a IS DISTINCT FROM b AND c OR d` is `((a IS DISTINCT FROM b) AND c) OR d`. Before, the `AND`/`OR` became part of the right operand.
 - `POSITION('a' IN s)` and `STRPOS(s, 'a')` return NULL when `s` is NULL. Before, they returned `0`, the "not found" value.
 - A query with a window function and no outer `ORDER BY` may return rows in a different order. Add an `ORDER BY` if you depend on row order.
 
 **Fixed:** a `CASE` whose `ELSE` applies a strict `CAST` no longer fails on values from rows that take an earlier branch ([pola-rs/polars#30682](https://github.com/pola-rs/polars/pull/30682)). For example, `CASE WHEN a THEN 0 ELSE CAST(COALESCE(v, -1) AS UTINYINT) END` used to fail when `v` was NULL only in rows where `a` is true.
+
+**Fixed:** a signed integer literal combined with an unsigned value no longer gives NULL for the negative rows ([pola-rs/polars#30742](https://github.com/pola-rs/polars/pull/30742)). For example, `CASE WHEN side = 'buy' THEN 1 ELSE -1 END * CAST(qty AS UINTEGER)` returned NULL for the `-1` rows, so a `SUM` over it skipped them.
 
 ⚠️ **Known issue:** `COUNT(*)` over a `UNION ALL ... LIMIT` panics with `not implemented for dtype UInt128` ([pola-rs/polars#30523](https://github.com/pola-rs/polars/issues/30523)). `COUNT(*)` over a `UNION ALL` without `LIMIT` panics on 28.0.0 too. Count a column instead (`COUNT(g)`).
 
