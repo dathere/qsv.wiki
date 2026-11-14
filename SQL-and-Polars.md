@@ -82,6 +82,9 @@ cat wcp.csv | qsv sqlp - country_continent.csv \
 
 The `read_csv`, `read_ndjson`, `read_parquet`, and `read_ipc` [table functions](https://github.com/pola-rs/polars/blob/master/crates/polars-sql/src/table_functions.rs) read and mix formats inline. Each one accepts a single path or a list of paths (`read_csv(['jan.csv', 'feb.csv'])` reads files with the same columns as one table). `read_json` reads newline-delimited JSON (not a JSON array) and takes no options; use `read_ndjson` when you need options.
 
+> [!NOTE]
+> **Pending ([dathere/qsv#5048](https://github.com/dathere/qsv/pull/5048), not yet merged to `master`):** a leading `~` in a table function path is your home directory (`read_csv('~/data/x.csv')`), also in a list of paths and in a glob. `~user/…`, cloud paths and `file://` URIs are left as written.
+
 Pass the `SKIP_INPUT` sentinel instead of input files to skip qsv's CSV preprocessing and hand parsing straight to Polars' multithreaded, memory-mapped reader. This is the fastest path. qsv's own `--delimiter` and `QSV_COMMENT_CHAR` don't apply under `SKIP_INPUT`; set the delimiter and comment character with `read_csv` options instead.
 
 ```bash
@@ -267,14 +270,13 @@ qsv sqlp t.csv u.csv "SELECT x FROM t ORDER BY x LIMIT (SELECT COUNT(*) FROM u W
 
 Two computed `GROUP BY` keys on the same column, such as `GROUP BY ip % 3, ip % 2`, work.
 
-> [!NOTE]
-> **Pending ([dathere/qsv#5045](https://github.com/dathere/qsv/pull/5045), not yet merged to `master`):** `BOOL_AND`, `BOOL_OR`, `COUNT_IF`, `MAX_BY`, `MIN_BY`, `ANY_VALUE`, `APPROX_COUNT_DISTINCT`, and `REGEXP_EXTRACT`. Unlike Postgres's `substring`/`regexp_substr`, `REGEXP_EXTRACT` returns an empty string, not NULL, when nothing matches.
->
-> ```bash
-> qsv sqlp t.csv "SELECT side, BOOL_AND(flag), BOOL_OR(qty > 5), COUNT_IF(qty > 3),
->   MAX_BY(name, qty), MIN_BY(name, qty), APPROX_COUNT_DISTINCT(name) FROM t GROUP BY side"
-> qsv sqlp t.csv "SELECT REGEXP_EXTRACT(s, '[0-9]+') AS m, REGEXP_EXTRACT(s, '([a-z])([0-9])', 2) AS g FROM t"
-> ```
+`BOOL_AND`, `BOOL_OR`, `COUNT_IF`, `MAX_BY`, `MIN_BY`, `ANY_VALUE`, `APPROX_COUNT_DISTINCT`, and `REGEXP_EXTRACT` are available. Unlike Postgres's `substring`/`regexp_substr`, `REGEXP_EXTRACT` returns an empty string, not NULL, when nothing matches.
+
+```bash
+qsv sqlp t.csv "SELECT side, BOOL_AND(flag), BOOL_OR(qty > 5), COUNT_IF(qty > 3),
+  MAX_BY(name, qty), MIN_BY(name, qty), APPROX_COUNT_DISTINCT(name) FROM t GROUP BY side"
+qsv sqlp t.csv "SELECT REGEXP_EXTRACT(s, '[0-9]+') AS m, REGEXP_EXTRACT(s, '([a-z])([0-9])', 2) AS g FROM t"
+```
 
 **Dates & times.** Typed `DATE '…'` literals, date ± whole days, `DATE_TRUNC`, `CURRENT_DATE` / `CURRENT_TIME` / `CURRENT_TIMESTAMP`, and bare `YEAR`, `QUARTER`, `MONTH`, `WEEK`, `DAY`, `DAYOFWEEK`, `DAYOFYEAR`, `HOUR`, `MINUTE` and `SECOND` functions are available. `WEEK` is the ISO week, so `WEEK(DATE '2024-12-31')` is `1`. `DAYOFWEEK` numbers Sunday as `0`.
 
@@ -304,6 +306,15 @@ qsv sqlp data.csv 'SELECT * FROM data WHERE col1 = $tag$Diane'\''s "horse"$tag$'
 ### CTEs, subqueries & window functions
 
 CTEs (including `WITH RECURSIVE`), `IN` / `EXISTS` / scalar subqueries, and correlated subqueries work as in Postgres. A correlated subquery may use any condition on the outer row, not only equality. A correlated scalar subquery with no match returns NULL; one that matches two or more rows is an error, as in Postgres. As in Postgres, a `FROM` subquery's alias qualifies columns (`a.x`) but is not a table that another subquery can read; put the subquery in a `WITH` clause to reuse it.
+
+> [!NOTE]
+> **Pending ([dathere/qsv#5048](https://github.com/dathere/qsv/pull/5048), not yet merged to `master`):** several comma-separated `LATERAL` derived tables, and aggregates without `GROUP BY` inside them.
+>
+> ```bash
+> qsv sqlp t.csv "SELECT t.name, hi.mx, lo.mn FROM t,
+>   LATERAL (SELECT MAX(qty) AS mx FROM t AS t2 WHERE t2.side = t.side) AS hi,
+>   LATERAL (SELECT MIN(qty) AS mn FROM t AS t3 WHERE t3.side = t.side) AS lo"
+> ```
 
 ```bash
 # Common Table Expression
@@ -368,6 +379,9 @@ qsv sqlp --wnull-value '(all)' allegheny_property_sales.csv \
 ### SQL scripts (multi-query)
 
 If the `sql` argument ends in `.sql`, it's read as a **script**: queries separated by `;`, single-line `--` comments allowed, and the result of the **last** query is returned. Earlier queries typically build tables (`CREATE TABLE … AS` or `CREATE TEMP TABLE … AS`) consumed by later ones. In long scripts, `TRUNCATE TABLE <name>;` frees a table's memory before the script ends.
+
+> [!NOTE]
+> **Pending ([dathere/qsv#5048](https://github.com/dathere/qsv/pull/5048), not yet merged to `master`):** `CREATE VIEW <name> AS …` and `DROP VIEW <name>` in scripts, and `DESCRIBE <table>` (one row per column: `column_name`, `column_type`, e.g. `qsv sqlp data.csv "DESCRIBE data"`).
 
 ```sql
 -- pipeline.sql — staged build, last SELECT is the result
