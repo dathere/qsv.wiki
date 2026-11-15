@@ -124,7 +124,7 @@ If you run [`moarstats`](Aggregation-and-Statistics#moarstats) before `viz smart
 > Pass **`--smarter`** to do this in one step — `viz smart` runs `moarstats --advanced` for you (one extra pass over the data, writing the `.stats.csv` sidecars + an `.idx` index) before building the dashboard.
 
 - **Bimodal → histogram.** A continuous column flagged bimodal/multimodal (high *bimodality coefficient*) renders as a **histogram** instead of a box plot — a box plot summarizes by quartiles and would hide the separate peaks. Plain `viz smart` computes the bimodality coefficient itself from exact moments, the same way `moarstats --advanced` does, so `--smarter` isn't needed for this.
-- **Box shape hints.** Box panels are annotated with the column's skew direction and outlier share — e.g. `account_age_days (right-skewed, 4.7% outliers)` — from the moment skewness (G1, cut at 0.5) and outlier-percentage stats, and titles show as many hints as fit, listing the rest on hover. These work from a plain `qsv moarstats` run.)
+- **Box shape hints.** Box panels are annotated with the column's skew direction and outlier share — e.g. `account_age_days (right-skewed, 4.7% outliers)` — from the moment skewness (G1, cut at 0.5) and outlier-percentage stats, and titles show as many hints as fit, listing the rest on hover. These work from a plain `qsv moarstats` run.
 - **Concentrated categoricals.** A high-cardinality categorical that would normally be skipped as ID-like noise is kept as a top-N bar when its *normalized entropy* is low (a few dominant categories rather than near-uniform noise).
 - **Benford first-digit panels**. An additive measure that passes `moarstats`' Benford gate (at least 100 non-zero values spanning two or more orders of magnitude) gets a panel comparing how often each leading digit 1–9 occurs with what [Benford's law](https://en.wikipedia.org/wiki/Benford%27s_law) predicts. The title gives the cached `benford_mad` and Nigrini's verdict: close (< 0.006), acceptable (< 0.012), marginal (< 0.015) or nonconforming. A deviation is a reason to look closer, not proof of error. At most two per page, least conforming first. Needs `moarstats --advanced`.
 - **File-order drift hint**. A box/violin title adds "drifts in file order" when a measure's lag-1 autocorrelation (`moarstats --advanced`) is 0.5 or more: the rows are sorted by it, trend, or were appended in batches. It is left out when the file runs in the order of the charted date column, because the time-series panel already shows that trend.
@@ -506,7 +506,7 @@ The exact leaf tokens per namespace are the `CONCEPT_VOCAB` list; see [describeg
 
 #### `content_type` — the fallback classifier
 
-The 49-token semantic label ([full list](AI-and-Documentation#content-types--semantic-column-labels)), used only when `concept` and `role` are absent/unrecognized. It routes by bucket:
+The 50-token semantic label ([full list](AI-and-Documentation#content-types--semantic-column-labels)), used only when `concept` and `role` are absent/unrecognized. It routes by bucket:
 
 | `content_type` | Routes to |
 |:---|:---|

@@ -145,7 +145,7 @@ qsv geocode reverse coordinate_col --country US -f \
   events.csv -o events_with_fips.csv
 ```
 
-> **Census joins need the 5-digit county GEOID.** `us_county_fips_code` is the 3-digit county part (`003`), unique only within a state — prefix it with `us_state_fips_code` (e.g. `-f '{us_state_fips_code}{us_county_fips_code}'` → `42003`). See [US Census Integration](US-Census-Integration#best-practices).
+> **Census joins need the 5-digit county GEOID.** `us_county_fips_code` is the 3-digit county part (`003`), unique only within a state — prefix it with `us_state_fips_code` (e.g. `-f '{us_state_fips_code}{us_county_fips_code}'` → `42003`). Regenerate any file enriched with `us_county_fips_code` by qsv 24.0.0 or earlier — those builds dropped the first digit of county codes ≥ 100 ([#4771](https://github.com/dathere/qsv/issues/4771)). See [US Census Integration](US-Census-Integration#best-practices).
 
 ### One-shot variants (`suggestnow`, `reversenow`, `countryinfonow`)
 
@@ -210,7 +210,7 @@ qsv geocode opencagenow "40.71427, -74.00597"
 
 OpenCage's terms of service permit caching, so results are kept in a **persistent on-disk cache** (separate from the Geonames index, in `{cache-dir}/geocode-opencage_v1`) — re-runs and duplicate queries never re-hit the API (`--cache-ttl` sets the TTL; `--no-cache` disables it). Rows are processed sequentially behind a rate limiter (`--rate-limit`, default 1 request/sec — the free-tier limit), so reach for `opencage` for enrichment *quality* and for the offline subcommands for raw *throughput*. Inspect and clean up that cache with the [`cache-*` subcommands](#managing-the-online-result-caches-cache-).
 
-> **Key and response safety.** OpenCage takes your key as a `key=` URL parameter; qsv logs it as `key=REDACTED`. OpenCage responses over 4 MiB are refused rather than read into memory, and the row counts as a failed lookup.
+> **Key and response safety.** OpenCage takes your key as a `key=` URL parameter; qsv logs it as `key=REDACTED`. Earlier releases logged the key in full, so if you ran `geocode opencage` with logging on, check old qsv log files for your key. OpenCage responses over 4 MiB are refused rather than read into memory, and the row counts as a failed lookup.
 
 OpenCage `--formatstr` options: `%formatted` (default — the full formatted address), `%lat-long`, `%location`, `%city`, `%state`, `%county`, `%country`, `%country_name`, `%postcode`, `%confidence`, `%json`, `%pretty-json`; plus dotted dynamic keys `{components.<name>}` and `{annotations.<dotted.path>}`. The `%dyncols:` directive works here too — `%dyncols: {city:components.city}, {tz:annotations.timezone.name}` adds several columns to the output CSV in one pass (it cannot be combined with `--new-column`).
 

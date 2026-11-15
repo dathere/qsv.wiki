@@ -38,7 +38,7 @@ The `feature_capable`, `qsvmcp`, `lite`, and `datapusher_plus` features are **mu
 > [!WARNING]
 > **`qsvmcp` has no `get` command**, accepts no `dc:` disk-cache-prefix inputs, and reads no cloud (`s3://`, `gs://`, `az://`) sources. `qsvdp` and source builds with the `get_cloud` feature have full cloud support (the prebuilt `qsv` has plain `get` but no cloud sources; see the note under the matrix). Within `qsvmcp`, the `http(s)://`, `dathere://` and `ckan://` schemes work, as does auto-decompression of compressed sources. See [Get & Disk Cache](Get-and-Disk-Cache) and [MCP Server](MCP-Server).
 
-The `qsvpy` builds carry the **same feature set** as `qsv` (including [`viz`](Visualization)).
+The `qsvpy` builds carry `qsv`'s feature set (including [`viz`](Visualization)) plus `python`, **except `get`**.
 
 ## CPU requirements and prebuilt targets
 

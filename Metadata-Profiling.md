@@ -72,7 +72,7 @@ Step-by-step, from a bare CSV to a projection that passes `--strict`: [Recipe: D
 > [!IMPORTANT]
 > RFC 4180 structural failures from `qsv validate` (emitted when a spec declares `validators`) are *always* appended as warnings, regardless of `--strict`.
 
-External validators (`pyshacl`, `mlcroissant`) are Python tools you must have installed for `--validate` to run them. For **bundled** profiles they always run, because the profile content is vetted at qsv release time. For a profile loaded from an arbitrary YAML **file**, the external validator declared by `validation.external` is *not* spawned unless you pass `--allow-external-validator` — otherwise the run emits a Recommended-severity warning instead, so an untrusted YAML can't silently execute arbitrary commands. Findings from `mlcroissant` are reported as Required,, since it reports only on documents that fail validation.
+External validators (`pyshacl`, `mlcroissant`) are Python tools you must have installed for `--validate` to run them. For **bundled** profiles they always run, because the profile content is vetted at qsv release time. For a profile loaded from an arbitrary YAML **file**, the external validator declared by `validation.external` is *not* spawned unless you pass `--allow-external-validator` — otherwise the run emits a Recommended-severity warning instead, so an untrusted YAML can't silently execute arbitrary commands. Findings from `mlcroissant` are reported as Required, since it reports only on documents that fail validation.
 
 ## Computed DCAT-US v3 properties
 
@@ -172,7 +172,7 @@ When `<input>` is a URL whose response carries DCAT markup (HTTP `Link: rel=desc
 > - **A final `-` appends to an array**, as in JSON Patch: `"/projection/hasQualityMeasurement/-": {...}` adds a measurement after the ones `profile` computes. `-` appends only to an array that already exists.
 > - **An override that cannot be applied is reported** as a Required `projection_warnings` entry naming the key and the reason (on stderr with `--no-projection`), and fails `--strict`. That covers a key that isn't a pointer, an index out of range (`/projection/dataset/1/...` on a one-Dataset catalog), a non-numeric token in an array (`/projection/dataset/title` with `--catalog`), and a `-` with nothing to append to.
 
-See [`tests/resources/profile/dcat-init-context.README.md`](https://github.com/dathere/qsv/blob/master/tests/resources/profile/dcat-init-context.README.md) for a fully-populated example.
+See [`tests/resources/profile/dcat-init-context.README.md`](https://github.com/dathere/qsv/blob/master/tests/resources/profile/dcat-init-context.README.md) for a fully-populated example. (`--package-meta` and `--resource-meta` are not accepted; use this flag instead.)
 
 ## CKAN scheming specs (formulas)
 

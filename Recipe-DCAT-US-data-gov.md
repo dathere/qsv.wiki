@@ -210,7 +210,7 @@ Keywords go in `package.tags`, which become `keyword` as given. With `--catalog`
 
 Save it as `ai-seed.json`.
 
-To keep the measurements `profile` computes and add your own, append it with a `-` path. GSA's schema requires every Metric to name a dimension; `trustworthiness` is the closest of the W3C [`ldqd`](https://www.w3.org/TR/vocab-dqv/) dimensions to an Information Quality Guidelines assertion. Add this to `ai-seed.json`'s `dataset_info`:
+To keep the measurements `profile` computes and add your own, append it with a `-` path. (Overriding `/projection/dataset/0/hasQualityMeasurement` itself, with no `-`, replaces the computed list.) GSA's schema requires every Metric to name a dimension; `trustworthiness` is the closest of the W3C [`ldqd`](https://www.w3.org/TR/vocab-dqv/) dimensions to an Information Quality Guidelines assertion. Add this to `ai-seed.json`'s `dataset_info`:
 
 ```json
 "/projection/dataset/0/hasQualityMeasurement/-": {

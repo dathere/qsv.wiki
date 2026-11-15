@@ -23,7 +23,7 @@ minijinja 3.0 follows Jinja2 closely, which can surprise templates written again
 | A boolean, interpolated directly (e.g. `{{ active\|to_bool }}`) | `True` / `False` |
 | A none-valued expression (e.g. a JSON `null` via `fromjson`) | `None` |
 | `{{ missing is sequence }}` | `True` |
-| `{{ d\|datetimeformat(format="%Y-%m-%d") }}` | `2023-06-24` |
+| `{{ d\|datetimeformat(format="%Y-%m-%d") }}`, with `d` = `2023-06-24T10:30:00` | `2023-06-24` (a date-only `d` is a rendering error; use `dateformat`) |
 
 **Datetime filters take strftime formats.** The contrib `datetimeformat`, `dateformat` and `timeformat` filters use strftime (`%Y-%m-%d`), like qsv's own `datefmt`. A `time`-crate format such as `[year]-[month]-[day]` doesn't fail, it prints itself literally, so nothing warns you. Named formats (`short`, `medium`, `long`, `full`, `iso`, `unix`) also work.
 

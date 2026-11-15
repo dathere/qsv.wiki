@@ -59,7 +59,7 @@ qsv describegpt customers.csv \
 What the flags do:
 
 - `--dictionary` — emit a Data Dictionary (one entry per column).
-- `--infer-content-type` — ask the LLM to tag each column with a [semantic Content Type](AI-and-Documentation#content-types--semantic-column-labels) from the curated 47-token vocabulary (`email`, `phone`, `street_address`, `city`, `state_abbr`, `zip_code`, `first_name`, `last_name`, …). `customer_id` gets `unique_id` *deterministically*, before the LLM sees it.
+- `--infer-content-type` — ask the LLM to tag each column with a [semantic Content Type](AI-and-Documentation#content-types--semantic-column-labels) from the curated 50-token vocabulary (`email`, `phone`, `street_address`, `city`, `state_abbr`, `zip_code`, `first_name`, `last_name`, …). `customer_id` gets `unique_id` *deterministically*, before the LLM sees it.
 - `--two-pass` — re-run the LLM over the full first-pass dictionary so it can spot field relationships. This is what tells `synthesize` that `state_abbr` + `zip_code` belong together, so the synthesized `state_abbr` will be a real US state abbreviation that matches the row's `zip_code`. Doubles dictionary LLM cost — worth it when realism matters.
 - `--format JSON` — `synthesize` needs the JSON form.
 - `-u … --model …` — point at a local Ollama / Jan / LM Studio so the data stays on-device. For OpenAI-compatible API endpoints, set `QSV_LLM_APIKEY` instead.
