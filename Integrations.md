@@ -66,7 +66,7 @@ qsv is our [Neuro-symbolic](https://en.wikipedia.org/wiki/Neuro-symbolic_AI) [FA
 
   ```bash
   $ QSV_ERROR_FORMAT=json qsv select nosuchcol data.csv
-  {"error":{"kind":"other","level":"error","message":"Selector name 'nosuchcol' does not exist as a named header in the given CSV data.","exit_code":1,"command":"select","qsv_version":"25.0.0"}}
+  {"error":{"kind":"other","level":"error","message":"Selector name 'nosuchcol' does not exist as a named header in the given CSV data.","exit_code":1,"command":"select","qsv_version":"29.0.0"}}
   ```
 
 - **Capability discovery.** `qsv --capabilities` prints one JSON object describing the binary: `binary` (`qsv`, `qsvdp`, `qsvlite` or `qsvmcp`), `version`, `target`, `features` with their `feature_versions` (Polars, Luau, Python…), installed `commands`, supported `error_formats`, and `max_jobs`/`num_cpus`. Check it once at start-up instead of parsing `--version` and `--list`.
@@ -225,7 +225,7 @@ ls defs
 
 ```bash
 jq '{qsv_version, binary, commands: (.commands|length), mcp_skills: (.mcp_skills|length)}' defs/manifest.json
-# { "qsv_version": "24.0.0", "binary": "qsv", "commands": 75, "mcp_skills": 57 }
+# { "qsv_version": "29.0.0", "binary": "qsv", "commands": 76, "mcp_skills": 57 }
 ```
 
 **Gate a pipeline on what's installed.** Prebuilts and custom builds carry different feature sets, so check before you call a command:
