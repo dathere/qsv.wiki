@@ -73,7 +73,7 @@ Step-by-step, from a bare CSV to a projection that passes `--strict`: [Recipe: D
 > RFC 4180 structural failures from `qsv validate` (emitted when a spec declares `validators`) are *always* appended as warnings, regardless of `--strict`.
 
 > [!NOTE]
-> **Unreleased (after 28.0.0)** ([#4991](https://github.com/dathere/qsv/issues/4991)): `--strict` also fails
+> **29.0.0** ([#4991](https://github.com/dathere/qsv/issues/4991)): `--strict` also fails
 > - when the input fails `--validate`'s own `qsv validate` pass (inconsistent field counts or quoting, or invalid UTF-8). Such a file also gets a Required `syntacticValidity` warning, as does a run where that pass cannot run at all. On 28.0.0 and earlier it passed `--strict`, recorded only as a `syntacticValidity` measurement of `"false"`;
 > - when an `--initial-context` override cannot be applied, with or without `--validate` (see [Seeding & overriding values](#seeding--overriding-values)).
 
@@ -189,7 +189,7 @@ When `<input>` is a URL whose response carries DCAT markup (HTTP `Link: rel=desc
 `dataset_info` keys are [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) JSON Pointers into the output, such as `/projection/title` (or `/projection/dataset/0/title` with `--catalog`). The value replaces what is there, and missing objects are created. Inside an array, a numeric index replaces that item; it must already exist.
 
 > [!NOTE]
-> **Unreleased (after 28.0.0)** ([#4991](https://github.com/dathere/qsv/issues/4991)):
+> **29.0.0** ([#4991](https://github.com/dathere/qsv/issues/4991)):
 > - **A final `-` appends to an array**, as in JSON Patch: `"/projection/hasQualityMeasurement/-": {...}` adds a measurement after the ones `profile` computes. `-` appends only to an array that already exists.
 > - **An override that cannot be applied is reported** as a Required `projection_warnings` entry naming the key and the reason (on stderr with `--no-projection`), and fails `--strict`. That covers a key that isn't a pointer, an index out of range (`/projection/dataset/1/...` on a one-Dataset catalog), a non-numeric token in an array (`/projection/dataset/title` with `--catalog`), and a `-` with nothing to append to. On 28.0.0 and earlier these were dropped silently, and `-` was ignored.
 
