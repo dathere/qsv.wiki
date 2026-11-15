@@ -82,8 +82,7 @@ cat wcp.csv | qsv sqlp - country_continent.csv \
 
 The `read_csv`, `read_ndjson`, `read_parquet`, and `read_ipc` [table functions](https://github.com/pola-rs/polars/blob/master/crates/polars-sql/src/table_functions.rs) read and mix formats inline. Each one accepts a single path or a list of paths (`read_csv(['jan.csv', 'feb.csv'])` reads files with the same columns as one table). `read_json` reads newline-delimited JSON (not a JSON array) and takes no options; use `read_ndjson` when you need options.
 
-> [!NOTE]
-> **Pending ([dathere/qsv#5048](https://github.com/dathere/qsv/pull/5048), not yet merged to `master`):** a leading `~` in a table function path is your home directory (`read_csv('~/data/x.csv')`), also in a list of paths and in a glob. `~user/…`, cloud paths and `file://` URIs are left as written.
+A leading `~` in a table function path is your home directory (`read_csv('~/data/x.csv')`), also in a list of paths and in a glob. `~user/…`, cloud paths and `file://` URIs are left as written.
 
 Pass the `SKIP_INPUT` sentinel instead of input files to skip qsv's CSV preprocessing and hand parsing straight to Polars' multithreaded, memory-mapped reader. This is the fastest path. qsv's own `--delimiter` and `QSV_COMMENT_CHAR` don't apply under `SKIP_INPUT`; set the delimiter and comment character with `read_csv` options instead.
 
@@ -307,14 +306,13 @@ qsv sqlp data.csv 'SELECT * FROM data WHERE col1 = $tag$Diane'\''s "horse"$tag$'
 
 CTEs (including `WITH RECURSIVE`), `IN` / `EXISTS` / scalar subqueries, and correlated subqueries work as in Postgres. A correlated subquery may use any condition on the outer row, not only equality. A correlated scalar subquery with no match returns NULL; one that matches two or more rows is an error, as in Postgres. As in Postgres, a `FROM` subquery's alias qualifies columns (`a.x`) but is not a table that another subquery can read; put the subquery in a `WITH` clause to reuse it.
 
-> [!NOTE]
-> **Pending ([dathere/qsv#5048](https://github.com/dathere/qsv/pull/5048), not yet merged to `master`):** several comma-separated `LATERAL` derived tables, and aggregates without `GROUP BY` inside them.
->
-> ```bash
-> qsv sqlp t.csv "SELECT t.name, hi.mx, lo.mn FROM t,
->   LATERAL (SELECT MAX(qty) AS mx FROM t AS t2 WHERE t2.side = t.side) AS hi,
->   LATERAL (SELECT MIN(qty) AS mn FROM t AS t3 WHERE t3.side = t.side) AS lo"
-> ```
+Several comma-separated `LATERAL` derived tables work, as do aggregates without `GROUP BY` inside them.
+
+```bash
+qsv sqlp t.csv "SELECT t.name, hi.mx, lo.mn FROM t,
+  LATERAL (SELECT MAX(qty) AS mx FROM t AS t2 WHERE t2.side = t.side) AS hi,
+  LATERAL (SELECT MIN(qty) AS mn FROM t AS t3 WHERE t3.side = t.side) AS lo"
+```
 
 ```bash
 # Common Table Expression
@@ -380,8 +378,7 @@ qsv sqlp --wnull-value '(all)' allegheny_property_sales.csv \
 
 If the `sql` argument ends in `.sql`, it's read as a **script**: queries separated by `;`, single-line `--` comments allowed, and the result of the **last** query is returned. Earlier queries typically build tables (`CREATE TABLE … AS` or `CREATE TEMP TABLE … AS`) consumed by later ones. In long scripts, `TRUNCATE TABLE <name>;` frees a table's memory before the script ends.
 
-> [!NOTE]
-> **Pending ([dathere/qsv#5048](https://github.com/dathere/qsv/pull/5048), not yet merged to `master`):** `CREATE VIEW <name> AS …` and `DROP VIEW <name>` in scripts, and `DESCRIBE <table>` (one row per column: `column_name`, `column_type`, e.g. `qsv sqlp data.csv "DESCRIBE data"`).
+Scripts can also use `CREATE VIEW <name> AS …` and `DROP VIEW <name>`. `DESCRIBE <table>` lists a table's columns (one row per column: `column_name`, `column_type`, e.g. `qsv sqlp data.csv "DESCRIBE data"`).
 
 ```sql
 -- pipeline.sql — staged build, last SELECT is the result
@@ -455,6 +452,8 @@ For date parsing on input, add `--try-parsedates` (falls back to strings on fail
 # inspect the query plan without running it
 qsv sqlp wcp.csv "EXPLAIN SELECT * FROM wcp WHERE Population > 10000 ORDER BY Population DESC LIMIT 20"
 ```
+
+`EXPLAIN` takes queries only. `EXPLAIN DROP TABLE t`, `EXPLAIN CREATE VIEW …` and other non-query statements fail with `EXPLAIN supports queries only` ([dathere/qsv#5055](https://github.com/dathere/qsv/pull/5055)). In qsv 28.0.0 and earlier they ran the statement to get a plan, so `EXPLAIN DROP TABLE t` in a script dropped the table.
 
 When a query's **result** is too big for memory, use `--streaming`. `sqlp` then writes the result batch by batch as it is computed instead of collecting it first. This works for `csv`, `jsonl`, `parquet` and `arrow` output; `json` and `avro` still collect. Queries run on Polars' streaming engine either way. An `--output` file only appears, or replaces the old one, once the query succeeds. On stdout, rows go out as they are computed, so a failure partway through leaves partial output; check the exit code before using it.
 
