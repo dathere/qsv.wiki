@@ -172,6 +172,71 @@ The job needs the `security-events: write` permission to upload. `|| true` keeps
 - **Runs that stop early:** they write no SARIF file, and remove one left by an earlier run. That is why the example uses `--split-ragged`: without it, a ragged row stops validation. Invalid UTF-8 doesn't stop a JSON Schema run; it is reported like any other error.
 - **Codacy:** `codacy-cli upload -s` reads SARIF too, but it only keeps results from tools Codacy has registered, and qsv isn't one yet.
 
+**Worked example: from a bad row to a code scanning alert.** This walks through the [`resources/examples/validate-sarif`](https://github.com/dathere/qsv/tree/master/resources/examples/validate-sarif) files; the output below is what qsv 29.0.0 writes for them. `sales.csv` has one error of each kind. Here are its header and first four rows, with the file's line numbers. Order 1002's `notes` field is quoted and spans two lines:
+
+```text
+ 1  order_id,order_date,sku,region,quantity,unit_price,customer_email,notes
+ 2  1001,2026-10-01,ABC-1234,North,5,$19.99,ana@example.com,
+ 3  1002,2026-10-02,ABC-1235,South,12,$4.50,ben@example.com,"Gift wrap,
+ 4  deliver after 5pm"
+ 5  1003,2026-13-02,ABC-1236,East,3,$7.25,cara@example.com,
+ 6  1004,2026-10-04,abc-77,West,1,$2.00,dev@example.com,
+```
+
+These are the constraints in `sales.schema.json` that rows 3 and 4 break:
+
+```json
+"order_date": { "type": "string", "format": "date" },
+"sku": { "type": "string", "pattern": "^[A-Z]{3}-[0-9]{4}$" },
+```
+
+Run it the way the example workflow does. `--split-ragged` keeps the file's ragged row from stopping the run:
+
+```bash
+qsv validate --split-ragged sales.csv sales.schema.json --sarif sales.csv.sarif
+# 11 out of 14 records invalid.   (exit code 1)
+```
+
+The usual `sales.csv.validation-errors.tsv` report has one line per error:
+
+```text
+row_number	field	error
+3	order_date	"2026-13-02" is not a "date"
+4	sku	"abc-77" does not match "^[A-Z]{3}-[0-9]{4}$"
+```
+
+The SARIF log carries the same errors in machine-readable form. Here is the result for row 3 (`jq '.runs[0].results[0]' sales.csv.sarif`):
+
+```json
+{
+  "ruleId": "format",
+  "ruleIndex": 3,
+  "level": "error",
+  "message": {
+    "text": "Row 3, column \"order_date\": \"2026-13-02\" is not a \"date\""
+  },
+  "locations": [
+    {
+      "physicalLocation": {
+        "artifactLocation": {
+          "uri": "resources/examples/validate-sarif/sales.csv",
+          "index": 0
+        },
+        "region": {
+          "startLine": 5
+        }
+      }
+    }
+  ]
+}
+```
+
+- **`ruleId`** is the JSON Schema keyword that failed. The `sku` error is rule `pattern`, and the file's 11 results use 9 of the log's rules: `format` (three times), `pattern`, `enum`, `minimum`, `maximum`, `type`, `maxLength`, `uniqueCombinedWith` and `ragged-row`.
+- **`startLine` is 5, not 4.** Row 3 is the third data row, but row 2's quoted field spans lines 3–4, so row 3 starts on line 5. The TSV gives the row number, and SARIF gives the line an editor or code-review UI can jump to.
+- **`uri`** is relative to the git checkout's root, here the qsv repo. Run outside a checkout and it is relative to the current directory (`sales.csv`).
+
+After [`github-workflow.yml`](https://github.com/dathere/qsv/blob/master/resources/examples/validate-sarif/github-workflow.yml) uploads the log, GitHub code scanning should list each result as an alert in the repository's **Security** tab, annotated at that line of `sales.csv`, and the workflow also runs on pull requests, so a PR that adds an invalid row should show the alert on that row. As noted above, this upload hasn't been tried end to end yet.
+
 See also: [`/docs/help/validate.md`](https://github.com/dathere/qsv/blob/master/docs/help/validate.md), [`docs/Validate.md`](https://github.com/dathere/qsv/blob/master/docs/Validate.md) — deep dive, [`schema`](#schema), [Lookup Tables](Lookup-Tables) — for `dynamicEnum` patterns, [Recipe: JSON Schema Validation](Recipe-JSON-Schema-Validate).
 
 ## `schema`
