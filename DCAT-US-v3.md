@@ -181,7 +181,7 @@ The v1.1 record's plain-string `landingPage` and `describedBy` (with `describedB
 - `hasQualityMeasurement`: 80.13% of cells non-empty, 13 columns with gaps, no duplicate rows, valid UTF-8 CSV.
 - `csvw:tableSchema` with `DR_NO` as the primary key.
 
-On 2026-11-01, this Catalog, made by a pre-release build of 28.0.0, passed <https://harvest.data.gov/validate/> (`dcatus3.0 catalog`, uploaded) with **no validation errors**. The same file with `contactPoint` deleted was rejected with `'contactPoint' is a required property`. data.gov's most popular dataset, [Electric Vehicle Population Data](https://catalog.data.gov/dataset/electric-vehicle-population-data) (Washington State), passed too. It has no latitude/longitude columns; `--locate census` names Washington and its King, Snohomish, Pierce and Clark counties from the file's `State` and `County` columns.
+On 2026-11-15, this Catalog, made by qsv 29.0.0, passed <https://harvest.data.gov/validate/> (`dcatus3.0 catalog`, uploaded) with **no validation errors**. The same file with `contactPoint` deleted was rejected with `'contactPoint' is a required property`. data.gov's most popular dataset, [Electric Vehicle Population Data](https://catalog.data.gov/dataset/electric-vehicle-population-data) (Washington State), passed too. It has no latitude/longitude columns; `--locate census` names Washington and its King, Snohomish, Pierce and Clark counties from the file's `State` and `County` columns.
 
 ## See also
 
