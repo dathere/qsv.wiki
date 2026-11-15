@@ -158,10 +158,14 @@ Polars commands pick up the corrected `.pschema.json` automatically.
 
 ### `sqlp` errors on aliased tables or date casts
 
-Two Polars SQL errors to know ([details](SQL-and-Polars#sqlp)):
+Polars SQL errors to know ([details](SQL-and-Polars#sqlp)):
 
 - `no table or struct column named '<t>' found` means you aliased a table (`FROM t AS x`) but still refer to it as `t.col`. Use `x.col`.
-- `could not find an appropriate format to parse dates` means a `CAST` to a date/time type hit a value it couldn't parse. Use `TRY_CAST`, or `STRPTIME(col, '%m/%d/%Y')` for US-style dates.
+- A `CAST` to a date/time type infers one format from the column's values:
+  - `could not find an appropriate format to parse dates` means no format fits any value.
+  - ``conversion from `str` to `date` failed in column '<col>' for N out of M values`` means a format was found, but some values don't match it. The error lists them.
+
+  Use `TRY_CAST` to get NULL for the values that don't parse. For US-style dates, use `STRPTIME(col, '%m/%d/%Y')`. A plain `CAST` can read `01/05/2024` day-first as 1 May without an error.
 
 ## Memory
 
