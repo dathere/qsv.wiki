@@ -132,7 +132,7 @@ What `stats` does with a `NaN` cell now:
 - **`max_precision` ignores `NaN` and `inf` cells** ([#5050](https://github.com/dathere/qsv/pull/5050)).
 - **Apart from `max_precision`, `inf` / `-inf` handling is unchanged.**
 
-Statistics computed from a column with `NaN` cells change in 29.0.0, so regenerate stats caches built by an earlier version with `qsv stats --force --stats-jsonl <file>`. See [Stats Cache & Caching](Stats-Cache-and-Caching#invalidation). The per-statistic rules are in [`docs/STATS_DEFINITIONS.md`](https://github.com/dathere/qsv/blob/master/docs/STATS_DEFINITIONS.md).
+Statistics computed from a column with `NaN` cells change in 29.0.0, but you don't need `--force`: `stats` recomputes a cache written by an earlier version on its next use (the cache records the qsv version), and a cache from before 29.0.0 is recomputed once anyway because it didn't record its delimiter ([#5052](https://github.com/dathere/qsv/pull/5052); see [Stats Cache & Caching](Stats-Cache-and-Caching#invalidation)). The per-statistic rules are in [`docs/STATS_DEFINITIONS.md`](https://github.com/dathere/qsv/blob/master/docs/STATS_DEFINITIONS.md).
 
 ### Correctness sweep in 23.0.1
 

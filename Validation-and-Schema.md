@@ -197,7 +197,7 @@ qsv validate --split-ragged sales.csv sales.schema.json --sarif sales.csv.sarif
 # 11 out of 14 records invalid.   (exit code 1)
 ```
 
-The usual `sales.csv.validation-errors.tsv` report has one line per error:
+The usual `sales.csv.validation-errors.tsv` report has one line per error. Here are the lines for rows 3 and 4, out of 11:
 
 ```text
 row_number	field	error
