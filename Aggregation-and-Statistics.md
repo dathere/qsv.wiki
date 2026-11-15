@@ -153,6 +153,15 @@ qsv moarstats allegheny_property_sales.csv
 > - **Upgrades recompute automatically:** a `.stats.csv` whose sidecar was written by another qsv version is treated as stale, so the appended columns are recomputed ([#4655](https://github.com/dathere/qsv/pull/4655)).
 > - **Repeated header names** each get their own statistics ([#4663](https://github.com/dathere/qsv/issues/4663)).
 
+**Example: winsorize and trim at the 10th/90th percentiles**
+
+```bash
+qsv moarstats allegheny_property_sales.csv --use-percentiles --pct-thresholds 10,90
+# adds winsorized_mean_10pct, trimmed_mean_10pct, … (default pair: 5,95)
+```
+
+By default the winsorized and trimmed measures cut at Q1/Q3. `--use-percentiles` cuts at a percentile pair instead, and `--pct-thresholds` chooses the pair. You don't need to request those percentiles from `stats` yourself. qsv adds the pair to the `--percentile-list` of its `stats` run, and a stats CSV whose percentile list lacks them is recomputed. Both values must be whole percentiles from 1 to 100, with the lower one first.
+
 **Example: bivariate pair statistics**
 
 ```bash

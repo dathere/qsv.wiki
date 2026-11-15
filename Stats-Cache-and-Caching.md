@@ -58,6 +58,18 @@ Three modes:
 - `force` — auto-create the cache on first smart-command invocation
 - `none` — ignore the cache entirely
 
+`stats --cache-threshold` decides when a run writes the cache:
+
+| Value | Effect |
+|---|---|
+| `5000` (default), any value > 1 | cache only if the run takes longer than this many milliseconds |
+| `1` | always cache |
+| `0` | never cache |
+| negative, e.g. `-1000000` | create an index first when the input is larger than `abs(value)` bytes; keep the index and the cache |
+| negative ending in `5`, e.g. `-1000005` | the same, but delete the index and the stats cache after the run, which suits a one-off run on a big file |
+
+The cleanup removes the index and cache files that were actually written, whatever the input's extension: `data.tsv` gets `data.tsv.idx`.
+
 ### Who reads it (the "smart" commands, 🪄)
 
 - **`frequency`** — short-circuits all-unique columns (`rowcount == cardinality`) using a sentinel `ALL_UNIQUE` value; needs the cache to handle ID columns without OOM
