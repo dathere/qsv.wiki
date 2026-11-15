@@ -6,7 +6,7 @@
 > [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 >
-> This page describes the current qsv `master` branch, which includes features not yet in a release (latest: [28.0.0](https://github.com/dathere/qsv/releases/tag/28.0.0)). For what changed between releases, including behavior changes that can break an existing query, see the [CHANGELOG](https://github.com/dathere/qsv/blob/master/CHANGELOG.md).
+> This page describes qsv [29.0.0](https://github.com/dathere/qsv/releases/tag/29.0.0), the latest release, and the current `master` branch. For what changed between releases, including behavior changes that can break an existing query, see the [CHANGELOG](https://github.com/dathere/qsv/blob/master/CHANGELOG.md).
 
 These commands are powered by the [Polars](https://pola.rs) vectorized query engine. They handle larger-than-RAM data, are multithreaded by default, and speak a SQL dialect modeled on PostgreSQL. If you already write Postgres, most of your queries work as-is; this page focuses on where Polars SQL differs and what it adds.
 
