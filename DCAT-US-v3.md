@@ -32,7 +32,7 @@ GSA retired the JSON-LD context and SHACL shapes, moving them aside in the v3 re
 - `@type` values are unprefixed (`Dataset`, `Distribution`, `Catalog`, `Location`, …);
 - there is no `@context` ([Step 15](https://resources.data.gov/resources/dcat-us-3-migration/#step-15--remove-context-and-describedby-from-the-catalog)).
 
-qsv has emitted this canonical form since [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0) ([#4632](https://github.com/dathere/qsv/pull/4632)). Earlier releases emitted the prefixed JSON-LD form, which data.gov's validator rejects.
+qsv emits this canonical form; data.gov's validator rejects the prefixed JSON-LD form.
 
 ### Fields kept on purpose
 
@@ -84,15 +84,12 @@ Many v3 properties are facts **about the file**. They are tedious and error-pron
 
 The [Computed DCAT-US v3 properties](Metadata-Profiling#computed-dcat-us-v3-properties) table on the Metadata Profiling page gives the source of each one. For v3 specifically:
 
-- **`spatial`** comes from latitude/longitude columns or, without them, a WKT `POINT` column (*28.0.0*, [#4974](https://github.com/dathere/qsv/pull/4974)).
+- **`spatial`** comes from latitude/longitude columns or, without them, a WKT `POINT` column.
 - **`temporal`, `spatial` and `language`** are three of the four fields GSA singles out as [most likely to fail validation](https://resources.data.gov/resources/dcat-us3/#who-needs-to-act-and-when). qsv builds them in the required object shapes from the data, so they don't have to be hand-converted.
 - **`hasQualityMeasurement`** replaces v1.1's `dataQuality` flag, as GSA's [fields not in the v3.0 core schema](https://resources.data.gov/resources/dcat-us3/#fields-not-in-the-v30-core-schema) directs. Its measurements are [DQV](https://www.w3.org/TR/vocab-dqv/) with W3C [`ldqd`](https://www.w3.org/2016/05/ldqd) dimensions: completeness always, plus duplicate rows and CSV/UTF-8 validity with `--validate`.
 - **`accrualPeriodicity`** is emitted only when there are at least 4 distinct dates and they step by one exact calendar interval (a day, week or two weeks, or 1, 2, 3, 6 or 12 months) at least 90% of the time. Event timestamps, such as 311 requests, say nothing about how often a dataset is updated, so they get none.
 - **`theme`**: each CKAN group becomes a `Concept` in the portal's own group scheme. With `--tag-vocab`, LLM tags that belong to your vocabulary become `Concept`s as well.
 - **`description`**: `--describegpt` / `--infer` supply one from an LLM, after checking it. When there is none, a factual summary is written from the statistics. Either way it carries a disclosure that it was generated and keeps a Recommended review warning, so a generated description is never passed off as human-authored.
-
-> [!NOTE]
-> **28.0.0** ([#4967](https://github.com/dathere/qsv/pull/4967), [#4968](https://github.com/dathere/qsv/pull/4968), [#4969](https://github.com/dathere/qsv/pull/4969), [#4972](https://github.com/dathere/qsv/pull/4972), [#4973](https://github.com/dathere/qsv/pull/4973), [#4974](https://github.com/dathere/qsv/pull/4974), [#4975](https://github.com/dathere/qsv/pull/4975)): the computed properties, `--locate` (including county columns), the WKT `POINT` fallback for `spatial`, the LLM inputs, the CKAN-group themes and the lighter duplicate-row count. 27.0.1 emits the field shapes above, but computes fewer of them.
 
 `contactPoint` is never inferred. When no identifier is supplied, the dataset's `identifier` falls back to the resource URL, with a review warning. That URL is the input URL for URL inputs, or a seeded `resource.url` (for example, a CKAN resource's) for local files. It must be an absolute IRI.
 
@@ -122,8 +119,6 @@ data.gov's validator checks submissions against GSA's JSON Schema bundle. qsv sh
   - the Catalog overlay passes the record through unchanged.
 
 ### What qsv checks, and why
-
-These checks shipped in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0) ([#4632](https://github.com/dathere/qsv/pull/4632), [#4633](https://github.com/dathere/qsv/pull/4633)).
 
 | Check | Why it matters |
 |---|---|
@@ -156,8 +151,6 @@ The local check and data.gov's validator use the same schema bundle. It is still
 3. At <https://harvest.data.gov/validate/>, choose `dcatus3.0 catalog` and **upload** `data.json`. Uploading checks the exact bytes. Pasted text can be silently altered (an em-dash, for example), so a pass would not prove anything about the file you publish.
 4. Also upload a copy you have broken on purpose, for example with `contactPoint` deleted. It must fail. Otherwise you can't tell a real pass from a page that didn't re-run.
 
-The Catalog emitted by 24.0.0 passed data.gov's validator when it was released.
-
 ### Worked example: a popular data.gov dataset, v1.1 to v3
 
 [Crime Data from 2020 to Present](https://catalog.data.gov/dataset/crime-data-from-2020-to-present) (City of Los Angeles) is one of data.gov's most-viewed datasets. data.gov harvests it as a DCAT-US **v1.1** record, so it makes a realistic migration test: 1,004,894 rows (255 MB), two date columns in US `04/11/2021 12:00:00 AM` format, latitude/longitude with placeholder `(0, 0)` rows, and English free text.
@@ -188,7 +181,7 @@ The v1.1 record's plain-string `landingPage` and `describedBy` (with `describedB
 - `hasQualityMeasurement`: 80.13% of cells non-empty, 13 columns with gaps, no duplicate rows, valid UTF-8 CSV.
 - `csvw:tableSchema` with `DR_NO` as the primary key.
 
-On 2026-11-01, this Catalog, made by master just before the 28.0.0 release, passed <https://harvest.data.gov/validate/> (`dcatus3.0 catalog`, uploaded) with **no validation errors**. The same file with `contactPoint` deleted was rejected with `'contactPoint' is a required property`. data.gov's most popular dataset, [Electric Vehicle Population Data](https://catalog.data.gov/dataset/electric-vehicle-population-data) (Washington State), passed too. It has no latitude/longitude columns; with *(28.0.0)* [#4973](https://github.com/dathere/qsv/pull/4973), `--locate census` names Washington and its King, Snohomish, Pierce and Clark counties from the file's `State` and `County` columns.
+On 2026-11-01, this Catalog passed <https://harvest.data.gov/validate/> (`dcatus3.0 catalog`, uploaded) with **no validation errors**. The same file with `contactPoint` deleted was rejected with `'contactPoint' is a required property`. data.gov's most popular dataset, [Electric Vehicle Population Data](https://catalog.data.gov/dataset/electric-vehicle-population-data) (Washington State), passed too. It has no latitude/longitude columns; `--locate census` names Washington and its King, Snohomish, Pierce and Clark counties from the file's `State` and `County` columns.
 
 ## See also
 

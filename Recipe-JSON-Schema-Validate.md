@@ -55,7 +55,7 @@ qsv schema NYC_311_SR_2010-2020-sample-1M.csv
 
 The output includes inferred types, min/max ranges (for numerics), date formats, enum values (for low-cardinality columns), and pattern regex (when `--pattern-columns` is used).
 
-Columns that hold a single value in your data get a `const` constraint, which `validate` enforces strictly: any other value in later data fails. Since 26.0.0 ([#4830](https://github.com/dathere/qsv/pull/4830)), this applies to every single-value column. Previously, most files lost these constraints when another column had low cardinality. If a column only *happens* to be constant in your sample (a contact phone number, a source URL), remove its `const` in step 3, or generate the schema from a larger, more representative sample.
+Columns that hold a single value in your data get a `const` constraint, which `validate` enforces strictly: any other value in later data fails. This applies to every single-value column ([#4830](https://github.com/dathere/qsv/pull/4830)). If a column only *happens* to be constant in your sample (a contact phone number, a source URL), remove its `const` in step 3, or generate the schema from a larger, more representative sample.
 
 ### 3. Edit the schema to tighten rules
 

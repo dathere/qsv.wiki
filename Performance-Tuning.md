@@ -24,7 +24,7 @@ Most users stop here. The rest of this page is for the remaining 1%.
 
 ## Machine profiling with `qsv-tune`
 
-New in **21.1.0**, the [`qsv-tune`](https://github.com/dathere/qsv/tree/master/scripts) script (`scripts/qsv-tune.sh` for Linux/macOS, `scripts/qsv-tune.ps1` for Windows) inspects your machine's RAM, CPU cores, and disk type — plus the qsv binary's compiled-in memory allocator — and emits a tuned set of `QSV_*` environment variables in `.env` format.
+The [`qsv-tune`](https://github.com/dathere/qsv/tree/master/scripts) script (`scripts/qsv-tune.sh` for Linux/macOS, `scripts/qsv-tune.ps1` for Windows) inspects your machine's RAM, CPU cores, and disk type — plus the qsv binary's compiled-in memory allocator — and emits a tuned set of `QSV_*` environment variables in `.env` format.
 
 It is **dry-run by default**: with no arguments it prints an annotated, ready-to-use `.env` block to stdout and writes nothing.
 
@@ -94,7 +94,7 @@ See [Indexing, Compression & Diff → index](Indexing-Compression-Diff#index).
 ## Stats cache — the secret weapon
 
 > [!NOTE]
-> **`stats` got faster and leaner in 21.1.0** — roughly **~40% faster unindexed**, **~42% faster indexed `--everything`**, and **~43% less peak memory** ([#3970](https://github.com/dathere/qsv/pull/3970)). Pre-populating the stats cache below is still the single most impactful thing you can do, since it benefits every "smart" command, not just `stats` itself.
+> Pre-populating the stats cache below is the single most impactful thing you can do, since it benefits every "smart" command, not just `stats` itself.
 
 Running `qsv stats --stats-jsonl <file>` writes two sidecar files:
 
@@ -169,31 +169,27 @@ qsv frequency --sketch-method frequent_items --sketch-map-size 16384 data.csv
 Both add ~1.5% error in exchange for O(1) memory per column. Use when exact methods OOM.
 
 > [!NOTE]
-> When modes are computed (`--everything`, `--mode`), `stats` keeps the exact table of distinct values regardless of `--cardinality-method`, so only `--mode-cardinality-cap` bounds that memory; `approx` then supplies the cardinality for columns that pass the cap. In 24.0.0, `approx` without a cap under `--everything` was slower than `exact` and replaced exact counts with estimates; fixed in 25.0.0 ([#4806](https://github.com/dathere/qsv/pull/4806)). See [Aggregation & Statistics](Aggregation-and-Statistics#stats).
+> When modes are computed (`--everything`, `--mode`), `stats` keeps the exact table of distinct values regardless of `--cardinality-method`, so only `--mode-cardinality-cap` bounds that memory; `approx` then supplies the cardinality for columns that pass the cap. See [Aggregation & Statistics](Aggregation-and-Statistics#stats).
 
-**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** parallel `stats` runs **warn when exact mode & cardinality tracking may not fit in memory** (estimated > 80% of available). Those tables hold every distinct value of every column, and each chunk keeps its own copy, so `--everything` on a 1M-row, 44-column NYC 311 file peaks at 607 MB with `--jobs 1` but 1.2 GB with `--jobs 16`. The fix the warning suggests: cap the tables, keeping approximate cardinalities.
+Parallel `stats` runs **warn when exact mode & cardinality tracking may not fit in memory** (estimated > 80% of available). Those tables hold every distinct value of every column, and each chunk keeps its own copy, so `--everything` on a 1M-row, 44-column NYC 311 file peaks at 607 MB with `--jobs 1` but 1.2 GB with `--jobs 16`. The fix the warning suggests: cap the tables, keeping approximate cardinalities.
 
 ```bash
 qsv stats --everything --mode-cardinality-cap 10000 --cardinality-method approx data.csv
 ```
 
-On that file a cap of 10000 cut peak memory by ~65% and runtime by half. Defaults and output are unchanged.
-
-Also new in 24.0.0: `frequency` is 1.5× faster by default (2× with `--weight`) with lower peak memory, and `stats --infer-dates` (1.43×) and `sniff` (1.81×) no longer contend for shared regex locks across threads.
+On that file a cap of 10000 cut peak memory by ~65% and runtime by half.
 
 ## Build-time optimizations
 
 ### PGO-optimized prebuilt binaries
 
-As of **21.1.0**, the prebuilt qsv binaries on native targets are **Profile-Guided-Optimization (PGO)** tuned — the compiler optimizes hot paths based on real execution profiles, so you get extra performance out of the box with no action required ([#1448](https://github.com/dathere/qsv/issues/1448)). Just [download a prebuilt binary](Installation#option-1--prebuilt-binaries-fastest).
+The prebuilt qsv binaries on native targets are **Profile-Guided-Optimization (PGO)** tuned — the compiler optimizes hot paths based on real execution profiles, so you get extra performance out of the box with no action required ([#1448](https://github.com/dathere/qsv/issues/1448)). Just [download a prebuilt binary](Installation#option-1--prebuilt-binaries-fastest).
 
-> **24.0.0 exception — Apple Silicon.** The 24.0.0 `aarch64-apple-darwin` prebuilt was built **without** PGO ([#4740](https://github.com/dathere/qsv/issues/4740)); see the note on [Benchmarks](Benchmarks). With Rust 1.99, the PGO-instrumented binary crashed before `main()`. The cause was the `cc` crate: it passed Rust's PGO flags on to Apple clang, whose profile format (v10) didn't match Rust 1.99's (v11, LLVM 23), so C dependencies such as jemalloc crashed the profiling runtime. **25.0.0:** Apple Silicon PGO is restored. [#4757](https://github.com/dathere/qsv/pull/4757) first worked around it, and `cc` [1.8.0](https://github.com/rust-lang/cc-rs/releases/tag/cc-v1.8.0) then fixed it upstream by no longer forwarding the flags ([rust-lang/cc-rs#1986](https://github.com/rust-lang/cc-rs/issues/1986)). With `cc` 1.8.0 in `Cargo.lock`, the workaround was removed ([#4795](https://github.com/dathere/qsv/pull/4795)).
->
-> **Building your own PGO binary on macOS** (with [`scripts/build-pgo.sh`](https://github.com/dathere/qsv/blob/master/scripts/build-pgo.sh) or `cargo pgo`): make sure `Cargo.lock` has `cc` 1.8.0 or newer. With an older `cc`, the instrumented binary segfaults before `main()` whenever Apple clang's LLVM major version differs from rustc's.
+> **Building your own PGO binary on macOS** (with [`scripts/build-pgo.sh`](https://github.com/dathere/qsv/blob/master/scripts/build-pgo.sh) or `cargo pgo`): make sure `Cargo.lock` has `cc` [1.8.0](https://github.com/rust-lang/cc-rs/releases/tag/cc-v1.8.0) or newer. With an older `cc`, the instrumented binary segfaults before `main()` whenever Apple clang's LLVM major version differs from rustc's ([rust-lang/cc-rs#1986](https://github.com/rust-lang/cc-rs/issues/1986)).
 
 ### `target-cpu=native`
 
-Through 23.0.x, x86_64 prebuilts targeted the baseline instruction set to avoid `SIGILL` on older CPUs. **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** they target `x86-64-v3` — AVX2/FMA/BMI2 — so a native build mainly adds newer extensions such as AVX-512. If you build from source on your own machine, **opt into your CPU's full instruction set**:
+The x86_64 prebuilts target `x86-64-v3` — AVX2/FMA/BMI2 — so a native build mainly adds newer extensions such as AVX-512. If you build from source on your own machine, **opt into your CPU's full instruction set**:
 
 ```bash
 CARGO_BUILD_RUSTFLAGS='-C target-cpu=native' \
@@ -246,7 +242,7 @@ The single biggest Polars optimization is the **Polars schema** (`qsv schema --p
 - [ ] Set `QSV_MAX_JOBS` to share CPU; `QSV_MEMORY_CHECK=1` for safety
 - [ ] Build with `target-cpu=native` if compiling from source
 - [ ] Point `extsort`/`extdedup` at a fast spill location (NVMe preferred) with their tmp-dir flag (`extsort --tmp-dir`, `extdedup --temp-dir`), or the OS `TMPDIR`/`TEMP` env var
-- [ ] If on x86_64 and getting SIGILL, build from source for your own CPU (expected on CPUs without AVX2 since 24.0.0) — the portable `qsvp` variant was [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201)
+- [ ] If on x86_64 and getting SIGILL, build from source for your own CPU (expected on CPUs without AVX2) or use `qsvdp` — there is no portable `qsvp` variant ([Binary Variants](Binary-Variants#cpu-requirements-and-prebuilt-targets))
 
 ## See also
 

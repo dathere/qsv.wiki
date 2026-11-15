@@ -17,7 +17,7 @@ For the deep-dive, see [`docs/Validate.md`](https://github.com/dathere/qsv/blob/
 | Check a CSV is valid RFC 4180 + UTF-8 | `validate` (no schema) | Run before commands that assume well-formed input (especially `stats`) |
 | Validate against a JSON Schema 2020-12 spec | `validate <data.csv> <schema.json>` | Outputs `.valid.csv`, `.invalid.csv`, `.validation-errors.tsv` |
 | Generate a JSON Schema from representative data | `schema` | `.schema.json` sidecar; edit to tighten rules |
-| Get a JSON Schema for a SAS / Stata / SPSS file from its *own* metadata | [`readstat --dictionary`](Conversion-and-IO#a-data-dictionary-from-the-files-own-metadata) | Variable & value labels, declared missing values; `enum` only when labels cover every value, so `validate` never rejects the data it describes. No LLM (24.0.0+) |
+| Get a JSON Schema for a SAS / Stata / SPSS file from its *own* metadata | [`readstat --dictionary`](Conversion-and-IO#a-data-dictionary-from-the-files-own-metadata) | Variable & value labels, declared missing values; `enum` only when labels cover every value, so `validate` never rejects the data it describes. No LLM |
 | Generate a Polars schema for `sqlp` / `joinp` / `pivotp` | `schema --polars` | `.pschema.json` sidecar; speeds up Polars commands |
 | Quickly probe an unknown CSV / URL | `sniff` | Faster than schema; samples the first N rows |
 | Generate standards-based metadata (DCAT / Croissant / CKAN) | [`profile`](Metadata-Profiling) | `.metadata.json`; FAIRification for data portals & ML registries |
@@ -91,7 +91,7 @@ ls NYC_311_SR_2010-2020-sample-1M.*
 
 `dynamicEnum` accepts a local path or a URL — including `ckan://` to fetch a resource by CKAN ID.
 
-**Numeric columns and empty cells** (27.0.1). Values are compared as text, so `dynamicEnum` also works on `"integer"` and `"number"` columns: `1` in the data matches `1` in the reference file. Empty cells are not looked up; whether they are allowed is up to the column's `type`, e.g. `["string", "null"]`. Through 26.0.0, `dynamicEnum` rejected every value of a numeric column and every empty cell.
+**Numeric columns and empty cells.** Values are compared as text, so `dynamicEnum` also works on `"integer"` and `"number"` columns: `1` in the data matches `1` in the reference file. Empty cells are not looked up; whether they are allowed is up to the column's `type`, e.g. `["string", "null"]`.
 
 **Example: `uniqueCombinedWith` for a composite primary key**
 
@@ -109,9 +109,9 @@ ls NYC_311_SR_2010-2020-sample-1M.*
 
 This enforces that the **combination** of those three columns is unique across the file. `uniqueCombinedWith` goes at the **top level** of the schema, beside `properties`, because it checks the whole row. Placed inside one column's schema, it sees only that cell, and every row fails with `Instance must be an object`. Columns can also be given by 0-based index, e.g. `[1, 2]`.
 
-**Which duplicate is flagged** (27.0.1). Rows are checked in file order: the first row with a combination is valid, and its later duplicates are invalid. To keep that order, a schema using `uniqueCombinedWith` is validated on a single thread. Through 26.0.0 rows were checked in parallel, so which copy of a duplicate ended up in `.invalid` could change from run to run.
+**Which duplicate is flagged.** Rows are checked in file order: the first row with a combination is valid, and its later duplicates are invalid. To keep that order, a schema using `uniqueCombinedWith` is validated on a single thread.
 
-**Every listed column must exist** (27.0.1). A column name missing from the CSV header, or an index past its last column, makes the schema fail to compile with an error naming the column; through 26.0.0 such a column was skipped silently, so uniqueness was checked on fewer columns. An index whose header name a later column repeats is also an error, as the row then holds only the later column's value. A schema shared across files with different columns needs a `uniqueCombinedWith` that fits each file.
+**Every listed column must exist.** A column name missing from the CSV header, or an index past its last column, makes the schema fail to compile with an error naming the column. An index whose header name a later column repeats is also an error, as the row then holds only the later column's value. A schema shared across files with different columns needs a `uniqueCombinedWith` that fits each file.
 
 **Example: `currency` format validation**
 
@@ -137,7 +137,7 @@ qsv validate --fancy-regex data.csv strict-schema.json
 
 By default `validate` uses the same fast regex crate as `search`. `--fancy-regex` opts into the slower but more expressive `fancy-regex` crate for schemas that need it.
 
-**Example: refuse external `$ref`s in a schema you don't trust** (27.0.1)
+**Example: refuse external `$ref`s in a schema you don't trust**
 
 ```bash
 qsv validate --offline data.csv untrusted-schema.json
@@ -145,7 +145,7 @@ qsv validate --offline data.csv untrusted-schema.json
 
 With `--offline`, a `$ref` to a schema outside the file, whether a URL or a local file, fails to compile instead of being fetched. The schema file itself and `dynamicEnum` lookups still load as usual.
 
-**Unknown formats are named in a warning** (27.0.1). JSON Schema treats a `"format"` it doesn't know as a label, so `validate` still runs, but it warns about each one, e.g. a typo like `"emial"`, which would otherwise check nothing. `validate schema` rejects them. Pass `--no-format-validation` to ignore every `format`.
+**Unknown formats are named in a warning.** JSON Schema treats a `"format"` it doesn't know as a label, so `validate` still runs, but it warns about each one, e.g. a typo like `"emial"`, which would otherwise check nothing. `validate schema` rejects them. Pass `--no-format-validation` to ignore every `format`.
 
 <a name="sarif"></a>
 **Example: data-quality findings in GitHub code scanning, via SARIF** (29.0.0)
@@ -260,11 +260,11 @@ qsv schema NYC_311_SR_2010-2020-sample-1M.csv
 
 The generated schema has inferred types, min/max ranges (for numerics), date formats, enum values (for low-cardinality columns), and regex patterns (when `--pattern-columns` is used). It does not add the qsv-specific `currency` format or the `dynamicEnum` and `uniqueCombinedWith` keywords; add those by hand where you need them.
 
-> **`--enum-threshold` is applied consistently (26.0.0, [#4830](https://github.com/dathere/qsv/pull/4830)).** Which columns got `enum`, `const` and `format` constraints used to depend on the *other* columns in the file. With no column at or under `--enum-threshold`, every column got an exhaustive `enum`. With at least one, single-value columns lost their `const`, and `--strict-formats` skipped high-cardinality String columns, so an email column with many distinct values got no `format: email`. Now only columns at or under the threshold get an `enum` (with `--ignore-case`, String columns are counted case-insensitively), every single-value column gets `const`, and `--strict-formats` checks every String column.
+> **How constraints are chosen** ([#4830](https://github.com/dathere/qsv/pull/4830)). Each column is judged on its own: only columns at or under `--enum-threshold` get an `enum` (with `--ignore-case`, String columns are counted case-insensitively), every single-value column gets `const`, and `--strict-formats` checks every String column.
 >
-> **Generated schemas can therefore be stricter.** A `const` locks a column to the one value it held in the input, so `validate` rejects later data where it changes (a new phone number or URL, say). Generate the schema from a **representative** dataset, then loosen or remove `const`/`enum` constraints where values are expected to change. `--strict-formats` now keeps every distinct value of each String column in memory while it checks them, which costs more on large files with many distinct text values.
+> **Generated schemas can be strict.** A `const` locks a column to the one value it held in the input, so `validate` rejects later data where it changes (a new phone number or URL, say). Generate the schema from a **representative** dataset, then loosen or remove `const`/`enum` constraints where values are expected to change. `--strict-formats` keeps every distinct value of each String column in memory while it checks them, which costs more on large files with many distinct text values.
 
-> **`--ignore-case` schemas validate their own data (26.0.0, [#4831](https://github.com/dathere/qsv/pull/4831)).** `--ignore-case` lowercases the values it collects, and `validate` is case-sensitive, so a String column's `enum`/`const` (e.g. `["false","true"]`) used to reject the source's `True`/`TRUE`. With `--ignore-case`, `schema` now writes them as an equivalent case-insensitive regex instead, e.g. `"pattern": "^(?i:false|true)$"`. Values are escaped so that `.`, `|`, `(` etc. match literally, and the Turkish `İ` is accepted alongside the `i̇` it lowercases to. Integer enums stay enums.
+> **`--ignore-case` schemas validate their own data** ([#4831](https://github.com/dathere/qsv/pull/4831)). `--ignore-case` lowercases the values it collects, and `validate` is case-sensitive, so a String column's `enum`/`const` (e.g. `["false","true"]`) would reject the source's `True`/`TRUE`. With `--ignore-case`, `schema` writes them as an equivalent case-insensitive regex instead, e.g. `"pattern": "^(?i:false|true)$"`. Values are escaped so that `.`, `|`, `(` etc. match literally, and the Turkish `İ` is accepted alongside the `i̇` it lowercases to. Integer enums stay enums.
 >
 > The inline `(?i:…)` modifier is regex syntax that qsv's `validate` understands, as do recent JavaScript engines (tested with AJV 8 on Node 26). Other or older JSON Schema validators may not support it. If a schema must work outside qsv, generate it without `--ignore-case`.
 
@@ -296,7 +296,7 @@ qsv validate schema fine-tuned-schema.json
 qsv validate schema --fancy-regex fine-tuned-schema.json
 ```
 
-`validate schema` compiles the schema exactly as `validate` would, so qsv's own `currency` format is recognized and the regex and `--offline` options apply (27.0.1).
+`validate schema` compiles the schema exactly as `validate` would, so qsv's own `currency` format is recognized and the regex and `--offline` options apply.
 
 See also: [`/docs/help/schema.md`](https://github.com/dathere/qsv/blob/master/docs/help/schema.md), [`validate`](#validate), [JSON Schema 2020-12 spec](https://json-schema.org/draft/2020-12/json-schema-validation), [`stats`](Aggregation-and-Statistics#stats), [Stats Cache & Caching](Stats-Cache-and-Caching).
 

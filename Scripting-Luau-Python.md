@@ -9,7 +9,7 @@
 When SQL, joins, and `apply` aren't enough, drop into a scripting language. qsv ships **two embedded DSLs** plus a shell-out command and a templating engine:
 
 - **`luau`** — qsv's flagship DSL, a Luau 0.728 interpreter with BEGIN/MAIN/END blocks, random-access mode, lookup-table helpers, and ~30 qsv-specific helper functions. Available in feature-capable and `qsvdp` builds.
-- **`py`** — Python expressions per row, including f-strings. Requires Python 3.11+ and the `qsvpy311/312/313/314` binary variant (`qsvpy314` since 26.0.0).
+- **`py`** — Python expressions per row, including f-strings. Requires Python 3.11+ and the `qsvpy311/312/313/314` binary variant.
 - **`foreach`** — shell out a command per row. The escape hatch when neither DSL fits.
 - **`template`** — MiniJinja render CSV rows into any text shape (HTML, Markdown, SQL, prompts, …).
 
@@ -241,11 +241,11 @@ qsv luau map days_added \
   data.csv
 ```
 
-qsv writes the library to `date.lua` in the current directory for the run and deletes it afterwards. If a `date.lua` is already there, qsv uses it instead and leaves it untouched (*29.0.0*; before, qsv overwrote and then deleted it).
+qsv writes the library to `date.lua` in the current directory for the run and deletes it afterwards. If a `date.lua` is already there, qsv uses it instead and leaves it untouched.
 
 ### Debugging tips
 
-Use `qsv_log("debug", ...)` and set `QSV_LOG_LEVEL=debug` to trace a script (see [`docs/Logging.md`](https://github.com/dathere/qsv/blob/master/docs/Logging.md)). At `debug` level qsv skips bytecode precompilation so errors carry line numbers — but note qsv **strips comments** before executing, so match line numbers against the comment-stripped script in the log. A bad row yields `<ERROR>` (map) or is kept (filter); `--max-errors` (default 10, `0` to disable) bounds how many before aborting. Any row error, or an END script error, makes qsv exit with 1 (an END error exited 0 before *29.0.0*).
+Use `qsv_log("debug", ...)` and set `QSV_LOG_LEVEL=debug` to trace a script (see [`docs/Logging.md`](https://github.com/dathere/qsv/blob/master/docs/Logging.md)). At `debug` level qsv skips bytecode precompilation so errors carry line numbers — but note qsv **strips comments** before executing, so match line numbers against the comment-stripped script in the log. A bad row yields `<ERROR>` (map) or is kept (filter); `--max-errors` (default 10, `0` to disable) bounds how many before aborting. Any row error, or an END script error, makes qsv exit with 1.
 
 See also: [`/docs/help/luau.md`](https://github.com/dathere/qsv/blob/master/docs/help/luau.md), [`docs/INTERPRETERS.md`](https://github.com/dathere/qsv/blob/master/docs/INTERPRETERS.md), [`tests/test_luau.rs`](https://github.com/dathere/qsv/blob/master/tests/test_luau.rs) — runnable examples, [Luau Development](Luau-Development), [Luau Helper Functions Examples](Luau-Helper-Functions-Examples), [qsv-lookup-tables](https://github.com/dathere/qsv-lookup-tables), [qsv-recipes](https://github.com/dathere/qsv-recipes), [Lookup Tables](Lookup-Tables).
 

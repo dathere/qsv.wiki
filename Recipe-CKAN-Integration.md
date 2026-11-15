@@ -137,7 +137,7 @@ qsv profile step2.csv --validate --strict --catalog \
 
 A bare CSV can't supply `description`, `contactPoint` or `identifier`, so `--strict` refuses it until you seed them with `--initial-context` (or a `--spec`). Without `--strict`, the gaps are listed in `projection_warnings`. [`dcat-init-context.json`](https://github.com/dathere/qsv/blob/master/tests/resources/profile/dcat-init-context.json) is a fully populated example to copy. See [Metadata & Profiling](Metadata-Profiling#validation).
 
-**As of [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0),** the projection uses canonical unprefixed DCAT-US v3 keys (the `ckan` block is unchanged), and with the seed file above it passes `--strict`. On 23.0.1 and earlier the same run is rejected, for value shapes 24.0.0 fixes (`rights`, `inSeries`, `accrualPeriodicity`) — upgrade before a data.gov submission, or run without `--strict` and review `projection_warnings`.
+The projection uses canonical unprefixed DCAT-US v3 keys, and with the seed file above it passes `--strict`.
 
 ## Solution — generate a CKAN-ready data dictionary
 

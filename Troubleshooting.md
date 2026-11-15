@@ -8,7 +8,7 @@ Common errors and fixes. When in doubt, also check the [Discussions Q&A category
 
 ### `Illegal instruction (core dumped)` / `SIGILL` on x86_64
 
-The x86_64 prebuilts target the [`x86-64-v3`](https://en.wikipedia.org/wiki/X86-64#Microarchitecture_levels) level, so they **require a CPU with AVX2, FMA and BMI1/BMI2** (since [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0), [#4649](https://github.com/dathere/qsv/issues/4649)). Intel Haswell (2013) / AMD Excavator (2015) and newer qualify, but some later low-end chips (Intel Pentium/Celeron/Atom up to ~2020) and VMs with a conservative CPU model (QEMU/Proxmox `kvm64`/`qemu64`) don't. On such a CPU, `Illegal instruction` is the expected result, not a bug.
+The x86_64 prebuilts target the [`x86-64-v3`](https://en.wikipedia.org/wiki/X86-64#Microarchitecture_levels) level, so they **require a CPU with AVX2, FMA and BMI1/BMI2** ([#4649](https://github.com/dathere/qsv/issues/4649)). Intel Haswell (2013) / AMD Excavator (2015) and newer qualify, but some later low-end chips (Intel Pentium/Celeron/Atom up to ~2020) and VMs with a conservative CPU model (QEMU/Proxmox `kvm64`/`qemu64`) don't. On such a CPU, `Illegal instruction` is the expected result, not a bug.
 
 Check with `grep -o avx2 /proc/cpuinfo | head -1` on Linux (no output means no AVX2), or [Coreinfo](https://learn.microsoft.com/sysinternals/downloads/coreinfo) on Windows. Without AVX2:
 
@@ -19,26 +19,24 @@ Check with `grep -o avx2 /proc/cpuinfo | head -1` on Linux (no output means no A
   ```
 
 - or use **`qsvdp`**, the one x86_64 prebuilt that stays on the portable baseline (it has only DataPusher+'s commands);
-- or stay on a 23.0.x release.
+- or use a 23.0.x release, the last without the AVX2 requirement.
 
 If `qsv --update` already put you on a binary that won't start, it can't update itself back: re-download 23.0.x from the [releases page](https://github.com/dathere/qsv/releases), or build from source. Apple Silicon, Windows-on-ARM, IBM Power and IBM Z prebuilts are unaffected. Details: [Installation](Installation#sigill-illegal-instruction-on-x86_64).
 
 If your CPU **does** have AVX2 and a current prebuilt still dies with SIGILL, that's a bug: please [file an issue](https://github.com/dathere/qsv/issues) with your CPU model (`lscpu` on Linux, `Get-WmiObject Win32_Processor` on Windows).
 
 > [!NOTE]
-> The old advice to "switch to the portable `qsvp` variant" is obsolete: the `p`-suffixed binaries were [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201) and are in no release archive.
+> There is no portable `qsvp` variant to switch to: the `p`-suffixed binaries are in no release archive ([Binary Variants](Binary-Variants#cpu-requirements-and-prebuilt-targets)).
 
 ### Windows: the Easy Installer said "Successfully installed" but `qsv` is missing or stale
 
-Easy Installer **v1.1.1 and earlier** extract a hardcoded `qsvp.exe` — the portable binary [retired in 22.0.1](Binary-Variants#portable-subvariants--retired-in-2201) — and its update path returns no error, so it reports success even when nothing was installed.
+Easy Installer **v1.1.1 and earlier** extract a hardcoded `qsvp.exe` — a [portable binary that releases don't include](Binary-Variants#cpu-requirements-and-prebuilt-targets) — and its update path returns no error, so it reports success even when nothing was installed.
 
 **Fix:** install [Easy Installer **v1.1.2** or later](https://github.com/dathere/qsv-easy-windows-installer/releases) and re-run it, then verify with `qsv --version`. Or skip the installer entirely: download the `x86_64-pc-windows-msvc` archive from [releases](https://github.com/dathere/qsv/releases/latest) and extract `qsv.exe` to a directory on your `PATH`.
 
-### `qsv <cmd> file.csv -o file.csv` produced an empty file
+### `qsv <cmd> file.csv -o file.csv` errors out
 
-**Fixed in 23.0.1.** Most commands created the `--output` writer *before* opening the input reader, so naming the input as the output truncated it to zero bytes — the command then read an empty file and **exited 0 with no warning**. `qsv fmt big.csv -o big.csv` silently destroyed the data.
-
-qsv now detects that the input and output are the same file (by file identity, not by string comparison, so `./x.csv` and `x.csv` are caught too) and errors out instead. If you are on an older release, always write to a different path and rename afterwards.
+qsv refuses to write its output over its input: it detects that they are the same file (by file identity, not by string comparison, so `./x.csv` and `x.csv` are caught too) and errors out rather than truncating the data. Write to a different path and rename afterwards.
 
 ### macOS: "qsv cannot be opened because the developer cannot be verified"
 
@@ -80,7 +78,7 @@ qsv input utf8.csv > clean.csv
 
 qsv requires UTF-8 input (ASCII is a subset). `qsv input` does a "lossy save" to UTF-8, replacing invalid sequences with `�` (U+FFFD); to truly transcode, use a utility like `iconv` first. See [Transform & Reshape → input](Transform-and-Reshape#input).
 
-Mojibake in a **`fetch`/`fetchpost` response column** is a different problem: the server sent latin-1/windows-1252 text without a `charset` in its `Content-Type`, so it was decoded as UTF-8. **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** pass `--default-encoding windows-1252` (see [HTTP & Web](HTTP-and-Web#fetch)).
+Mojibake in a **`fetch`/`fetchpost` response column** is a different problem: the server sent latin-1/windows-1252 text without a `charset` in its `Content-Type`, so it was decoded as UTF-8. Pass `--default-encoding windows-1252` (see [HTTP & Web](HTTP-and-Web#fetch)).
 
 ### Windows: Excel puts everything in the first column
 
@@ -119,7 +117,7 @@ qsv fixlengths ragged.csv > fixed.csv
 
 Or pass `--flexible` to commands that accept it (`count --flexible`).
 
-**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** `stats` and `frequency` accept `--flexible` too. Without it, a ragged record used to kill them silently with no output (exit 133 / 139) — undefined behavior in the record reader, not a clean error; they now report it ([#4614](https://github.com/dathere/qsv/pull/4614)).
+`stats` and `frequency` accept `--flexible` too; without it, they report a ragged record as an error ([#4614](https://github.com/dathere/qsv/pull/4614)).
 
 ### BOM in the first column header
 
@@ -158,12 +156,12 @@ qsv schema --polars --force data.csv
 
 Polars commands pick up the corrected `.pschema.json` automatically.
 
-### `sqlp` query that worked before now fails
+### `sqlp` errors on aliased tables or date casts
 
-**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** several Polars SQL behaviors changed ([details](SQL-and-Polars#sqlp)):
+Two Polars SQL errors to know ([details](SQL-and-Polars#sqlp)):
 
 - `no table or struct column named '<t>' found` means you aliased a table (`FROM t AS x`) but still refer to it as `t.col`. Use `x.col`.
-- `could not find an appropriate format to parse dates` is the new wording of an old error: a `CAST` to a date/time type hit a value it couldn't parse. That was already fatal on 23.0.1 and earlier. Use `TRY_CAST`, or `STRPTIME(col, '%m/%d/%Y')` for US-style dates.
+- `could not find an appropriate format to parse dates` means a `CAST` to a date/time type hit a value it couldn't parse. Use `TRY_CAST`, or `STRPTIME(col, '%m/%d/%Y')` for US-style dates.
 
 ## Memory
 
@@ -248,10 +246,6 @@ qsv frequency --select qsv_fetch_status data.csv.fetch-report.tsv
 ```
 
 Add `--rate-limit N` to throttle, or `--disk-cache` to dedupe repeated calls. See [Recipe: Fetch & Cache](Recipe-Fetch-and-Cache).
-
-### `qsv excel`: "case sensitivity" / "negative sheet index" failures
-
-Recent qsv versions fix several Excel edge cases. Run `qsv --version` and update if you're on an older release. The [20.0.0](https://github.com/dathere/qsv/releases/tag/20.0.0) and [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0) changelogs have the full list of `excel` fixes.
 
 ### `qsv luau` not available
 

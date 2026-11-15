@@ -8,70 +8,45 @@
 
 Several qsv commands embed [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) (currently **v3.0**), a Rust implementation of Jinja2. Wherever you see the ⛩️ symbol in the [Command Reference](Command-Reference), that command renders text from your data with the same template language — so a filter you learn for `template` works the same in a `fetchpost` payload, a `describegpt` prompt, or a `profile` formula.
 
-## Breaking: minijinja 3.0 output changes (25.0.0, [#4785](https://github.com/dathere/qsv/pull/4785))
+## Rendering behavior to know
 
-> [!WARNING]
-> **qsv 25.0.0 bumped minijinja 2.24 → [3.0](https://github.com/mitsuhiko/minijinja/releases/tag/3.0.0), which changes rendered template output.** This affects `template`, `apply`, `fetchpost`, `describegpt` and `profile`. Only division by zero newly errors; everything else just renders *differently*.
+minijinja 3.0 follows Jinja2 closely, which can surprise templates written against other engines:
 
-| Expression | Was (2.24) | Now (3.0) |
-|---|---|---|
-| `{{ {"a": 1, "b": [1, 2]}\|tojson }}` | `{"a":1,"b":[1,2]}` | `{"a": 1, "b": [1, 2]}` |
-| `{{ 2.5\|round }}` / `{{ 0.125\|round(2) }}` | `3.0` / `0.13` | **`2.0`** / **`0.12`** (round half to even) |
-| `{{ ["a", "b"] }}` / `{{ {"k": "v"} }}` | `["a", "b"]` / `{"k": "v"}` | `['a', 'b']` / `{'k': 'v'}` |
-| `{{ (1, 2) }}` | `[1, 2]` | `(1, 2)` |
-| `{{ "o'brien"\|title }}` | `O'Brien` | `O'brien` |
-| `{{ 1 / 0 }}` | `inf` | **rendering error** |
-| `{{ missing is sequence }}` | `False` | **`True`** |
-| `{{ d\|datetimeformat(format="[year]-[month]-[day]") }}` | `2023-06-24` | **`[year]-[month]-[day]`** (printed literally) |
-| `{{ d\|datetimeformat(format="%Y-%m-%d") }}` | `%Y-%m-%d` | `2023-06-24` |
+| Expression | Renders as |
+|---|---|
+| `{{ {"a": 1, "b": [1, 2]}\|tojson }}` | `{"a": 1, "b": [1, 2]}` |
+| `{{ 2.5\|round }}` / `{{ 0.125\|round(2) }}` | `2.0` / `0.12` (round half to even) |
+| `{{ ["a", "b"] }}` / `{{ {"k": "v"} }}` | `['a', 'b']` / `{'k': 'v'}` |
+| `{{ (1, 2) }}` | `(1, 2)` |
+| `{{ "o'brien"\|title }}` | `O'brien` |
+| `{{ 1 / 0 }}` | rendering error |
+| A boolean, interpolated directly (e.g. `{{ active\|to_bool }}`) | `True` / `False` |
+| A none-valued expression (e.g. a JSON `null` via `fromjson`) | `None` |
+| `{{ missing is sequence }}` | `True` |
+| `{{ d\|datetimeformat(format="%Y-%m-%d") }}` | `2023-06-24` |
 
-**The datetime row is the one to look for.** The contrib `datetimeformat`, `dateformat` and `timeformat` filters now use strftime formats (`%Y-%m-%d`, as qsv's own `datefmt` always has). An old `time`-crate format doesn't fail, it prints itself, so nothing warns you. Named formats (`short`, `medium`, `long`, `full`, `iso`, `unix`) are unchanged.
+**Datetime filters take strftime formats.** The contrib `datetimeformat`, `dateformat` and `timeformat` filters use strftime (`%Y-%m-%d`), like qsv's own `datefmt`. A `time`-crate format such as `[year]-[month]-[day]` doesn't fail, it prints itself literally, so nothing warns you. Named formats (`short`, `medium`, `long`, `full`, `iso`, `unix`) also work.
 
-**`is sequence` on a missing value is now `True`,** so `{% if x is sequence %}` takes the list branch when `x` is absent. Guard it: `{% if x is defined and x is sequence %}`. qsv's bundled profiles already gate these fields on `is defined`, so their output doesn't change.
+**`is sequence` on a missing value is `True`,** so `{% if x is sequence %}` takes the list branch when `x` is absent. Guard it: `{% if x is defined and x is sequence %}`. qsv's bundled profiles gate these fields on `is defined`.
 
-`tojson` output is still valid JSON, so `fetchpost` JSON payloads and `profile` output parse exactly as before; only byte-level comparisons of the text see the spacing change. To print a list as JSON, use `|tojson` rather than interpolating it.
+To print a list as JSON, use `|tojson` rather than interpolating it. Templates that only **test** booleans (`{% if active|to_bool %}`) are unaffected by the `True`/`False` rendering. `split` returns a sequence, so `loop.last` and negative indexing/slicing work over its results:
 
-**Better error messages.** Rendering errors now name the undefined expression (in `fetchpost` too, inside its own error message). In `template`:
+```jinja
+{% for x in col|split(',') %}{{ x }}{% if not loop.last %}, {% endif %}{% endfor %}
+```
+
+**Error messages name the undefined expression** (in `fetchpost` too, inside its own error message). In `template`:
 
 ```
 RENDERING ERROR (1): undefined value: `cfg` is undefined (in template:1)
 ```
 
-where 2.24 printed only `undefined value`.
-
-### Restoring the old rendering
+### Getting other output
 
 ```jinja
 {# half-up rounding of a non-negative number to 2 places #}
 {{ (((x|float) * 100 + 0.5)|int / 100) }}
 
-{# old-style datetime format → strftime #}
-{{ d|datetimeformat(format="%Y-%m-%d") }}
-```
-
-## Breaking: minijinja 2.23 output changes (22.0.1)
-
-> [!WARNING]
-> **[22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1) bumped minijinja 2.21 → 2.23, which changes rendered template output.** This affects `template`, `apply`, `fetchpost`, `describegpt` and `profile`. Nothing errors — the output just *differs*, so a pipeline that writes files can silently start emitting different text.
-
-Upstream [minijinja #913](https://github.com/mitsuhiko/minijinja/issues/913) aligned scalar rendering with Jinja2:
-
-| Expression | Was (≤ 2.21) | Now (2.23) |
-|---|---|---|
-| A boolean, interpolated directly | `true` / `false` | **`True`** / **`False`** |
-| A none-valued expression | *(empty string)* | **`None`** |
-
-This reaches any template that interpolates a boolean directly — **including qsv's own `to_bool` and `regex_match` filters**, e.g. `{{ active|to_bool }}` — and any none-valued expression, most notably a JSON `null` reached through `fromjson`:
-
-```jinja
-{{ (meta|fromjson).author }}   {# was: nothing. now: None #}
-```
-
-Templates that only **test** booleans are unaffected — `{% if active|to_bool %}` behaves exactly as before.
-
-### Restoring the old rendering
-
-```jinja
 {# none → empty string #}
 {{ value or "" }}
 {{ value|default("", true) }}
@@ -82,14 +57,6 @@ Templates that only **test** booleans are unaffected — `{% if active|to_bool %
 
 > [!CAUTION]
 > A bare `{{ value|default("") }}` does **not** help. `default` substitutes only for *undefined*, not for **none** — you need the second argument (`default("", true)`) or the `or ""` form.
-
-### A bug fix in the same bump
-
-Upstream [minijinja #909](https://github.com/mitsuhiko/minijinja/issues/909) fixed the `split` filter to return a **sequence** rather than a lazy unsized iterator, so `loop.last` (and negative indexing/slicing) now work over `split` results. A separator idiom like this no longer emits a spurious **trailing** separator:
-
-```jinja
-{% for x in col|split(',') %}{{ x }}{% if not loop.last %}, {% endif %}{% endfor %}
-```
 
 ## Where MiniJinja shows up
 

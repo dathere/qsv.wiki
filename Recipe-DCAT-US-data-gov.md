@@ -3,15 +3,12 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands used:** `profile`, `jq`
 **Anchor dataset:** `resources/test/boston311-100.csv`, a 100-row sample of Boston 311 service requests
-**Requires:** qsv [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0)+ (canonical DCAT-US v3 output and stricter validation are new in 24.0.0). The outputs below are from qsv [28.0.0](https://github.com/dathere/qsv/releases/tag/28.0.0), which computes more of the record (step 4).
 
 ## Problem
 
 You publish a CSV and need a [DCAT-US v3](https://github.com/GSA/dcat-us) catalog entry for it: the metadata data.gov harvests into its public data inventory. The entry is only useful if it validates. A record the harvester rejects leaves the dataset unfindable, however open the data is.
 
 Writing that JSON by hand is slow and easy to get wrong. `qsv profile` builds it from the data itself (columns, types, row count, checksum, bounding box) and validates it against the GSA schema that data.gov uses. What it can't infer, such as a description and a contact, you supply once in a small seed file.
-
-> On 23.0.1 and earlier, `profile` emitted the older prefixed JSON-LD form (`dct:title`, …), which data.gov's validator rejects. See [Metadata & Profiling → Choosing a profile](Metadata-Profiling#choosing-a-profile).
 
 ## Data
 
@@ -45,7 +42,7 @@ jq '.projection_warnings' boston311.metadata.json
 ]
 ```
 
-A CSV can't tell `profile` who to contact or what the dataset's identifier is. It can describe the data, so since 28.0.0 it writes a factual description from the statistics (row and column counts, time span, columns), with a Recommended warning to replace it with your own. Without `--strict`, these gaps are listed in `projection_warnings` and the file is still written.
+A CSV can't tell `profile` who to contact or what the dataset's identifier is. It can describe the data, so it writes a factual description from the statistics (row and column counts, time span, columns), with a Recommended warning to replace it with your own. Without `--strict`, these gaps are listed in `projection_warnings` and the file is still written.
 
 ### 2. Make the gaps fatal with `--strict`
 
@@ -93,7 +90,7 @@ It exits 0 and reports no findings at all.
 
 ### 4. Read the projection
 
-The `projection` block is the catalog entry. As of 24.0.0 it uses canonical, **unprefixed** DCAT-US v3 keys with no `@context`:
+The `projection` block is the catalog entry. It uses canonical, **unprefixed** DCAT-US v3 keys with no `@context`:
 
 ```bash
 jq '.projection.dataset[0] | del(.distribution, .spatial, .hasQualityMeasurement)' boston311.metadata.json
@@ -175,7 +172,7 @@ jq '.projection_warnings' broken.metadata.json
 ]
 ```
 
-Both findings are new in 24.0.0. Before that, `format` was only an annotation, so a malformed date passed locally and failed at data.gov, and unknown keys passed silently.
+Catching both locally matters: JSON Schema treats `format` as an annotation only, so without these checks a malformed date would pass locally and fail at data.gov.
 
 Both are **Recommended**, so `--strict` still exits 0 on this file. `--strict` aborts only on Required findings, with severity taken from the GSA schema's own `requirementLevel` annotations. Read `projection_warnings` even when `--strict` passes.
 
@@ -236,21 +233,6 @@ jq '.projection.dataset[0].hasQualityMeasurement | length' boston311.metadata.js
 
 The record passes `--strict` with all six measurements: the five computed ones, then yours.
 
-> [!NOTE]
-> The `-` append is new in **29.0.0** ([#4991](https://github.com/dathere/qsv/issues/4991)). On 28.0.0 and earlier, an append path is silently ignored, and an override of `hasQualityMeasurement` replaces the computed list. There, leave the `-` entry out of `ai-seed.json`, save the measurement object alone as `iqg.json`, run `profile` once, then seed the combined list (the computed five plus yours):
-
-```bash
-qsv profile boston311.csv --validate --strict --catalog --initial-context ai-seed.json -o boston311.metadata.json
-jq --slurpfile m boston311.metadata.json --slurpfile q iqg.json \
-  '.dataset_info["/projection/dataset/0/hasQualityMeasurement"] = ($m[0].projection.dataset[0].hasQualityMeasurement + $q)' \
-  ai-seed.json > ai-iqg.json
-qsv profile boston311.csv --validate --strict --catalog --initial-context ai-iqg.json -o boston311.metadata.json
-jq '.projection.dataset[0].hasQualityMeasurement | length' boston311.metadata.json
-# 6
-```
-
-The combined list is a snapshot of the first run, so when the data changes, run both steps again.
-
 ### Dates from CKAN are normalized
 
 Dates that come in through `package` fields are normalized to UTC. An offset-less `"metadata_modified": "2024-12-15T08:30:00"` is emitted as `"modified": "2024-12-15T08:30:00Z"`. A date `profile` can't parse (for example `15/12/2024`) is **left out** of the projection rather than emitted invalid, so check that `modified` is present if you rely on it.
@@ -271,7 +253,6 @@ DataPusher+ reads the `ckan` block of the same output; the projection is unchang
 
 - `publisher` is Recommended, not Required, in the GSA schema bundle qsv vendors, so a record without it passes `--strict`. data.gov still expects to know who published the data, so set it.
 - `--strict` only aborts on Required findings. Recommended findings, like the bad date and misspelled key above, appear only in `projection_warnings`.
-- Anything reading `projection.dct:*` keys from 23.0.1 output must switch to the bare names. The `ckan` block did not change.
 
 ## See also
 

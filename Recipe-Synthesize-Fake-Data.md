@@ -3,7 +3,6 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands used:** `stats`, `describegpt`, `synthesize`
 **Anchor dataset:** a small `customers.csv` you build inline (so the recipe runs without external downloads)
-**New in:** [qsv 20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0)
 
 ## Problem
 
@@ -60,7 +59,7 @@ qsv describegpt customers.csv \
 What the flags do:
 
 - `--dictionary` — emit a Data Dictionary (one entry per column).
-- `--infer-content-type` — ask the LLM to tag each column with a [semantic Content Type](AI-and-Documentation#content-types--semantic-column-labels-new-in-2010) from the curated 47-token vocabulary (`email`, `phone`, `street_address`, `city`, `state_abbr`, `zip_code`, `first_name`, `last_name`, …). `customer_id` gets `unique_id` *deterministically*, before the LLM sees it.
+- `--infer-content-type` — ask the LLM to tag each column with a [semantic Content Type](AI-and-Documentation#content-types--semantic-column-labels) from the curated 47-token vocabulary (`email`, `phone`, `street_address`, `city`, `state_abbr`, `zip_code`, `first_name`, `last_name`, …). `customer_id` gets `unique_id` *deterministically*, before the LLM sees it.
 - `--two-pass` — re-run the LLM over the full first-pass dictionary so it can spot field relationships. This is what tells `synthesize` that `state_abbr` + `zip_code` belong together, so the synthesized `state_abbr` will be a real US state abbreviation that matches the row's `zip_code`. Doubles dictionary LLM cost — worth it when realism matters.
 - `--format JSON` — `synthesize` needs the JSON form.
 - `-u … --model …` — point at a local Ollama / Jan / LM Studio so the data stays on-device. For OpenAI-compatible API endpoints, set `QSV_LLM_APIKEY` instead.
@@ -165,7 +164,7 @@ Supported locales: `en`, `fr_fr`, `de_de`, `it_it`, `pt_br`, `pt_pt`, `ja_jp`, `
 
 ## Caveats
 
-- **No correlation modeling by default.** Numeric columns are generated from per-column distributions; if `monthly_spend_usd` and `plan` are correlated in the source, `synthesize` won't preserve that correlation. Categorical-only correlations (e.g. `state_abbr` ↔ `zip_code`) can be preserved via `describegpt --two-pass`, which clusters related fields in the dictionary — see [AI & Documentation → `--two-pass`](AI-and-Documentation#--two-pass-cross-field-refinement-new-in-2010).
+- **No correlation modeling by default.** Numeric columns are generated from per-column distributions; if `monthly_spend_usd` and `plan` are correlated in the source, `synthesize` won't preserve that correlation. Categorical-only correlations (e.g. `state_abbr` ↔ `zip_code`) can be preserved via `describegpt --two-pass`, which clusters related fields in the dictionary — see [AI & Documentation → `--two-pass`](AI-and-Documentation#--two-pass-cross-field-refinement).
 - **High-cardinality faker columns** (cardinality above the internal 100,000 cap) generate a fresh fake per row, so distinct count is approximate rather than exact for those columns.
 - **Structured fakers ignore length stats.** A `length`-stat truncation rule only applies to unstructured text columns (`lorem_*`, `free_text`, no-faker fallback). Structured fakers (`email`, `uuid`, `phone`, address parts) emit their natural format unmodified — truncating them would break the format.
 
@@ -177,5 +176,4 @@ Supported locales: `en`, `fr_fr`, `de_de`, `it_it`, `pt_br`, `pt_pt`, `ja_jp`, `
 - [`/docs/help/describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md)
 - [`src/cmd/synthesize/faker_map.rs`](https://github.com/dathere/qsv/blob/master/src/cmd/synthesize/faker_map.rs) — every Content Type token and the faker it maps to
 - [Stats Cache & Caching](Stats-Cache-and-Caching) — why step 1 makes step 3 cheap
-- [qsv 20.1.0 release notes](https://github.com/dathere/qsv/releases/tag/20.1.0) — the "Synthetic Data" release
 - [tests/test_synthesize.rs](https://github.com/dathere/qsv/blob/master/tests/test_synthesize.rs) — the in-repo test suite is itself a worked-example gallery

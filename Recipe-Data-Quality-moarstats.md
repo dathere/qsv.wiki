@@ -3,7 +3,6 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands used:** `moarstats`, `frequency`, `replace`, `sort`, `luau`
 **Anchor dataset:** `examples/viz/nyc_capital_projects.csv`: 12,587 NYC capital projects (a sample of NYC Open Data's Capital Projects Database) with three budget columns
-**Requires:** qsv [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0)+ (most measures used here are new in 24.0.0)
 
 ## Problem
 
@@ -15,7 +14,7 @@ Before you analyze a table, you want to know whether its numbers can be trusted:
 - Is the file sorted or clustered, so that `head` gives a biased sample?
 - Are two columns the same fact encoded twice?
 
-`stats` gives you the mean, standard deviation and min/max, but those are the numbers that heavy tails and bad encodings distort. `moarstats` adds measures built for these questions. 24.0.0 added 17 of them, and this recipe uses them as a **data-quality checklist**.
+`stats` gives you the mean, standard deviation and min/max, but those are the numbers that heavy tails and bad encodings distort. `moarstats` adds measures built for these questions, and this recipe uses them as a **data-quality checklist**.
 
 [Recipe: Stats → Insights](Recipe-Stats-to-Insights) covers the full `stats` → `moarstats` → `pragmastat` → `describegpt` pipeline. This recipe stays on the quality checks.
 
@@ -284,11 +283,10 @@ Run `moarstats` before [`viz smart --smarter`](Visualization#moarstats-informed-
 - These measures are **signals, not verdicts**. A Benford failure, a high lag-1 value or a dominant category each have innocent explanations, so confirm with the data owner.
 - The Benford bands are Nigrini's for first digits. They assume many values spanning several orders of magnitude and coming from a natural process.
 - Robust z-scores are undefined when the MAD is 0, which happens whenever more than half of a column's values are equal.
-- `moment_skewness`, `kurtosis`, Jarque-Bera and the bimodality coefficient changed in 24.0.0 to match scipy. Values from 23.0.1 and earlier are not comparable ([details](Aggregation-and-Statistics#moarstats)).
 
 ## See also
 
-- [Aggregation & Statistics → moarstats](Aggregation-and-Statistics#moarstats): the full list of 73 measures and what 24.0.0 changed
+- [Aggregation & Statistics → moarstats](Aggregation-and-Statistics#moarstats): the full list of 73 measures
 - [Recipe: Stats → Insights](Recipe-Stats-to-Insights): from stats to an LLM-written data dictionary
 - [Recipe: Clean & Normalize](Recipe-Clean-and-Normalize): fixing what these checks find
 - [Stats Cache & Caching](Stats-Cache-and-Caching)

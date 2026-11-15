@@ -15,7 +15,7 @@ Two commands, big footprint. `geocode` handles forward geocoding, reverse geocod
 | If you want to… | Use | Notes |
 |---|---|---|
 | Find lat/lon from a city name | `geocode suggest` | Jaro-Winkler fuzzy matching |
-| Resolve **small-town** place names the default index misses | `geocode index-load 1000` | New in 23.0.1 — the denser `cities1000` prebuilt ([details](#choosing-a-population-floor)) |
+| Resolve **small-town** place names the default index misses | `geocode index-load 1000` | The denser `cities1000` prebuilt ([details](#choosing-a-population-floor)) |
 | Find the nearest city to a lat/lon | `geocode reverse` | Local index; no API rate limits |
 | Find country code from an IP | `geocode iplookup` | Needs MaxMind GeoLite2-City.mmdb |
 | Enrich with US state/county FIPS codes | `geocode suggest` / `reverse` with FIPS dyncols | Census data prep |
@@ -43,17 +43,17 @@ qsv geocode suggest --help    # first run triggers the download
 qsv geocode index-check                    # show index metadata; check for updates
 qsv geocode index-update                   # rebuild from the latest Geonames data
 qsv geocode index-load my_index.rkyv       # load a custom-built .rkyv index file
-qsv geocode index-load 1000                # NEW in 23.0.1 — fetch the denser cities1000 prebuilt
+qsv geocode index-load 1000                # fetch the denser cities1000 prebuilt
 qsv geocode index-reset                    # restore the default prebuilt cities15000 index
 ```
 
-> **Old indexes are cleaned up automatically (25.0.0, [#4776](https://github.com/dathere/qsv/pull/4776)).** The index file is named for the qsv release (`qsv-24.0.0-geocode-index.rkyv`), so every upgrade downloads a new one, and older releases never removed the previous ones. A long-lived `~/.qsv-cache/` could hold gigabytes of them. Now, when qsv downloads a new release's index, it keeps the index files of the **5 most recent releases** and deletes the rest, printing what it removed. Only files named the way qsv names them are touched. Backups (`.bak`) and other files stay, and the active index (including one picked with `QSV_GEOCODE_INDEX_FILENAME`) is always kept. Run `qsv geocode index-reset` to clean up an existing cache right away.
+> **Old indexes are cleaned up automatically ([#4776](https://github.com/dathere/qsv/pull/4776)).** The index file is named for the qsv release (`qsv-29.0.0-geocode-index.rkyv`), so every upgrade downloads a new one. When qsv downloads a new release's index, it keeps the index files of the **5 most recent releases** and deletes the rest, printing what it removed. Only files named the way qsv names them are touched. Backups (`.bak`) and other files stay, and the active index (including one picked with `QSV_GEOCODE_INDEX_FILENAME`) is always kept. Run `qsv geocode index-reset` to clean up an existing cache right away.
 
-> **`index-update` keeps your index's city set and languages (25.0.0, [#4786](https://github.com/dathere/qsv/pull/4786)).** `--cities-url` and `--languages` used to default to cities15000 and `en`, so a plain `index-update` on a cities1000 or multi-language index rebuilt it as cities15000 with English only. They now default to what the current index was built with. Passing a different value forces a rebuild. `--languages` is case-insensitive and ignores spaces (`EN, fr` works), and `--force` can build an index when none exists yet.
+> **`index-update` keeps your index's city set and languages.** `--cities-url` and `--languages` default to what the current index was built with, so a plain `index-update` on a cities1000 or multi-language index keeps it that way. Passing a different value forces a rebuild. `--languages` is case-insensitive and ignores spaces (`EN, fr` works), and `--force` can build an index when none exists yet.
 
-> **No more blank region names (25.0.0, [#4786](https://github.com/dathere/qsv/pull/4786)).** Region (admin1), county (admin2) and country names used to print blank when the index had no translation for them in the requested language, as the city name never did. `"Maputo,  MZ"` is now `"Maputo, Maputo City MZ"`. This happened even on the default English index, for about 5% of cities in a world-wide sample. A `-l`/`--language` the index wasn't built with now prints a warning that says how to rebuild for it.
+> **Region names fall back like city names.** When the index has no translation of a region (admin1), county (admin2) or country name in the requested language, qsv prints the untranslated name, e.g. `"Maputo, Maputo City MZ"`. A `-l`/`--language` the index wasn't built with prints a warning that says how to rebuild for it.
 
-> **Parallel runs on a fresh install no longer break the index (25.0.0, [#4793](https://github.com/dathere/qsv/pull/4793)).** With no index in the cache dir yet, `geocode` downloaded the index and decompressed it straight into its final file. Any `geocode` run that started meanwhile, such as a parallel worker or a second terminal, could load it half-written and fail with errors like `On load index file: failed to fill whole buffer` or `Error initializing Engine: unaligned pointer`. The index is now written to a temporary file beside it and renamed into place in one step, so other runs see either no index or a complete one. This also applies to `index-load <N>`. If you hit those errors on 24.0.0 or earlier, rerun after the first download finishes, or run `qsv geocode index-reset`.
+> **Parallel runs on a fresh install are safe.** The downloaded index is written to a temporary file beside it and renamed into place in one step, so other `geocode` runs (a parallel worker, a second terminal) see either no index or a complete one. This also applies to `index-load <N>`.
 
 For IP-based lookups, manually download `GeoLite2-City.mmdb` from your [MaxMind account](https://www.maxmind.com/en/accounts/current/geoip/downloads) (free) and copy it to `~/.qsv-cache/` (or set `QSV_GEOIP2_FILENAME`).
 
@@ -61,32 +61,28 @@ For IP-based lookups, manually download `GeoLite2-City.mmdb` from your [MaxMind 
 
 The default index is **`cities15000`** — every populated place with a population over 15,000. That floor is usually the binding constraint when a place name fails to resolve: the town exists in Geonames, just not in *this* index.
 
-**New in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1):** `index-load` accepts a published **population floor** as a shortcut, and `1000` now joins `15000` as a published prebuilt. So reaching the denser index is one command instead of a full local rebuild.
+`index-load` accepts a published **population floor** as a shortcut: `15000` and `1000` are published prebuilts, so reaching the denser index is one command instead of a full local rebuild.
 
 | Floor | Places | Prebuilt index | Download | How to get it |
 |---|---|---|---|---|
 | `15000` (default) | ~26k worldwide | 22.6 MiB | — | ships by default; `geocode index-reset` restores it |
 | `1000` | ~140k worldwide | 82.7 MiB (32 MiB compressed) | one command | `qsv geocode index-load 1000` |
 
-`index-load <floor>` downloads a **prebuilt, English-only** index built for *your* qsv version. Contrast with `qsv geocode index-update --cities-url 1000`, which is the old route: it pulls the ~200 MB Geonames source dump and rebuilds from scratch — still the right call when you need non-English place names (its `--languages` option), but slow and unnecessary if you only want more coverage in English.
+`index-load <floor>` downloads a **prebuilt, English-only** index built for *your* qsv version. Contrast with `qsv geocode index-update --cities-url 1000`, which pulls the ~200 MB Geonames source dump and rebuilds from scratch — still the right call when you need non-English place names (its `--languages` option), but slow and unnecessary if you only want more coverage in English.
 
 > [!IMPORTANT]
-> **The global default is deliberately unchanged.** `index-load` swaps the index for *every* subsequent `geocode` run, and a denser index costs roughly **4× the index size** and gives **different `suggest` results** — a small town can now outrank the large city you were matching before. Load `1000` because your data is full of small places, not as a blanket upgrade.
+> **The default stays `cities15000` on purpose.** `index-load` swaps the index for *every* subsequent `geocode` run, and a denser index costs roughly **4× the index size** and gives **different `suggest` results** — a small town can now outrank the large city you were matching before. Load `1000` because your data is full of small places, not as a blanket upgrade.
 >
 > It is also **not** a fix for cross-country mis-resolution (a US city name matching a same-named place abroad). That is a country-filter problem, not a density problem, and it reproduces identically against a `cities1000` index — constrain the lookup with `--country` instead.
 
-A floor this binary knows about can still be missing from the release it was built from. When that happens the download failure now names the release and points at the local-rebuild alternative instead of surfacing a bare 404.
+A floor this binary knows about can still be missing from the release it was built from. When that happens the download failure names the release and points at the local-rebuild alternative instead of surfacing a bare 404.
 
-#### `index-load` fixes in 23.0.1
+#### How `index-load` installs an index
 
-Three user-visible bugs in `index-load` were fixed in 23.0.1. The headline: **on 22.0.1 and earlier, `index-load` did not work at all.**
+`index-load` validates the file with the same metadata API that `index-check` uses, prints `Found index file:`, and reports validity only once the index has loaded. It then **copies** the file into place; a failed copy is an error. `qsv geocode index-load 1000` stages its download in the geocode cache dir as `cities1000.rkyv.sz`, which doubles as a warm copy for a later re-install.
 
-- **`index-load` no longer rejects every index as invalid** — including qsv's own published prebuilt. Both forms failed, and the command contradicted itself within a single run, printing `Valid: /tmp/15000.rkyv` and then a usage error saying that same file was in an unsupported format. The two code paths were asking different questions of the same file; validation now goes through the same metadata API that `index-check` uses, against the *resolved* path. The premature `Valid:` line is gone — it came from a helper that only checked the file's extension and existence, so it now reports `Found index file:` and validity is reported only once the index has actually loaded. This was never a recent regression: the bad gate shipped in 37 releases starting with 10.0.0, unnoticed because the subcommand had no success-path test. It has one now.
-- **The numeric shortcut no longer litters the working directory.** `qsv geocode index-load 1000` downloaded to its bare argument as a *relative* path, dropping files named `1000` and `1000.rkyv` into whatever directory you happened to run it from. The payload is now staged in the geocode cache dir under a descriptive name (`cities1000.rkyv.sz`), where it doubles as a warm copy for a later re-install. **Any stray `1000`, `1000.rkyv`, `15000` or `15000.rkyv` files left behind in old working directories are safe to delete.**
-- **`index-load` installs a working index, not a corrupt one it reports as a success.** Having accepted a valid index, it then *re-serialized* the loaded engine in order to install it, producing a file that came out short and could not be loaded at all (`Error initializing Engine: subtree pointer overran range`) — while the command printed a success message. It now **copies** the file, which is exact and cannot corrupt it, and a failed copy is an error rather than being silently ignored. This defect was only reachable *after* the validity fix above, so no released version could hit it — nothing to clean up retroactively.
-
-> [!CAUTION]
-> **A failed download is no longer written to disk as if it were the file.** Fixed in 23.0.1, and it reaches well past `geocode`. `util::download_file` streamed whatever the server returned and never checked the HTTP status, so a 404 page *became the payload* — an HTML "Not Found" body saved as a Geonames index, a [JSON Schema](Validation-and-Schema), or a CSV, with the failure surfacing much later as a baffling parse error about the *contents*. It now fails on any non-2xx response and names the status. This affected every download path: `geocode` index fetches, `validate`'s remote JSON Schema, and `sample` / `snappy` remote inputs. **Remediation:** check `~/.qsv-cache/` (or `$QSV_CACHE_DIR`) for an implausibly small index file — an HTML error body is a few hundred bytes where a real index is tens of megabytes.
+> [!NOTE]
+> Downloads fail on any non-2xx HTTP response and name the status — for `geocode` index fetches, `validate`'s remote JSON Schema, and `sample` / `snappy` remote inputs. An error page is never saved as the file.
 
 ### Forward geocoding (`suggest`)
 
@@ -118,13 +114,13 @@ The `%dyncols:` directive expands to multiple new columns named on the left of e
 qsv geocode suggest city --admin1 US.FL -f "{name}, {admin1}" fl_cities.csv
 ```
 
-**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0)** ([#4687](https://github.com/dathere/qsv/issues/4687)):
+How `--admin1` filters:
 
-- **`--admin1` is a strict filter.** Only a place inside the listed admin1s is returned. A value with no match there is left unchanged (or set to `--invalid-result`), and stderr reports how many. Before, `suggest` fell back to the best match anywhere, so `Inverness` under `US.FL` came back as Inver Grove Heights, **Minnesota**. Small towns missing from the default index are the usual cause of a miss, and `index-load 1000` finds more of them ([choosing a population floor](#choosing-a-population-floor)).
-- **US territories work:** `US.PR`, `US.VI`, `US.GU`, `US.AS` and `US.MP`. Geonames files them as countries of their own, so `--admin1 US.PR` used to find no Puerto Rico place at all (Ponce came back as Ponca City). An explicit `--country US` admits them too.
+- **`--admin1` is a strict filter.** Only a place inside the listed admin1s is returned. A value with no match there is left unchanged (or set to `--invalid-result`), and stderr reports how many. Small towns missing from the default index are the usual cause of a miss, and `index-load 1000` finds more of them ([choosing a population floor](#choosing-a-population-floor)).
+- **US territories work:** `US.PR`, `US.VI`, `US.GU`, `US.AS` and `US.MP`. Geonames files them as countries of their own; qsv maps them. An explicit `--country US` admits them too.
 - **Mixed code lists infer every country**, so `--admin1 US.NY,US.PR` needs no `--country`. Admin1 *names* still need `--country`.
-- **Admin1 codes are case-insensitive (25.0.0, [#4786](https://github.com/dathere/qsv/pull/4786)):** `--admin1 us.ca` works like `US.CA`. Before, only the territory codes (`us.pr`) were accepted in lowercase. Matching is by prefix, and a few full Geonames codes are prefixes of others: `KZ.12` also matches `KZ.12510143`.
-- **Exact names win.** The fuzzy search treats any name that merely starts with the value as a perfect match and breaks ties by population, so "Davis" used to return San Diego. A place whose own name is the value now wins, with or without `--admin1`.
+- **Admin1 codes are case-insensitive:** `--admin1 us.ca` works like `US.CA`. Matching is by prefix, and a few full Geonames codes are prefixes of others: `KZ.12` also matches `KZ.12510143`.
+- **Exact names win.** The fuzzy search treats any name that merely starts with the value as a perfect match and breaks ties by population, but a place whose own name is the value wins (so "Davis" returns Davis, not San Diego), with or without `--admin1`.
 
 ### Reverse geocoding (`reverse`)
 
@@ -149,7 +145,7 @@ qsv geocode reverse coordinate_col --country US -f \
   events.csv -o events_with_fips.csv
 ```
 
-> **Census joins need the 5-digit county GEOID.** `us_county_fips_code` is the 3-digit county part (`003`), unique only within a state — prefix it with `us_state_fips_code` (e.g. `-f '{us_state_fips_code}{us_county_fips_code}'` → `42003`). **24.0.0 and earlier ([#4771](https://github.com/dathere/qsv/issues/4771)):** any county code ≥ 100 came out with its first digit dropped (`510` → `010`), usually naming a different real county. This is fixed in 25.0.0; regenerate files enriched by older versions. See [US Census Integration](US-Census-Integration#best-practices).
+> **Census joins need the 5-digit county GEOID.** `us_county_fips_code` is the 3-digit county part (`003`), unique only within a state — prefix it with `us_state_fips_code` (e.g. `-f '{us_state_fips_code}{us_county_fips_code}'` → `42003`). See [US Census Integration](US-Census-Integration#best-practices).
 
 ### One-shot variants (`suggestnow`, `reversenow`, `countryinfonow`)
 
@@ -214,13 +210,11 @@ qsv geocode opencagenow "40.71427, -74.00597"
 
 OpenCage's terms of service permit caching, so results are kept in a **persistent on-disk cache** (separate from the Geonames index, in `{cache-dir}/geocode-opencage_v1`) — re-runs and duplicate queries never re-hit the API (`--cache-ttl` sets the TTL; `--no-cache` disables it). Rows are processed sequentially behind a rate limiter (`--rate-limit`, default 1 request/sec — the free-tier limit), so reach for `opencage` for enrichment *quality* and for the offline subcommands for raw *throughput*. Inspect and clean up that cache with the [`cache-*` subcommands](#managing-the-online-result-caches-cache-).
 
-> **Hardening (25.0.0).** Your OpenCage key no longer ends up in the qsv log. OpenCage takes it as a `key=` URL parameter, and with `QSV_LOG_LEVEL=warn` or more verbose, failed requests logged the full URL; the key is now replaced with `key=REDACTED` ([#4788](https://github.com/dathere/qsv/pull/4788)). If you ran `geocode opencage` with logging on, check old qsv log files for your key. OpenCage responses over 4 MiB are now refused rather than read into memory, and the row counts as a failed lookup ([#4791](https://github.com/dathere/qsv/pull/4791)).
+> **Key and response safety.** OpenCage takes your key as a `key=` URL parameter; qsv logs it as `key=REDACTED`. OpenCage responses over 4 MiB are refused rather than read into memory, and the row counts as a failed lookup.
 
 OpenCage `--formatstr` options: `%formatted` (default — the full formatted address), `%lat-long`, `%location`, `%city`, `%state`, `%county`, `%country`, `%country_name`, `%postcode`, `%confidence`, `%json`, `%pretty-json`; plus dotted dynamic keys `{components.<name>}` and `{annotations.<dotted.path>}`. The `%dyncols:` directive works here too — `%dyncols: {city:components.city}, {tz:annotations.timezone.name}` adds several columns to the output CSV in one pass (it cannot be combined with `--new-column`).
 
 ### NYC geocoding with Geoclient (`geoclient`, `geoclientnow`)
-
-> **New (25.0.0, [#4789](https://github.com/dathere/qsv/pull/4789)).**
 
 For New York City data, `geoclient` geocodes through the city's own [Geoclient v2](https://github.com/mlipper/geoclient) API, a REST wrapper around the Department of City Planning's Geosupport. Beyond coordinates it returns the NYC identifiers and districts that general geocoders don't have: **BBL**, **BIN**, community district, city council district, census tracts (2010 and 2020), NTA, ZIP code, and many more fields. It only geocodes locations in the five boroughs.
 
@@ -287,8 +281,6 @@ qsv geocode geoclientnow --endpoint streetcode 11361001
 
 ### US Census geocoding (`census`, `censusnow`)
 
-> **New (25.0.0, [#4804](https://github.com/dathere/qsv/pull/4804)).**
-
 `census` geocodes US addresses and coordinates through the [US Census Geocoder](https://geocoding.geo.census.gov/geocoder/). It is free and needs no API key. Besides the coordinates and the matched address, it returns the Census geographies a location falls in, with their GEOIDs: state, county, tract, block group and block, plus places, county subdivisions, congressional and state legislative districts, urban areas, ZCTAs and more. Those GEOIDs are the keys for joining [Census statistics](US-Census-Integration) to your data.
 
 There are three kinds of input:
@@ -324,7 +316,7 @@ qsv geocode censusnow --reverse -f %census-geoids "38.84601, -76.92744"
 
 ### Managing the online result caches (`cache-*`)
 
-The `opencage`, `geoclient` and `census` subcommands keep their results in persistent on-disk caches: `{cache-dir}/geocode-opencage_v3.redb`, `{cache-dir}/geocode-geoclient_v3.redb` and `{cache-dir}/geocode-censusgeocoder_v3.redb` (the default cache dir is `~/.qsv-cache/`). Only those subcommands populate them; the Geonames cities index is managed separately with `index-*`. Three subcommands manage the caches, and each one applies to all of them. *(25.0.0, [#4789](https://github.com/dathere/qsv/pull/4789): before Geoclient, they covered the OpenCage cache only. `cache-info` now prints one JSON line per cache, with a `provider` field.)*
+The `opencage`, `geoclient` and `census` subcommands keep their results in persistent on-disk caches: `{cache-dir}/geocode-opencage_v3.redb`, `{cache-dir}/geocode-geoclient_v3.redb` and `{cache-dir}/geocode-censusgeocoder_v3.redb` (the default cache dir is `~/.qsv-cache/`). Only those subcommands populate them; the Geonames cities index is managed separately with `index-*`. Three subcommands manage the caches, and each one applies to all of them. `cache-info` prints one JSON line per cache, with a `provider` field.
 
 ```bash
 # wipe the entire OpenCage, Geoclient and Census caches
@@ -338,7 +330,7 @@ qsv geocode cache-prune --older-than 2025-01-01
 qsv geocode cache-info
 ```
 
-`cache-prune` is the tool for honoring data-retention policies without discarding the whole cache; `cache-info` emits a JSON summary you can pipe into other commands: since 28.0.0, each cache's real `entry_count`, its `oldest_entry`/`newest_entry` timestamps, and any `undecodable_entries` (which `cache-prune` removes), where it used to print `unknown` ([#4966](https://github.com/dathere/qsv/pull/4966), [#4983](https://github.com/dathere/qsv/pull/4983); details in [Stats Cache & Caching](Stats-Cache-and-Caching)).
+`cache-prune` is the tool for honoring data-retention policies without discarding the whole cache; `cache-info` emits a JSON summary you can pipe into other commands: each cache's real `entry_count`, its `oldest_entry`/`newest_entry` timestamps, and any `undecodable_entries` (which `cache-prune` removes) ([#4966](https://github.com/dathere/qsv/pull/4966), [#4983](https://github.com/dathere/qsv/pull/4983); details in [Stats Cache & Caching](Stats-Cache-and-Caching)).
 
 See also: [`/docs/help/geocode.md`](https://github.com/dathere/qsv/blob/master/docs/help/geocode.md), [Geonames](https://www.geonames.org/), [MaxMind GeoLite2](https://www.maxmind.com/en/geolite-free-ip-geolocation-data), [OpenCage API](https://opencagedata.com/api), [NYC Geoclient](https://api-portal.nyc.gov), [US Census Geocoder](https://geocoding.geo.census.gov/geocoder/), [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment), [Lookup Tables](Lookup-Tables) — for fallback when `geocode` misses.
 
@@ -366,7 +358,7 @@ qsv geoconvert stations.csv csv geojson --latitude lat --longitude lon > station
 qsv geoconvert stations.tsv csv csv --latitude lat --longitude lon > stations_wkt.csv   # TSV in, WKT column out
 ```
 
-> **CSV input skips rows it can't place (25.0.0, [#4800](https://github.com/dathere/qsv/pull/4800)).** A row with an empty, unparseable or out-of-range latitude/longitude (beyond ±90/±180), or empty or invalid WKT, is left out. One stderr warning gives the counts and the line of the first one, e.g. `Skipped 4 of 6 rows with unusable geometry (1 empty, 2 invalid coordinates, 1 out of range; first at line 2).` If *every* row is skipped, `geoconvert` fails instead: the columns then likely hold projected coordinates such as State Plane feet, or are swapped. Swapped columns are only caught when the swapped values fall out of range (e.g. US West Coast longitudes near −122); where both are within ±90, as in New York (40.7, −74), they are not detected. Before, the first bad row stopped the whole conversion, and `NaN`/`inf` produced invalid GeoJSON. CSV input is now streamed (a 500k-row lat/lon file went from 857 MB–1.8 GB of memory to ~28 MB), reads `.tsv`/`.tab` files and takes `-d, --delimiter`, and a misnamed column is reported before anything is written.
+> **CSV input skips rows it can't place.** A row with an empty, unparseable or out-of-range latitude/longitude (beyond ±90/±180), or empty or invalid WKT, is left out. One stderr warning gives the counts and the line of the first one, e.g. `Skipped 4 of 6 rows with unusable geometry (1 empty, 2 invalid coordinates, 1 out of range; first at line 2).` If *every* row is skipped, `geoconvert` fails instead: the columns then likely hold projected coordinates such as State Plane feet, or are swapped. Swapped columns are only caught when the swapped values fall out of range (e.g. US West Coast longitudes near −122); where both are within ±90, as in New York (40.7, −74), they are not detected. CSV input is streamed (a 500k-row lat/lon file needs ~28 MB of memory), reads `.tsv`/`.tab` files and takes `-d, --delimiter`, and a misnamed column is reported before anything is written.
 
 **Example: SHP → CSV (drops to tabular form)**
 
@@ -376,7 +368,7 @@ qsv geoconvert nyc_boroughs.shp shp csv > nyc_boroughs.csv
 
 A shapefile needs its `.shp`, `.shx` and `.dbf` side by side; a missing one is reported by name. `geoconvert` does not reproject: if the `.prj` describes a projected coordinate system (e.g. NY State Plane), it warns, because the coordinates are output unchanged and GeoJSON requires WGS-84 longitude/latitude. Reproject first, e.g. `ogr2ogr -t_srs EPSG:4326 out.shp in.shp`.
 
-> **Fixed (25.0.0, [#4800](https://github.com/dathere/qsv/pull/4800)):** SHP → CSV used to panic (`CSV features must all have the same column names`) on any shapefile with two or more attribute fields, because the fields arrived in a random order per record. Columns now follow the `.dbf`'s field order (a null is an empty cell), and GeoJSON properties get the same stable order. SHP → SVG is now supported.
+SHP → CSV columns follow the `.dbf`'s field order (a null is an empty cell), and GeoJSON properties get the same stable order. SHP → SVG is supported too.
 
 **Example: pick a file via dialog, then convert**
 

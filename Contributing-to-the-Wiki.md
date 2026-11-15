@@ -108,6 +108,11 @@ See also: [/docs/help/cmd1.md](https://github.com/dathere/qsv/blob/master/docs/h
 | **A new performance number is published** | Don't hardcode the number in the wiki. Update [`docs/BENCHMARKS.md`](https://github.com/dathere/qsv/blob/master/docs/BENCHMARKS.md) instead — the wiki links to it |
 | **A new env var** | Add to [Environment-Variables](Environment-Variables) under the right category section. Source of truth is [`docs/ENVIRONMENT_VARIABLES.md`](https://github.com/dathere/qsv/blob/master/docs/ENVIRONMENT_VARIABLES.md) |
 | **A new cookbook recipe** | Create a `Recipe-Foo-Bar.md` from the template above, add to `_Sidebar.md`, and add a row to [Cookbook](Cookbook) |
+| **A new qsv release ships** | Trim the previous release's "changed in" notes: pages describe the latest release only (see below) |
+
+### Describe the latest release only
+
+Write for the latest qsv release, in the present tense. Don't add "new in X", "(X+)", "since X", "fixed in X" or "in X and earlier…" notes, or describe how older versions behaved, unless a reader on the latest release needs it to act correctly. Breaking changes in the latest release are fine. Mark content about features that are only on qsv `master` as *(unreleased)*.
 
 ## Verification checklist
 
@@ -122,6 +127,7 @@ Before pushing, run through this list:
 - [ ] **Confirm the tier badge** is at the top of the page, linking to `Tier-Legend`.
 - [ ] **No duplicated content** from `/docs/help/<cmd>.md` (paraphrase + link instead).
 - [ ] **Performance numbers cite their source** ([`docs/BENCHMARKS.md`](https://github.com/dathere/qsv/blob/master/docs/BENCHMARKS.md) or [qsv.dathere.com/benchmarks](https://qsv.dathere.com/benchmarks)).
+- [ ] **No older-version notes**; unreleased features marked *(unreleased)*.
 - [ ] Commit message follows the convention (next section).
 
 ## Commit message convention

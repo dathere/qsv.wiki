@@ -453,7 +453,7 @@ For date parsing on input, add `--try-parsedates` (falls back to strings on fail
 qsv sqlp wcp.csv "EXPLAIN SELECT * FROM wcp WHERE Population > 10000 ORDER BY Population DESC LIMIT 20"
 ```
 
-`EXPLAIN` takes queries only. `EXPLAIN DROP TABLE t`, `EXPLAIN CREATE VIEW …` and other non-query statements fail with `EXPLAIN supports queries only` ([dathere/qsv#5055](https://github.com/dathere/qsv/pull/5055)). In qsv 28.0.0 and earlier they ran the statement to get a plan, so `EXPLAIN DROP TABLE t` in a script dropped the table.
+`EXPLAIN` takes queries only. `EXPLAIN DROP TABLE t`, `EXPLAIN CREATE VIEW …` and other non-query statements fail with `EXPLAIN supports queries only` ([dathere/qsv#5055](https://github.com/dathere/qsv/pull/5055)). *(Changed in [29.0.0](https://github.com/dathere/qsv/releases/tag/29.0.0).)*
 
 When a query's **result** is too big for memory, use `--streaming`. `sqlp` then writes the result batch by batch as it is computed instead of collecting it first. This works for `csv`, `jsonl`, `parquet` and `arrow` output; `json` and `avro` still collect. Queries run on Polars' streaming engine either way. An `--output` file only appears, or replaces the old one, once the query succeeds. On stdout, rows go out as they are computed, so a failure partway through leaves partial output; check the exit code before using it.
 

@@ -3,7 +3,6 @@
 **Tier:** [Intermediate](Tier-Legend)
 **Commands used:** `readstat`, `validate`, `search`, `writestat`
 **Anchor dataset:** `resources/test/readstat_sentinels.sav` — a 4-row SPSS file with value labels and user-defined missing values
-**Requires:** qsv [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0)+ (`writestat` and `readstat --dictionary` are new in 24.0.0)
 
 ## Problem
 

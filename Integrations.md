@@ -60,7 +60,7 @@ stats_df = pd.read_csv('data.stats.csv')   # qsv wrote the sidecar
 
 ## Embedding qsv
 
-qsv is our [Neuro-symbolic](https://en.wikipedia.org/wiki/Neuro-symbolic_AI) [FAIRification](https://www.gofair.foundation/fair-principles) engine, powering several of our projects, and other projects embed it too. Embedding means your application or service runs the qsv binary as a subprocess. Since 25.0.0, qsv has two features for that, usable from any language:
+qsv is our [Neuro-symbolic](https://en.wikipedia.org/wiki/Neuro-symbolic_AI) [FAIRification](https://www.gofair.foundation/fair-principles) engine, powering several of our projects, and other projects embed it too. Embedding means your application or service runs the qsv binary as a subprocess. qsv has two features for that, usable from any language:
 
 - **Structured errors.** Set [`QSV_ERROR_FORMAT=json`](Environment-Variables#logging) and a failed run ends with one JSON line on stderr instead of free text. A command that finds nothing (`search` with no match) gets a line too, with kind `no_match`:
 
@@ -124,7 +124,7 @@ except QsvError as e:
     print(type(e).__name__, e.kind, e.exit_code, e.message)
 ```
 
-**25.0.0:** qsv-client sets [`QSV_ERROR_FORMAT=json`](Environment-Variables#logging), and qsv builds that support it report errors as one structured JSON line. qsv-client turns that line into the matching exception: the `search` above raises `QsvNoMatch` (kind `no_match`), and `e.structured` is `True`. With 24.0.0 and earlier, qsv-client classifies errors by exit code, so only usage errors (exit 2), network failures (3), out-of-memory (4) and encoding errors (5) get their own exception; any other failure is a plain `QsvError` with kind `unknown` and the message taken from stderr. `qsv.capabilities.supports_json_errors` tells you which kind of build you have.
+qsv-client sets [`QSV_ERROR_FORMAT=json`](Environment-Variables#logging), so qsv reports errors as one structured JSON line, and qsv-client turns that line into the matching exception: the `search` above raises `QsvNoMatch` (kind `no_match`), and `e.structured` is `True`.
 
 For large output, pass `stdout_path=` to stream stdout to a file instead of holding it in memory. See the [qsv-client README](https://github.com/dathere/qsv-client#readme) for the asyncio client, the full exception table and `describegpt` usage.
 
@@ -210,7 +210,7 @@ Three integration shapes:
 
 ## Agents & pipelines — tool definitions from the binary
 
-**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0).** Any agent framework or pipeline can get JSON tool definitions straight from the qsv on its `PATH`, with no MCP server involved. Because the binary generates them from its own usage text, they always match the installed version and feature set. ([What the flags are](AI-and-Documentation#machine-readable-command-definitions).)
+Any agent framework or pipeline can get JSON tool definitions straight from the qsv on its `PATH`, with no MCP server involved. Because the binary generates them from its own usage text, they always match the installed version and feature set. ([What the flags are](AI-and-Documentation#machine-readable-command-definitions).)
 
 **Export everything once:**
 
@@ -232,7 +232,7 @@ jq '{qsv_version, binary, commands: (.commands|length), mcp_skills: (.mcp_skills
 
 ```bash
 jq -e '.commands | index("writestat")' defs/manifest.json >/dev/null \
-  || { echo "this qsv has no writestat (needs 24.0.0+ with the readstat feature)"; exit 1; }
+  || { echo "this qsv has no writestat (needs the readstat feature)"; exit 1; }
 
 # commands this binary has that are outside the MCP skill set
 jq -c '.commands - .mcp_skills' defs/manifest.json

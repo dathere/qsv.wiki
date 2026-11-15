@@ -77,14 +77,14 @@ The cache is **timestamp-keyed against the source CSV**. If the source file's `m
 > [!IMPORTANT]
 > **Two validators, two files — they are not the same check.** `stats` itself also compares the **arguments and the qsv version** recorded in the `<csv>.stats.csv.json` signature sidecar before reusing its own `.stats.csv`. Downstream consumers read `<csv>.stats.csv.data.jsonl` and judge it by **mtime and parsing options only — no version check.** So after a qsv upgrade, `stats` recomputes while a `.data.jsonl` written by the older version keeps being served to `schema`, `frequency`, `tojsonl` and `viz smart` until the source CSV's mtime changes. On upgrade, regenerate deliberately: `qsv stats --force --stats-jsonl <file>`.
 >
-> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** `moarstats` and `pragmastat` now also treat the baseline as stale when its `.stats.csv.json` sidecar was written by a different qsv version, so their appended columns are recomputed after an upgrade ([#4655](https://github.com/dathere/qsv/pull/4655)). `--flexible` is part of the parsing-options key: a cache built from ragged data under `--flexible` is refused to a strict run, while a strict cache can still serve a `--flexible` run ([#4616](https://github.com/dathere/qsv/pull/4616)). And the `.stats.csv` / `.stats.csv.data.jsonl` pair is never more readable than its source CSV — a `0600` input gets `0600` caches, a world-readable one gets reusable ones ([#4622](https://github.com/dathere/qsv/pull/4622)). For a **symlinked** input, `stats --stats-jsonl` and `moarstats` now write the cache beside the link's canonical target, where readers look for it — before, `viz smart --smarter` re-ran plain `stats` on the link and silently dropped the `moarstats` enrichment ([#4697](https://github.com/dathere/qsv/issues/4697)).
+> `moarstats` and `pragmastat` also treat the baseline as stale when its `.stats.csv.json` sidecar was written by a different qsv version, so their appended columns are recomputed after an upgrade ([#4655](https://github.com/dathere/qsv/pull/4655)). `--flexible` is part of the parsing-options key: a cache built from ragged data under `--flexible` is refused to a strict run, while a strict cache can still serve a `--flexible` run ([#4616](https://github.com/dathere/qsv/pull/4616)). The `.stats.csv` / `.stats.csv.data.jsonl` pair is never more readable than its source CSV — a `0600` input gets `0600` caches, a world-readable one gets reusable ones ([#4622](https://github.com/dathere/qsv/pull/4622)). For a **symlinked** input, `stats --stats-jsonl` and `moarstats` write the cache beside the link's canonical target, where readers look for it ([#4697](https://github.com/dathere/qsv/issues/4697)).
 >
-> **New in [29.0.0](https://github.com/dathere/qsv/releases/tag/29.0.0):** the stats cache is no longer served stale in these cases:
+> **Changed in [29.0.0](https://github.com/dathere/qsv/releases/tag/29.0.0):** the stats cache also checks:
 >
-> - **`QSV_NO_HEADERS`.** Before, only the `--no-headers` flag was recorded. `stats` and the commands that read its cache now check the resolved setting, whether it came from the flag or the variable. A run with the variable also numbers the fields `0`, `1`, … as `--no-headers` does, instead of naming them after the first row while counting that row as data ([#5049](https://github.com/dathere/qsv/pull/5049)).
-> - **The delimiter the file was actually read with**, including one set by `QSV_SNIFF_DELIMITER` or `QSV_DEFAULT_DELIMITER`. Before, only `--delimiter` was recorded, so a semicolon file first read as one comma-delimited column kept that one-column cache after `QSV_SNIFF_DELIMITER` was set ([#5052](https://github.com/dathere/qsv/pull/5052)). A cache written before 29.0.0 didn't record this delimiter, so it is **recomputed once** on its next use.
+> - **`QSV_NO_HEADERS`.** `stats` and the commands that read its cache check the resolved no-headers setting, whether it came from `--no-headers` or the variable. A run with the variable numbers the fields `0`, `1`, … as `--no-headers` does ([#5049](https://github.com/dathere/qsv/pull/5049)).
+> - **The delimiter the file was actually read with**, including one set by `QSV_SNIFF_DELIMITER` or `QSV_DEFAULT_DELIMITER`, not only `--delimiter` ([#5052](https://github.com/dathere/qsv/pull/5052)). A cache written before 29.0.0 didn't record it, so it is **recomputed once** on its next use.
 > - **`QSV_STATS_SEPARATOR`.** `stats` recomputes when the separator changes ([#5049](https://github.com/dathere/qsv/pull/5049)). `moarstats` reads the separator recorded in the cache metadata and reruns `stats`, with a warning, when it differs. A stats CSV with no metadata file is still used as it is ([#5051](https://github.com/dathere/qsv/pull/5051)).
-> - **`--infer-dates` after an upgrade.** With the default `--dates-whitelist sniff`, the recompute that an upgrade triggers now sniffs the date columns again. Before, it reused and saved the previous version's list until the file changed or `--force` was used ([#5049](https://github.com/dathere/qsv/pull/5049)).
+> - **`--infer-dates` after an upgrade.** With the default `--dates-whitelist sniff`, the recompute that an upgrade triggers sniffs the date columns again ([#5049](https://github.com/dathere/qsv/pull/5049)).
 
 Deliberate bust:
 
@@ -95,25 +95,6 @@ rm my_file.stats.csv my_file.stats.csv.data.jsonl my_file.stats.csv.json
 # Or force a rerun:
 qsv stats --force --stats-jsonl my_file.csv
 ```
-
-### Stats cache fixes in 23.0.1
-
-> [!IMPORTANT]
-> **New in [23.0.1](https://github.com/dathere/qsv/releases/tag/23.0.1).** Three stats-cache bugs are fixed. All three were **silent** — no error, exit code 0 — and every stats-cache consumer (`schema`, `frequency`, `viz smart`, `describegpt`, `tojsonl`, `validate`, `pragmastat`, …) inherited the results. **Regenerate any stats cache built by 22.0.1 or earlier** with `qsv stats --force --stats-jsonl`.
-
-**1. An args-changed recompute left a stale sidecar behind** (#4439). Deleting `<FILESTEM>.stats.csv` on an args change did **not** delete its `<FILESTEM>.stats.csv.json` signature sidecar, so the next run validated against the stale sidecar and *trusted* it. The reproducer is three ordinary runs:
-
-```bash
-qsv stats f.csv -E -c 1      # writes the full cache
-qsv stats f.csv --typesonly  # args changed: CSV deleted, sidecar survives
-qsv stats f.csv -E           # served the --typesonly output as though it were --everything
-```
-
-`schema`, `frequency`, `tojsonl` and `viz smart` all inherited that wrong answer. The sidecar is now deleted with its CSV, as a unit.
-
-**2. A CSV with an empty column name broke every stats-cache consumer** (#4410, #4412). The CSV→JSON conversion behind the cache omitted any key whose cell was empty, so a column with an empty *name* lost its `field` key — and `field` was the only non-optional string in the cache record, so the cache then failed to deserialize with ``missing field `field` ``. Reported against `tojsonl`, but `schema` and `frequency` failed identically. `field` is now always emitted, **keyed by name rather than position**, so a future reordering of the stats columns cannot silently reintroduce it. `field` is also now `#[serde(default)]`, so the poisoned caches already written to disk — which still pass mtime validation after an upgrade — keep loading rather than hard-failing.
-
-**3. Date renderings are no longer coerced to `0.0` in the cache** (#4441). On a Date/DateTime column, cells like `median` are type-dependent RFC3339 *renderings*, not numbers, but were typed as floats for the JSON conversion — which coerced them to `0.0`. They are now carried losslessly as strings; a consumer that wants a number parses it, using the row's `type` to know that's meaningful. Pre-fix caches stay on disk and still pass mtime validation, so **the fabricated zeros a pre-fix cache carries for a date row are dropped at load time** — only a rendering that reads as a number on a date row is dropped, so this is a no-op for any cache written after the fix.
 
 ## The frequency cache
 
@@ -133,7 +114,7 @@ Stored as JSONL with metadata per column. A column can be stored as a single sen
 
 - `ALL_UNIQUE` — when `rowcount == cardinality` (typical of ID columns)
 - `HIGH_CARDINALITY` — when cardinality exceeds the smaller of `QSV_FREQ_HIGH_CARD_THRESHOLD` (default 100) and `QSV_FREQ_HIGH_CARD_PCT` (default 90%) of rowcount
-- `NON_UTF8` (27.0.1) — when any value in the column is not valid UTF-8. The cache stores values as UTF-8 text, and writing them lossily would merge values that differ only in their invalid bytes (Latin-1 `Pé` / `Pè`).
+- `NON_UTF8` — when any value in the column is not valid UTF-8. The cache stores values as UTF-8 text, and writing them lossily would merge values that differ only in their invalid bytes (Latin-1 `Pé` / `Pè`).
 
 `HIGH_CARDINALITY` and `NON_UTF8` columns are recomputed when the cache is reused; the rest are served from it.
 
@@ -147,7 +128,7 @@ Stored as JSONL with metadata per column. A column can be stored as a single sen
 Same as the stats cache: stale if source CSV's mtime is newer. The cache is **NOT used** when `--ignore-case`, `--no-trim`, or `--weight` are active (those change how values are bucketed). Use `--force` to regenerate.
 
 > [!NOTE]
-> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** the frequency cache also checks the **qsv version** that wrote it ([#4618](https://github.com/dathere/qsv/pull/4618)). A plain `frequency` run that finds a cache from another version, for the same column selection, recomputes and **rewrites it in place** — it refreshes an existing cache but never creates one. `viz` rejects a version-stale cache without rewriting it and computes its own. `--flexible` is part of the key too (see above).
+> The frequency cache also checks the **qsv version** that wrote it ([#4618](https://github.com/dathere/qsv/pull/4618)). A plain `frequency` run that finds a cache from another version, for the same column selection, recomputes and **rewrites it in place** — it refreshes an existing cache but never creates one. `viz` rejects a version-stale cache without rewriting it and computes its own. `--flexible` is part of the key too (see above).
 
 ## The Polars schema cache
 
@@ -177,32 +158,15 @@ If the file's columns change, regenerate:
 qsv schema --polars --force my_file.csv
 ```
 
-## Breaking: on-disk cache backend sled → redb (22.0.1)
+## On-disk cache backend (redb)
 
-> [!WARNING]
-> **[22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1) migrated the `cached` crate 2.0.2 → 3.0.0, swapping the on-disk cache backend from [sled](https://github.com/spacejam/sled) to [redb](https://github.com/cberner/redb).** Two things change for you — one is a one-time cost, the other **silently inverts a setting you may already have set**.
-
-**Affected caches:** `fetch`/`fetchpost` (`--disk-cache` & Redis), [`geocode`](Geospatial#geocode) (the OpenCage result cache), [`apply summarize`](AI-and-Documentation), and [`describegpt`](AI-and-Documentation#describegpt).
-
-### 1. Existing on-disk caches are invalidated (one-time)
-
-redb cannot read sled's format, so entries are **recomputed on first run after upgrading**. Expect one slow run, then normal speed. Redis caches self-heal; nothing to do.
-
-### 2. ⚠️ A TTL of `0` now means the opposite of what it did
-
-| Setting | Under sled (≤ 21.1.0) | Under redb (22.0.1+) |
-|---|---|---|
-| TTL of `0` | Every entry **immediately stale** (effectively no caching) | **Cache indefinitely** — time-based expiration disabled |
-
-This applies to `QSV_DISKCACHE_TTL_SECS`, `QSV_REDIS_TTL_SECS`, `geocode --cache-ttl`, and `apply summarize`. `cached` v3 rejects a zero TTL at build time, so `0` had to be given a meaning — and it got the opposite one.
+The on-disk caches of `fetch`/`fetchpost` (`--disk-cache`), [`geocode`](Geospatial#geocode) (the OpenCage result cache), [`apply summarize`](AI-and-Documentation) and [`describegpt`](AI-and-Documentation#describegpt) are [redb](https://github.com/cberner/redb) databases.
 
 > [!CAUTION]
-> If you used `TTL=0` as a way to **disable** caching, it now does the reverse and caches **forever**. Use `--no-cache` (geocode/apply), or simply omit the cache-enable flags, to actually turn caching off.
+> **A TTL of `0` means cache indefinitely** — time-based expiration is disabled; it does **not** turn caching off. This applies to `QSV_DISKCACHE_TTL_SECS`, `QSV_REDIS_TTL_SECS`, `geocode --cache-ttl`, and `apply summarize`. To turn caching off, use `--no-cache` (geocode/apply), or omit the cache-enable flags.
 
-### Smaller consequences
-
-- **`RedbCache::cache_size()` is `Ok(None)` by design**, as counting entries is a full scan that the library won't run implicitly. Until 28.0.0, `geocode cache-info` therefore reported the entry count as `"unknown"`. It now reads each cache file once, so it reports the real `entry_count` (expired-but-unpruned entries included), the `oldest_entry`/`newest_entry` timestamps, and any `undecodable_entries`.
-- The **recomputable** external-API caches (fetch/fetchpost disk cache, geocode OpenCage lookups) keep sled's **non-durable** behavior via `.durable(false)`, avoiding an fsync per write on the per-row hot paths.
+- **`geocode cache-info`** reads each cache file once to report its real `entry_count` (expired-but-unpruned entries included), the `oldest_entry`/`newest_entry` timestamps, and any `undecodable_entries`.
+- The **recomputable** external-API caches (fetch/fetchpost disk cache, geocode OpenCage lookups) are **non-durable** (`.durable(false)`), avoiding an fsync per write on the per-row hot paths.
 
 ## The HTTP cache (fetch / fetchpost / describegpt)
 

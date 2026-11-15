@@ -23,12 +23,12 @@ qsv also supports `.env` files. See [`docs/ENVIRONMENT_VARIABLES.md#env-file-sup
 
 ## I/O & format
 
-- **`QSV_DEFAULT_DELIMITER`** — the delimiter used when neither `--delimiter` nor a `.csv`/`.tsv`/`.tab`/`.ssv` extension sets one: stdin, other extensions, and output written to stdout. Default `,`. It does not override `--delimiter` or a recognized extension. **Since 26.0.0** ([#4819](https://github.com/dathere/qsv/pull/4819)), `excel`, `jsonl` and `readstat` follow it on output too: if you set it only to read semicolon files, they now write semicolons to stdout as well. Pass `--delimiter ,` to keep commas.
+- **`QSV_DEFAULT_DELIMITER`** — the delimiter used when neither `--delimiter` nor a `.csv`/`.tsv`/`.tab`/`.ssv` extension sets one: stdin, other extensions, and output written to stdout. Default `,`. It does not override `--delimiter` or a recognized extension. `excel`, `jsonl` and `readstat` follow it on output too ([#4819](https://github.com/dathere/qsv/pull/4819)): if you set it only to read semicolon files, they write semicolons to stdout as well. Pass `--delimiter ,` to keep commas.
 - **`QSV_SNIFF_DELIMITER`** — auto-detect the input delimiter; takes precedence over extensions and `QSV_DEFAULT_DELIMITER`, but not over `--delimiter`.
 - Precedence, highest first: `--delimiter` → `QSV_SNIFF_DELIMITER` → file extension → `QSV_DEFAULT_DELIMITER` → `,`.
-- **Piped stdin** is copied to a temp `stdin.csv` by commands that take several inputs. That copy is read with `QSV_DEFAULT_DELIMITER`, as stdin is, not with the comma its name implies (27.0.1). Commands that run qsv subprocesses on it, such as `describegpt`, `moarstats` and `profile`, pass its path down in **`QSV_STDIN_SPOOL`**, which qsv sets itself; don't set it by hand.
+- **Piped stdin** is copied to a temp `stdin.csv` by commands that take several inputs. That copy is read with `QSV_DEFAULT_DELIMITER`, as stdin is, not with the comma its name implies. Commands that run qsv subprocesses on it, such as `describegpt`, `moarstats` and `profile`, pass its path down in **`QSV_STDIN_SPOOL`**, which qsv sets itself; don't set it by hand.
   - Exception: `joinp`, `sqlp`, `scoresql` and `readstat` always use tab for a `.tsv`/`.tab` path and semicolon for an `.ssv` path, whether reading it or writing it with `--output`, even when `--delimiter` is given.
-- **`QSV_SNIFF_PREAMBLE`** — detect the preamble rows above the header (a title or a "generated on" line) and skip them, so every command reads from the header; it also sniffs the delimiter. (27.0.1: it used to detect the rows and ignore them.)
+- **`QSV_SNIFF_PREAMBLE`** — detect the preamble rows above the header (a title or a "generated on" line) and skip them, so every command reads from the header; it also sniffs the delimiter.
   - Covers the Polars-based commands (`sqlp`, `joinp`, `pivotp`, `to parquet`, …) and the DuckDB queries of `scoresql` and `describegpt` too. Not covered: stdin and Polars SQL's `read_csv()` table function.
   - A file with a preamble is never read through its index, and `qsv index` still indexes the file as stored.
   - Stats caches and Polars schemas are kept apart for the two modes, so turning the env var on or off never reuses one built the other way. A schema of the rows past an N-line preamble is `<file>.skip<N>.pschema.json`.
@@ -94,15 +94,15 @@ See [AI & Documentation](AI-and-Documentation).
 - **`QSV_USER_AGENT`** — custom User-Agent header (supports `$QSV_VERSION`, `$QSV_TARGET`, `$QSV_BIN_NAME`, `$QSV_COMMAND` placeholders)
 - **`QSV_CKAN_API`** — CKAN action API endpoint for `ckan://` URL scheme
 - **`QSV_CKAN_TOKEN`** — CKAN access token (only required for private resources)
-- Plus standard `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`. OS-level proxy configuration (macOS SystemConfiguration, Windows registry) is honored as well — in 23.0.1 and earlier by the full `qsv` binary only; **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** also by `qsvlite`, `qsvdp` and `qsvmcp`, which additionally decode responses by their `Content-Type` charset instead of lossy UTF-8
+- Plus standard `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`. OS-level proxy configuration (macOS SystemConfiguration, Windows registry) is honored as well, by every variant (`qsv`, `qsvlite`, `qsvdp`, `qsvmcp`); all of them decode responses by their `Content-Type` charset instead of lossy UTF-8
 
 ## Geocoding
 
 - **`QSV_GEOIP2_FILENAME`** — MaxMind GeoLite2 binary database filename (default `GeoLite2-City.mmdb`)
 - **`QSV_GEOCODE_INDEX_FILENAME`** — custom Geonames index file
 - **`QSV_OPENCAGE_API_KEY`** — API key for the `geocode opencage` / `opencagenow` online geocoding subcommands (the `--api-key` flag, if given, takes precedence)
-- **`QSV_GEOCLIENT_API_KEY`** — NYC Geoclient subscription key for the `geocode geoclient` / `geoclientnow` subcommands (25.0.0, [#4789](https://github.com/dathere/qsv/pull/4789)). Get one free at <https://api-portal.nyc.gov> by subscribing to "Geoclient V2 User". `--api-key` takes precedence. qsv sends it as a request header, never in the URL. Not needed for a self-hosted Geoclient.
-- **`QSV_GEOCLIENT_API_URL`** — base URL of a self-hosted [Geoclient](https://github.com/mlipper/geoclient), e.g. `http://localhost:8080/geoclient/v2`; no key is needed then (default `https://api.nyc.gov/geoclient/v2`; 25.0.0)
+- **`QSV_GEOCLIENT_API_KEY`** — NYC Geoclient subscription key for the `geocode geoclient` / `geoclientnow` subcommands ([#4789](https://github.com/dathere/qsv/pull/4789)). Get one free at <https://api-portal.nyc.gov> by subscribing to "Geoclient V2 User". `--api-key` takes precedence. qsv sends it as a request header, never in the URL. Not needed for a self-hosted Geoclient.
+- **`QSV_GEOCLIENT_API_URL`** — base URL of a self-hosted [Geoclient](https://github.com/mlipper/geoclient), e.g. `http://localhost:8080/geoclient/v2`; no key is needed then (default `https://api.nyc.gov/geoclient/v2`)
 
 See [Geospatial](Geospatial).
 
@@ -112,8 +112,8 @@ All require the `viz` feature (bundled in the prebuilt `qsv`/`qsvpy` binaries an
 
 - **`QSV_VIZ_MAX_POINTS`** — max data points `viz smart` embeds per panel before uniform downsampling (default `150000`)
 - **`QSV_VIZ_CDN`** — load the plotly.js runtime from its CDN (pinned to the embedded version) instead of inlining it; shrinks a `smart` dashboard by ~1.9 MB but requires network access **when the page is viewed** — intended for web-published charts. Governs only the plotly.js bundle; figure payloads still follow `QSV_VIZ_NO_COMPRESS`
-- **`QSV_VIZ_NO_DAEMON`**: when set, `viz smart` leaves the qsv-clientd bridge script out of the Data Schematic (same as `--no-daemon-bridge`; 27.0.1, [#4848](https://github.com/dathere/qsv/pull/4848)). The `qsv-schematic-source` provenance block is still embedded, but without the input fingerprint, which saves a full extra read of the input. See [live mode](Visualization#live-mode-with-qsv-clientd)
-- **`QSV_CLIENTD_PORT`**: the loopback port a schematic's bridge probes for qsv-clientd (default `14470`; 27.0.1, [#4848](https://github.com/dathere/qsv/pull/4848)). It is read at render time, so set it when the daemon listens on a non-default port
+- **`QSV_VIZ_NO_DAEMON`**: when set, `viz smart` leaves the qsv-clientd bridge script out of the Data Schematic (same as `--no-daemon-bridge`; [#4848](https://github.com/dathere/qsv/pull/4848)). The `qsv-schematic-source` provenance block is still embedded, but without the input fingerprint, which saves a full extra read of the input. See [live mode](Visualization#live-mode-with-qsv-clientd)
+- **`QSV_CLIENTD_PORT`**: the loopback port a schematic's bridge probes for qsv-clientd (default `14470`; [#4848](https://github.com/dathere/qsv/pull/4848)). It is read at render time, so set it when the daemon listens on a non-default port
 - **`QSV_VIZ_NO_COMPRESS`** — emit fully plain-text HTML (inline plotly.js and figures, decimal map arrays) instead of the default gzip+base64 payloads; larger output, but works on pre-2023 browsers and strict-CSP embeds and is greppable
 - **`QSV_VIZ_DICT_FRESH`** — set to `1` to force `viz smart --dictionary infer` to re-run the LLM: ignores an existing `<stem>.schema.json` sidecar **and** bypasses describegpt's completion cache, overwriting the sidecar on success. Without it, an existing sidecar is reused as-is (no LLM call) — which is what makes hand-tuning a dictionary stick
 - **`QSV_CENSUS_API_KEY`** — US Census Data API key, **required** by `viz choropleth --denominator census` (and the `viz smart` rate panel it drives) to fetch ACS population denominators. The Bureau redirects unkeyed requests to a "Missing Key" page rather than refusing them, so qsv asks for the key up front. [Request a free one](https://api.census.gov/data/key_signup.html)
@@ -127,7 +127,7 @@ These two are **not** `QSV_*` variables and do **not** appear in `qsv --envlist`
 directly by [`plotly_static`](https://crates.io/crates/plotly_static), which backs `viz` static
 image export. They only matter when writing a chart to PNG/SVG/PDF/JPEG/WebP.
 
-- **`WEBDRIVER_PATH`** — full path to the `chromedriver` to render with. On 23.0.1 and earlier, you had to set it yourself whenever static export couldn't find a driver. **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** when unset, *or not pointing at an executable file*, qsv probes `$WEBDRIVER_INSTALL_PATH`, `~/.local/bin`, your `PATH`, then (Unix only) `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`, and sets the variable to the first `chromedriver` it finds — which is what repairs prebuilt binaries, whose baked-in path points into the build machine's home directory ([#4620](https://github.com/dathere/qsv/issues/4620)). Firefox/`geckodriver` is not supported. The driver's MAJOR version must match your Chrome
+- **`WEBDRIVER_PATH`** — full path to the `chromedriver` to render with. When unset, *or not pointing at an executable file*, qsv probes `$WEBDRIVER_INSTALL_PATH`, `~/.local/bin`, your `PATH`, then (Unix only) `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`, and sets the variable to the first `chromedriver` it finds ([#4620](https://github.com/dathere/qsv/issues/4620)). Firefox/`geckodriver` is not supported. The driver's MAJOR version must match your Chrome
 - **`BROWSER_PATH`** — full path to a Chrome/Chromium binary, when it isn't the system default
 
 See [Visualization](Visualization).
@@ -161,7 +161,7 @@ See [Selection & Inspection → color](Selection-and-Inspection#color).
 - **`QSV_LOG_UNBUFFERED`** — write log lines synchronously
 - **`QSV_PROGRESSBAR`** — enable `--progressbar` on commands that support it
 - **`QSV_NO_UPDATE`** — disable `qsv --update` self-update version check
-- **`QSV_ERROR_FORMAT`** — set to `json` to end a failed run with one JSON line on stderr (`{"error":{"kind","level","message","exit_code","command","qsv_version"}}`) instead of free text; a `no_match` exit also gets a line. For programs driving qsv as a subprocess; [qsv-client](Integrations#python--qsv-client) sets it for you (25.0.0)
+- **`QSV_ERROR_FORMAT`** — set to `json` to end a failed run with one JSON line on stderr (`{"error":{"kind","level","message","exit_code","command","qsv_version"}}`) instead of free text; a `no_match` exit also gets a line. For programs driving qsv as a subprocess; [qsv-client](Integrations#python--qsv-client) sets it for you
 
 See [`docs/Logging.md`](https://github.com/dathere/qsv/blob/master/docs/Logging.md).
 
@@ -172,7 +172,7 @@ Polars commands respect [Polars's own env vars](https://github.com/pola-rs/polar
 - **`POLARS_VERBOSE`** — verbose logging to stderr
 - **`POLARS_PANIC_ON_ERR`** — panic on Polars errors
 - **`POLARS_BACKTRACE_IN_ERR`** — include backtrace in Polars errors
-- **`QSV_POLARS_FLOAT_PRECISION`** — float precision for Polars → CSV conversion (Avro, Arrow, Parquet, JSON, JSONL). Since [#4901](https://github.com/dathere/qsv/pull/4901) (27.0.1) it no longer applies to gz/zlib/zst compressed CSVs, which are decompressed as-is.
+- **`QSV_POLARS_FLOAT_PRECISION`** — float precision for Polars → CSV conversion (Avro, Arrow, Parquet, JSON, JSONL). It does not apply to gz/zlib/zst compressed CSVs, which are decompressed as-is ([#4901](https://github.com/dathere/qsv/pull/4901)).
 - **`QSV_POLARS_DECIMAL_SCALE`** — Polars Decimal scale (default 5)
 
 ## MCP server (qsvmcp only)
@@ -239,7 +239,7 @@ qsv --envlist
 ```bash
 qsv --capabilities
 # JSON: binary name, version, target, features (with Polars/Luau/Python versions)
-# and installed commands. Also in qsvlite and qsvdp (25.0.0).
+# and installed commands. Also in qsvlite and qsvdp.
 ```
 
 ## See also

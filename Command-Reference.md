@@ -7,7 +7,7 @@ Every qsv command, grouped by category. This page is the **index** — each row 
 The exact set of commands in your binary depends on the [variant](Binary-Variants) and its enabled feature flags — run `qsv --list` to see what's available.
 
 > [!NOTE]
-> **How to read this table.** The category page tells you *when* to reach for a command and *how* it composes. The `/docs/help/<cmd>.md` page tells you *exactly which flags exist*. Use both. Since [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0) the binary can also print it: `qsv <command> --help --format md` (help Markdown) or `--format json` (a JSON tool definition) — see [AI & Documentation](AI-and-Documentation#machine-readable-command-definitions).
+> **How to read this table.** The category page tells you *when* to reach for a command and *how* it composes. The `/docs/help/<cmd>.md` page tells you *exactly which flags exist*. Use both. The binary can also print it: `qsv <command> --help --format md` (help Markdown) or `--format json` (a JSON tool definition) — see [AI & Documentation](AI-and-Documentation#machine-readable-command-definitions).
 
 ## Legend
 
@@ -141,8 +141,8 @@ Move between formats: Parquet, Excel, ODS, SAS/Stata/SPSS, JSON, JSONL, SQLite, 
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
 | [excel](Conversion-and-IO#excel) | 🚀 | Export Excel/ODS sheets to CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/excel.md) |
-| [readstat](Conversion-and-IO#readstat) | ✨🤯🐻‍❄️🚀 | SAS/Stata/SPSS → CSV — codes by default, `--value-labels` to decode, `--metadata` to dump the variable metadata, `--dictionary` to write a JSON Schema data dictionary (24.0.0); streams except SPSS portable `.por`, which is read whole (new in 23.0.1) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/readstat.md) |
-| [writestat](Conversion-and-IO#writestat) | ✨🤯🐻‍❄️ | CSV → SPSS (`.sav`/`.por`), Stata (`.dta`) or SAS transport (`.xpt`); with a `readstat --dictionary`, restores labels & missing values (new in 24.0.0) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/writestat.md) |
+| [readstat](Conversion-and-IO#readstat) | ✨🤯🐻‍❄️🚀 | SAS/Stata/SPSS → CSV — codes by default, `--value-labels` to decode, `--metadata` to dump the variable metadata, `--dictionary` to write a JSON Schema data dictionary; streams except SPSS portable `.por`, which is read whole | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/readstat.md) |
+| [writestat](Conversion-and-IO#writestat) | ✨🤯🐻‍❄️ | CSV → SPSS (`.sav`/`.por`), Stata (`.dta`) or SAS transport (`.xpt`); with a `readstat --dictionary`, restores labels & missing values | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/writestat.md) |
 | [to](Conversion-and-IO#to) | ✨🗄️🐻‍❄️🚀 | CSV → Parquet, SQLite, Postgres, Excel, ODS, Data Package | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/to.md) |
 | [json](Conversion-and-IO#json) | 👆 | JSON array → CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/json.md) |
 | [jsonl](Conversion-and-IO#jsonl) | 🚀🔣 | JSONL → CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/jsonl.md) |
@@ -201,7 +201,7 @@ Performance primitives.
 | Command | Symbols | One-liner | Help |
 |---|---|---|---|
 | [describegpt](AI-and-Documentation#describegpt) | 📇🗃️🤖🌐🪄📚⛩️ ![CKAN](https://raw.githubusercontent.com/dathere/qsv/master/docs/images/ckan.png) | Neuro-symbolic data dictionary + SQL RAG via any OpenAI-compatible LLM; Markdown/JSON/TOON/JSONSchema/SemanticMd output | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md) |
-| [synthesize](AI-and-Documentation#synthesize) | ✨📇🎲🤖 | Generate a statistically-faithful synthetic CSV from a source CSV (20.1.0+) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/synthesize.md) |
+| [synthesize](AI-and-Documentation#synthesize) | ✨📇🎲🤖 | Generate a statistically-faithful synthetic CSV from a source CSV | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/synthesize.md) |
 
 ## Integrations & Bridges — [category page](Integrations)
 

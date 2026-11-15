@@ -101,7 +101,7 @@ The names are resolved to GEOIDs against the Census's own name table, so `Allegh
 
 ### 3. State codes → state map
 
-`us_state_stats.csv` holds USPS codes (`PA`, `AK`, …). State FIPS (`42`) and full names (`Pennsylvania`) work too. *(New in 24.0.0.)*
+`us_state_stats.csv` holds USPS codes (`PA`, `AK`, …). State FIPS (`42`) and full names (`Pennsylvania`) work too.
 
 ```bash
 qsv viz choropleth us_state_stats.csv --locations state \
@@ -126,9 +126,9 @@ qsv viz choropleth cities_geoid.csv --locations county_geoid \
 ```
 
 > [!WARNING]
-> **Fixed in 25.0.0 ([#4771](https://github.com/dathere/qsv/issues/4771), [#4772](https://github.com/dathere/qsv/pull/4772)): in 24.0.0 and earlier, `us_county_fips_code` dropped the first digit of any county code ≥ 100.** Baltimore city (`510`) came out `010`, and Montgomery County AL (`101`) came out `001` (which is Autauga County), usually naming a *different real county* with no warning. With those versions, 88 of the 330 rows in `us_cities.csv` were wrong, and the omitted-values line showed only the 15 codes that happened to name no county. With a fixed build, only `36` and `11` are left out (see below). **Regenerate any file enriched with `us_county_fips_code` by 24.0.0 or earlier.**
+> **Regenerate any file enriched with `us_county_fips_code` by qsv 24.0.0 or earlier** — those builds dropped the first digit of county codes ≥ 100 ([#4771](https://github.com/dathere/qsv/issues/4771)).
 >
-> Separately, **Washington DC** and points that resolve to Manhattan's **"New York"** place have no county in Geonames, so the concatenated template yields just the state code (`11`, `36`).
+> **Washington DC** and points that resolve to Manhattan's **"New York"** place have no county in Geonames, so the concatenated template yields just the state code (`11`, `36`).
 >
 > Reverse geocoding is also an **approximation**: it returns the county of the *nearest populated place*, not the county that *contains* the point, so a rural point just across a county line from a town lands in the town's county. When precision matters, fetch the county boundaries once as a file and use exact [point-in-polygon binning](Visualization#point-in-polygon) instead: `--lat lat --lon lon --geojson counties.geojson --feature-id-key properties.GEOID`. (`--geojson auto` itself needs a `--locations` code column, so it cannot bin raw points.)
 
@@ -215,7 +215,7 @@ The footer then reads `ACS 2019–2023 5-yr (B01003). Boundaries: Census TIGERwe
 | `match more than one Census geography equally well` | 5-digit codes valid as both counties and ZCTAs | Use `--geojson census:county` or `census:zcta` |
 | `… county names are carried by more than one county` | Bare county names without a state | Add `--region-state <column>` |
 | `look like COUNTY names … which --geocode cannot resolve` | `--geocode` on a county-name column | Drop `--geocode` |
-| `N of M distinct --locations values matched no boundary` | Partial coverage — DC/Manhattan with no county, `geocode` county codes ≥ 100 from 24.0.0 or earlier ([#4771](https://github.com/dathere/qsv/issues/4771)), PO-box ZIPs, a vintage mismatch | Inspect the listed codes; pin a matching vintage or fix the source codes |
+| `N of M distinct --locations values matched no boundary` | Partial coverage — DC/Manhattan with no county, PO-box ZIPs, a vintage mismatch | Inspect the listed codes; pin a matching vintage or fix the source codes |
 | `the Census Data API requires an API key` | `QSV_CENSUS_API_KEY` unset and the cache is cold | Set the key (free) |
 | `--denominator census resolves US state and county population, but these regions are zcta` | Per-capita requested on ZCTAs/tracts | Use `--denominator-key` or a population column |
 | Territory or military codes listed as excluded from the rate | ACS doesn't cover them | Expected; they're reported, not dropped silently |

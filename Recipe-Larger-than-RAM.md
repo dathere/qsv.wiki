@@ -59,10 +59,10 @@ qsv stats --everything \
   nyc311-full.csv > stats.csv
 ```
 
-The `approx` flags switch from exact (O(cardinality) memory) to Apache DataSketches (constant memory per column, ~1.5% error). Under `--everything`, though, modes need the exact table of distinct values, so it is `--mode-cardinality-cap` that bounds it for high-cardinality columns like `Unique Key`: past the cap a column drops its table, reports `*HIGH_CARDINALITY` modes, and gets a HyperLogLog cardinality estimate. Columns under the cap keep exact counts (since 25.0.0, [#4806](https://github.com/dathere/qsv/pull/4806) — 24.0.0 replaced them with estimates).
+The `approx` flags switch from exact (O(cardinality) memory) to Apache DataSketches (constant memory per column, ~1.5% error). Under `--everything`, though, modes need the exact table of distinct values, so it is `--mode-cardinality-cap` that bounds it for high-cardinality columns like `Unique Key`: past the cap a column drops its table, reports `*HIGH_CARDINALITY` modes, and gets a HyperLogLog cardinality estimate. Columns under the cap keep exact counts ([#4806](https://github.com/dathere/qsv/pull/4806)).
 
 > [!NOTE]
-> **Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0)**, you no longer have to remember the `approx` flags for `stats` and `frequency`: when qsv detects the file is likely bigger than RAM, it auto-enables them and emits a `wwarn!` listing what got switched on. Pass them explicitly when you want to *lock* the choice in (e.g. in pipelines where the cache key should be stable), or pass `--quantile-method exact` / `--cardinality-method exact` to force precise calculation regardless. The `stats` cache key now includes the chosen mode so mixed-mode runs don't return stale results. With `--everything`, the automatic switch does not bound the mode tables — pass `--mode-cardinality-cap` yourself.
+> You don't have to remember the `approx` flags for `stats` and `frequency`: when qsv detects the file is likely bigger than RAM, it auto-enables them and prints a warning listing what got switched on. Pass them explicitly when you want to *lock* the choice in (e.g. in pipelines where the cache key should be stable), or pass `--quantile-method exact` / `--cardinality-method exact` to force precise calculation regardless. The `stats` cache key includes the chosen mode so mixed-mode runs don't return stale results. With `--everything`, the automatic switch does not bound the mode tables — pass `--mode-cardinality-cap` yourself.
 
 You can also set a memory limit via env var:
 

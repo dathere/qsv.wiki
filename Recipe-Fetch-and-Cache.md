@@ -65,7 +65,7 @@ qsv fetch \
   stations.csv > stations_with_data.csv
 ```
 
-`--url-template` substitutes column values into the URL template. `--disk-cache` persists responses to `~/.qsv-cache/noaa/` keyed by URL (and, as of 24.0.0, by the `--default-encoding` in effect, so the first run after upgrading from 23.0.1 re-fetches once) — a second run is **instant** for already-fetched stations.
+`--url-template` substitutes column values into the URL template. `--disk-cache` persists responses to `~/.qsv-cache/noaa/` keyed by URL and the `--default-encoding` in effect — a second run is **instant** for already-fetched stations.
 
 The `raw_csv` column contains the full NOAA response (a CSV-shaped text blob) per row. That's not always what you want — usually you want to extract specific fields.
 

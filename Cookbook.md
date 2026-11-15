@@ -59,7 +59,7 @@ Task-oriented recipes. Each recipe follows the same shape: **Problem** → **Dat
 
 | Recipe | Tier | Anchor dataset | Commands used |
 |---|---|---|---|
-| [Synthesize Fake Data](Recipe-Synthesize-Fake-Data) | Intermediate | small customer CSV | `stats`, `describegpt --two-pass --infer-content-type`, `synthesize` (20.1.0+) |
+| [Synthesize Fake Data](Recipe-Synthesize-Fake-Data) | Intermediate | small customer CSV | `stats`, `describegpt --two-pass --infer-content-type`, `synthesize` |
 
 ### Integration
 

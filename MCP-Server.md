@@ -39,15 +39,15 @@ See [Environment Variables → MCP server](Environment-Variables#mcp-server-qsvm
 
 ## Tool surface
 
-The `qsvmcp` binary carries **70** of qsv 24.0.0's 80 commands (see [Binary Variants](Binary-Variants#the-matrix)), of which **57** are exposed as skill-based MCP tools optimized for agent workflows.
+The `qsvmcp` binary carries **70** of qsv's 80 commands (see [Binary Variants](Binary-Variants#the-matrix)), of which **57** are exposed as skill-based MCP tools optimized for agent workflows.
 
 > [!TIP]
-> **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** each skill's JSON tool definition can be printed by the binary itself — `qsvmcp <command> --help --format json` — and `--export-tool-definitions <dir>` writes them for every installed command plus a `manifest.json`. They are generated from the running binary's own usage text, so they always match its version and feature set. Also in the plain `qsv` binary; see [AI & Documentation](AI-and-Documentation#machine-readable-command-definitions).
+> Each skill's JSON tool definition can be printed by the binary itself — `qsvmcp <command> --help --format json` — and `--export-tool-definitions <dir>` writes them for every installed command plus a `manifest.json`. They are generated from the running binary's own usage text, so they always match its version and feature set. Also in the plain `qsv` binary; see [AI & Documentation](AI-and-Documentation#machine-readable-command-definitions).
 
 > [!WARNING]
-> **Breaking in 23.0.1:** `qsvmcp` no longer ships the **`get`** command, no longer accepts **`dc:`** disk-cache-prefix inputs, and no longer reads **cloud** (`s3://`, `gs://`, `az://`) sources. `qsvdp` and source builds with the `get_cloud` feature keep full cloud support; the prebuilt `qsv` had no `get` through 26.0.0, and has plain `get` (no cloud sources) after it. Within `qsvmcp`, the `http(s)://`, `dathere://` and `ckan://` schemes still work, as does auto-decompression of compressed sources. See [Get & Disk Cache](Get-and-Disk-Cache#not-available-in-qsvmcp).
+> **`qsvmcp` has no `get` command**, accepts no **`dc:`** disk-cache-prefix inputs, and reads no **cloud** (`s3://`, `gs://`, `az://`) sources. `qsvdp` and source builds with the `get_cloud` feature have full cloud support; the prebuilt `qsv` has plain `get` (no cloud sources). Within `qsvmcp`, the `http(s)://`, `dathere://` and `ckan://` schemes work, as does auto-decompression of compressed sources. See [Get & Disk Cache](Get-and-Disk-Cache#not-available-in-qsvmcp).
 
-Neither `get` nor `fetch`/`fetchpost` is present in `qsvmcp` at all — an agent that needs to pull a remote file should be handed a local path, or an `http(s)://`/`ckan://` URL that the surviving schemes can resolve. Key tools:
+Neither `get` nor `fetch`/`fetchpost` is present in `qsvmcp` at all — an agent that needs to pull a remote file should be handed a local path, or an `http(s)://`/`ckan://` URL that those schemes can resolve. Key tools:
 
 Two naming conventions coexist, and they are not interchangeable:
 
@@ -64,7 +64,7 @@ The skill-based tools by area:
 | Joins / set ops | `join`, `joinp`, `exclude`, `implode`, `explode` |
 | SQL | `sqlp` |
 | Validation & schema | `validate`, `schema`, `diff`, `sortcheck` |
-| Convert | `to`, `excel`, `json`, `jsonl`, `tojsonl`, **`readstat`** *(SAS/Stata/SPSS → CSV, new in 23.0.1)*, **`writestat`** *(CSV → SAS/Stata/SPSS, new in 24.0.0)* |
+| Convert | `to`, `excel`, `json`, `jsonl`, `tojsonl`, **`readstat`** *(SAS/Stata/SPSS → CSV)*, **`writestat`** *(CSV → SAS/Stata/SPSS)* |
 | Geospatial | `geocode` |
 | Visualization | `viz` |
 
@@ -170,7 +170,7 @@ Browse the full showcase at <https://dathere.github.io/peoples-api-demos/>.
 | `qsv binary not found` | Set `QSV_MCP_BIN_PATH` to the qsvmcp binary path |
 | Operation times out on huge file | Bump `QSV_MCP_OPERATION_TIMEOUT_MS` (max 30 min) |
 | MCP audit log fills disk | Set `QSV_MCP_LOG_LEVEL=error` or `off` |
-| `qsvmcp` exits with `Illegal instruction` on x86_64 | Since 24.0.0, the MCPB bundle's x86_64 `qsvmcp` requires AVX2 — see [Installation](Installation#sigill-illegal-instruction-on-x86_64). Build `qsvmcp` from source on a CPU without AVX2 |
+| `qsvmcp` exits with `Illegal instruction` on x86_64 | The MCPB bundle's x86_64 `qsvmcp` requires AVX2 — see [Installation](Installation#sigill-illegal-instruction-on-x86_64). Build `qsvmcp` from source on a CPU without AVX2 |
 
 For more, see [Troubleshooting](Troubleshooting).
 

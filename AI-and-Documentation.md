@@ -8,7 +8,7 @@
 
 The flagship here is **`describegpt`** — a neuro-symbolic data dictionary generator and SQL-RAG chat assistant. "Neuro-symbolic" means the heavy lifting (column types, ranges, cardinalities) is done **deterministically** by qsv's stats and frequency caches; the LLM only fills in human-friendly labels and descriptions. The result: hallucination-resistant data documentation, often produced against a **local** LLM (Ollama / Jan / LM Studio).
 
-Since [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0), `describegpt` can also tag each column with a **semantic Content Type** from a curated 49-token vocabulary (`email`, `phone`, `street_address`, `job_title`, `credit_card`, `ipv6_address`, …). Those tags then drive the new **[`synthesize`](#synthesize)** command, which generates a statistically-faithful *fake* CSV that mirrors the source's distributions and null rates while substituting realistic fakes for sensitive columns.
+`describegpt` can also tag each column with a **semantic Content Type** from a curated 49-token vocabulary (`email`, `phone`, `street_address`, `job_title`, `credit_card`, `ipv6_address`, …). Those tags then drive the **[`synthesize`](#synthesize)** command, which generates a statistically-faithful *fake* CSV that mirrors the source's distributions and null rates while substituting realistic fakes for sensitive columns.
 
 For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/Describegpt.md) and the [output gallery](https://github.com/dathere/qsv/tree/master/docs/describegpt) (Markdown, JSON, TOON, Semantic Markdown, OKF, Spanish, Mandarin, and SQL-RAG examples).
 
@@ -20,22 +20,22 @@ For the deep-dive, see [`docs/Describegpt.md`](https://github.com/dathere/qsv/bl
 | If you want to… | Use | Notes |
 |---|---|---|
 | Generate a data dictionary for a CSV | `describegpt --dictionary` | Outputs deterministic stats + LLM-written labels |
-| Tag each column with a semantic Content Type | `describegpt --dictionary --infer-content-type` | 49-token vocabulary; `unique_id` deterministic for ALL-UNIQUE cols (20.1.0+; non-Float cols only since 24.0.0) |
-| Sharpen labels with cross-field awareness | `describegpt --all --two-pass` | Second LLM pass relates fields (e.g. `street_no + street_name + city + zip` → mailing address) (20.1.0+) |
+| Tag each column with a semantic Content Type | `describegpt --dictionary --infer-content-type` | 49-token vocabulary; `unique_id` deterministic for ALL-UNIQUE non-Float cols |
+| Sharpen labels with cross-field awareness | `describegpt --all --two-pass` | Second LLM pass relates fields (e.g. `street_no + street_name + city + zip` → mailing address) |
 | Generate description + tags + dictionary | `describegpt --all` | The full "FAIRify" mode |
 | Emit the data dictionary as a JSON Schema | `describegpt --dictionary --format jsonschema` | Draft 2020-12; qsv/LLM extras under `x-qsv` |
-| Emit the data dictionary as Semantic Markdown | `describegpt --dictionary --format semanticmd` | Agent-parseable markdown ([semanticmd.org](https://semanticmd.org/)) a converter turns into JSON (20.2.0+) |
+| Emit the data dictionary as Semantic Markdown | `describegpt --dictionary --format semanticmd` | Agent-parseable markdown ([semanticmd.org](https://semanticmd.org/)) a converter turns into JSON |
 | Emit the data dictionary as Open Knowledge Format | `describegpt --dictionary --format okf` | Leaner, vendor-neutral [OKF](https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf) markdown + YAML frontmatter |
 | Ask a natural-language question about a CSV | `describegpt --prompt "..."` | SQL-RAG sub-mode kicks in when needed |
-| Customize the Markdown layout | `describegpt --markdown-template my.toml` | MiniJinja TOML templates per inference kind (20.1.0+) |
-| Get multilingual descriptions (Spanish, Mandarin, …) | `describegpt --language ...` | LLM-driven; quality varies by model. Omit it and the dataset's language is auto-detected locally (22.0.1+) |
-| Use a local LLM (Ollama / Jan / LM Studio) | `describegpt -u http://localhost:11434/v1 --model ...` | Recommended for sensitive data; LLM timeout auto-disabled on localhost (21.1.0+) |
-| Feed describegpt extra dataset context | `describegpt --context-file notes.md ...` | Text/CSV/spreadsheet inlined as `{{ context }}`; PDF/image sent as a multimodal attachment (21.1.0+) |
+| Customize the Markdown layout | `describegpt --markdown-template my.toml` | MiniJinja TOML templates per inference kind |
+| Get multilingual descriptions (Spanish, Mandarin, …) | `describegpt --language ...` | LLM-driven; quality varies by model. Omit it and the dataset's language is auto-detected locally |
+| Use a local LLM (Ollama / Jan / LM Studio) | `describegpt -u http://localhost:11434/v1 --model ...` | Recommended for sensitive data; LLM timeout auto-disabled on localhost |
+| Feed describegpt extra dataset context | `describegpt --context-file notes.md ...` | Text/CSV/spreadsheet inlined as `{{ context }}`; PDF/image sent as a multimodal attachment |
 | Have the LLM propose each column's null sentinels | `describegpt --dictionary --infer-null-values ...` | Emits `null_values` (confirmed) + `null_candidates` (needs confirmation) into `x-qsv`; reported, never applied |
-| Narrate a Data Schematic tour for a given audience | `describegpt --dictionary --format jsonschema --tour-audience "..."` | Writes `x-qsv.tour`; default "Explain like I'm 10" (23.0.1+) |
-| Get a command's JSON tool definition or help Markdown from the binary | `<command> --help --format json\|md` | Or `--export-tool-definitions <dir>` for every command (24.0.0+) — [details](#machine-readable-command-definitions) |
-| Condense a text column into a summary | `apply summarize <column> -c summary` | Per-row LLM summarization; OpenAI-compatible (21.1.0+) |
-| Generate a statistically-faithful fake CSV | `synthesize` | Preserves distributions + null rates; substitutes realistic fakes (20.1.0+) |
+| Narrate a Data Schematic tour for a given audience | `describegpt --dictionary --format jsonschema --tour-audience "..."` | Writes `x-qsv.tour`; default "Explain like I'm 10" |
+| Get a command's JSON tool definition or help Markdown from the binary | `<command> --help --format json\|md` | Or `--export-tool-definitions <dir>` for every command — [details](#machine-readable-command-definitions) |
+| Condense a text column into a summary | `apply summarize <column> -c summary` | Per-row LLM summarization; OpenAI-compatible |
+| Generate a statistically-faithful fake CSV | `synthesize` | Preserves distributions + null rates; substitutes realistic fakes |
 
 ## `describegpt`
 
@@ -63,7 +63,7 @@ qsv describegpt NYC_311_SR_2010-2020-sample-1M.csv \
 ```
 
 > [!NOTE]
-> **Localhost timeout auto-disabled (21.1.0+).** When the `--base-url` points at a `localhost` endpoint (a local LLM), the LLM completion timeout is now **disabled by default** — local models running on modest hardware can legitimately take far longer than the 300-second cloud default. An explicit `--timeout` (or the `QSV_TIMEOUT` env var) always wins, even on localhost.
+> **Localhost timeout auto-disabled.** When the `--base-url` points at a `localhost` endpoint (a local LLM), the LLM completion timeout is **disabled by default** — local models running on modest hardware can legitimately take far longer than the 300-second cloud default. An explicit `--timeout` (or the `QSV_TIMEOUT` env var) always wins, even on localhost.
 
 ### Example: chat — ask a question the stats alone can answer
 
@@ -102,7 +102,7 @@ qsv describegpt NYC_311.csv --all --language Mandarin > nyc311-describegpt-manda
 
 `--language` is not limited to languages — it takes a **language, dialect or tone**: `"Castilian"`, `"Franglais"`, `"Taglish"`, `"Chavacano"`, `"Gen Z"`, `"Pirate"`, `"Shakespearean English"`, `"Yoda"`.
 
-### Automatic content-language detection (new in 22.0.1)
+### Automatic content-language detection
 
 With `--dictionary`, describegpt **detects the dataset's own content language** before it asks the LLM anything — locally, from sampled values of the text columns, using [whatlang](https://github.com/greyblake/whatlang-rs). It is deterministic and costs **zero tokens** (no LLM round trip).
 
@@ -131,7 +131,7 @@ qsv describegpt NYC_311.csv \
 
 `--tag-vocab` constrains the LLM to choose from a list of approved tags — useful for CKAN harmonization.
 
-### `--tour-audience` — narrate a Data Schematic for a specific reader (new in 23.0.1)
+### `--tour-audience` — narrate a Data Schematic for a specific reader
 
 `viz smart` dashboards open with a [guided Tour](Visualization#guided-tour), and `--tour-audience` decides **who it is talking to**. It has `describegpt` write an `x-qsv.tour` narration into the dictionary during inference, addressed to that audience.
 
@@ -145,13 +145,9 @@ It defaults to **"Explain like I'm 10"**, and the same dataset will happily brie
 > [!NOTE]
 > Only meaningful with `--dictionary` when the format is `jsonschema`; ignored otherwise. `qsv viz smart --dictionary infer` forwards the flag automatically. **The audience shapes the tour prose only** — field labels and descriptions keep their normal register, so re-pitching the narration never quietly rewrites the dictionary.
 
-### Language detection is gated on chunk agreement (fixed in 23.0.1)
+### Language detection is gated on chunk agreement
 
-Automatic [content-language detection](#automatic-content-language-detection-new-in-2201) used to accept any reading that cleared a confidence threshold. A table of city, country and continent names was read as **Italian at 0.9308 confidence** — comfortably past the 0.8 gate — and `viz smart` then localized an entire Data Schematic to Italian.
-
-Detection now requires **agreement across chunks** rather than confidence on one, so a confidently-wrong reading of proper nouns no longer wins.
-
-*(28.0.0)* Two fixes stop the gate from being passed trivially. Each distinct value now goes into the sample once: a column holding only "Central Park" used to contribute it three times (top frequency value, min and max), and three identical chunks agreed on Spanish; `profile` already counted each value once ([#4976](https://github.com/dathere/qsv/pull/4976)). And each chunk must hold at least 10 letters in runs of two or more, so identifier-like values (`n1 n2 … n20`, once read as Welsh) carry no language; text in scripts written without spaces (Japanese, Chinese) still counts; this applies to `profile` and `viz smart` too ([#4979](https://github.com/dathere/qsv/pull/4979)).
+[Content-language detection](#automatic-content-language-detection) requires **agreement across chunks** of sampled values, not high confidence on one, so a confidently-wrong reading of proper nouns doesn't win: a table of city, country and continent names can score 0.93 for Italian on a single chunk. Each distinct value goes into the sample once, and each chunk must hold at least 10 letters in runs of two or more, so identifier-like values (`n1 n2 … n20`) carry no language; text in scripts written without spaces (Japanese, Chinese) still counts. `profile` and `viz smart` use the same rules.
 
 ### Output formats
 
@@ -159,7 +155,7 @@ Detection now requires **agreement across chunks** rather than confidence on one
 
 ### JSON Schema output (`--format jsonschema`)
 
-`describegpt --format jsonschema` emits the Data Dictionary as a [JSON Schema (draft 2020-12)](https://json-schema.org/draft/2020-12/json-schema-validation) document instead of Markdown/JSON/TOON. Each column becomes a property carrying its inferred `type` plus the LLM-written **Label** and **Description**. If the description inference also ran, it becomes the schema's top-level `description`; tags, if generated, land under `x-qsv.tags`. **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** the description is written as plain prose ([#4689](https://github.com/dathere/qsv/issues/4689)). Single-symbol LaTeX spans that some models emit, such as `$\times$` or `$\approx$`, become `×` and `≈` before any output is written. Markdown-escaped dollars (`\$179.73`) are kept, since they stop GitHub from rendering the text between two amounts as math, and the `viz` Data Schematic now displays them as `$179.73`.
+`describegpt --format jsonschema` emits the Data Dictionary as a [JSON Schema (draft 2020-12)](https://json-schema.org/draft/2020-12/json-schema-validation) document instead of Markdown/JSON/TOON. Each column becomes a property carrying its inferred `type` plus the LLM-written **Label** and **Description**. If the description inference also ran, it becomes the schema's top-level `description`; tags, if generated, land under `x-qsv.tags`. The description is written as plain prose. Single-symbol LaTeX spans that some models emit, such as `$\times$` or `$\approx$`, become `×` and `≈` before any output is written. Markdown-escaped dollars (`\$179.73`) are kept, since they stop GitHub from rendering the text between two amounts as math, and the `viz` Data Schematic now displays them as `$179.73`.
 
 qsv- and LLM-specific metadata that JSON Schema has no native slot for — cardinality, null_count, weighted example counts, semantic Content Type, and the extra stats columns — is preserved under a single **`x-qsv`** annotation object per property. Unknown `x-` keywords are ignored by conforming validators (per the 2020-12 spec), so the schema still validates real data while keeping qsv's richer context for tooling that knows to look.
 
@@ -170,12 +166,12 @@ Two `x-qsv` hints on a numeric measure drive the [`viz smart` **KPI overview row
 
 Also written here when their inferences run: **`x-qsv.role`** / **`x-qsv.concept`** (the analytical role and catalog concept that also drive semantic `viz smart` panel selection and the SemanticMd/OKF dictionaries), and, with [`--infer-null-values`](#--infer-null-values--llm-proposed-null-sentinels), the **`null_values`** / **`null_candidates`** sentinel lists.
 
-#### `x-qsv` annotations added in 23.0.1
+#### Units, money, denominators and tour annotations
 
-- **`x-qsv.unit`** — a per-field **[UCUM](https://ucum.org/) code** for a numeric measure. qsv already carried units piecemeal (`x-qsv.currency` is the unit for money, `x-qsv.denominator.unit` for an area denominator) and every other measure had none, so a chart axis read "temperature" rather than "temperature (°C)". `viz` renders the resolved symbol on the KPI tile, the panel subtitle, hover text and axis titles.
+- **`x-qsv.unit`** — a per-field **[UCUM](https://ucum.org/) code** for a numeric measure (money uses `x-qsv.currency` as its unit, an area denominator `x-qsv.denominator.unit`). `viz` renders the resolved symbol on the KPI tile, the panel subtitle, hover text and axis titles, so an axis reads "temperature (°C)" rather than "temperature".
   > [!NOTE]
   > **UCUM is case-sensitive** — `m` is metre, `M` is the mega prefix — so the code is matched exactly. The accepted codes are injected into the prompt (unlike ISO currency codes, which a model emits unprompted; UCUM it does not). A code outside the table is **silently dropped**, not rendered.
-- **`measure.money`** — a first-class money concept, so a dollar column no longer lands on the generic `measure.amount` and no longer formats with an SI "G" suffix. For money, the **currency is the unit**, so a verified `x-qsv.currency` takes precedence over `x-qsv.unit` on the same field.
+- **`measure.money`** — a first-class money concept, distinct from the generic `measure.amount`, so a dollar column formats as currency rather than with an SI "G" suffix. For money, the **currency is the unit**, so a verified `x-qsv.currency` takes precedence over `x-qsv.unit` on the same field.
 - **`x-qsv.denominator`** — *derived*, not merely accepted: `describegpt` identifies a `measure.population` column and emits it as the denominator for the region entries, so a [`viz smart` rate map](Visualization#rate-maps) charts per-capita without the reader ever naming either column.
 - **`x-qsv.denominator.level`** — the **geography the denominator describes** (`geo.state`, `geo.county`, …), copied from the chosen denominator onto the region entries. Without it, cardinality alone cannot tell a denominator from one measured over a *coarser* geography — a county extract that joined in state populations would chart county counts over state totals. `viz` compares this against the region key and refuses a mismatch.
 - **`x-qsv.tour`** — the guided-tour narration, written when `--tour-audience` is passed. See [the guided Tour](Visualization#guided-tour).
@@ -214,7 +210,7 @@ The `jsonschema` format **requires the dictionary phase** (`--dictionary` or `--
 
 This pairs naturally with [`validate`](Validation-and-Schema#validate) — see [Recipe: JSON Schema Validation](Recipe-JSON-Schema-Validate) for the validation side.
 
-### Semantic Markdown output (`--format semanticmd`, new in 20.2.0)
+### Semantic Markdown output (`--format semanticmd`)
 
 `describegpt --format semanticmd` emits the Data Dictionary as a [Semantic Markdown](https://semanticmd.org/) document — human-readable markdown with a few lightweight, agent-parseable conventions that a companion converter turns into structured JSON. It's the middle ground between freeform English and a formal schema: a person reads it as a normal markdown report, while an agent gets concrete structural cues.
 
@@ -222,7 +218,7 @@ The document is organized into sections:
 
 - **YAML frontmatter** — dataset `id` / `title` / `row_count` / `grain`, an optional `temporal_coverage` and `spatial` envelope, a sorted **concept index**, and `--tags` (when run). String scalars are quoted when needed so YAML consumers don't re-type them — a `2020-12-23` value stays a string, a `source` URL stays text.
 - **`# Dataset`** — the `--description` result (when run), a `## Grain` statement ("one row = …"), and a `Resource / Schema / Title` table.
-- **`# Schema`** — a `Column / Type / Role / Concept / Join? / Null / Label` table (codes wrapped in backticks, `required` prefix for non-null columns) and a heuristically-inferred **Primary key** (only when exactly one column is structurally unique — `cardinality == rowcount`, no nulls). **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** all-unique **Float** columns no longer count, so a table with an Integer `id` and an all-unique Float measure now infers `id` as the primary key; the same exemption applies to the `1:1` join class.
+- **`# Schema`** — a `Column / Type / Role / Concept / Join? / Null / Label` table (codes wrapped in backticks, `required` prefix for non-null columns) and a heuristically-inferred **Primary key** (only when exactly one column is structurally unique — `cardinality == rowcount`, no nulls). All-unique **Float** columns don't count, so a table with an Integer `id` and an all-unique Float measure infers `id` as the primary key; the same exemption applies to the `1:1` join class.
 - **`## Column`** subsections — the LLM Description plus bold-key bullets for **Concept**, **Role**, **Join**, and **Quality**; a `### Validation` block (numeric ranges or text length ranges), `### Choices` (low-cardinality enumerations), and a rich `### Statistics` block (mean, median, quartiles, skewness, inner fences, sparsity).
 - **`# Resource`** — a `## Statistics` table (`Column / Min / Max / Cardinality / Null Count`) and per-column `### Frequency` tables carrying **Choice, Frequency, Percentage, and Rank** (sourced from qsv's own `frequency` computation; aggregation buckets like `Other…` / `(NULL)…` render with a blank rank).
 
@@ -239,7 +235,7 @@ qsv describegpt customers.csv --all --format semanticmd \
   -o customers-dictionary.md
 ```
 
-Like `jsonschema`, the `semanticmd` format **requires the dictionary phase** (`--dictionary` or `--all`) and does not support the `--prompt` chat mode. When the other inference phases run, the `--description` result becomes the `# Dataset` description and `--tags` are embedded in the YAML frontmatter. Rendering goes through a user-overridable MiniJinja template (`semanticmd_md_body_template`, see [`--markdown-template`](#--markdown-template-for-customizable-markdown-output-new-in-2010) below). See [`nyc311-describegpt-semanticmd.md`](https://github.com/dathere/qsv/blob/master/docs/describegpt/nyc311-describegpt-semanticmd.md) for a full example.
+Like `jsonschema`, the `semanticmd` format **requires the dictionary phase** (`--dictionary` or `--all`) and does not support the `--prompt` chat mode. When the other inference phases run, the `--description` result becomes the `# Dataset` description and `--tags` are embedded in the YAML frontmatter. Rendering goes through a user-overridable MiniJinja template (`semanticmd_md_body_template`, see [`--markdown-template`](#--markdown-template-for-customizable-markdown-output) below). See [`nyc311-describegpt-semanticmd.md`](https://github.com/dathere/qsv/blob/master/docs/describegpt/nyc311-describegpt-semanticmd.md) for a full example.
 
 #### Converting to JSON — the `datadict.yaml` schema
 
@@ -289,7 +285,7 @@ qsv describegpt customers.csv --all --format okf \
   -o customers.okf.md
 ```
 
-Like `jsonschema` and `semanticmd`, OKF **requires the dictionary phase** (`--dictionary` or `--all`), does not support the `--prompt` chat mode, and **implies `--infer-content-type`** (which populates the Content Type column). When the other phases run, the `--description` result feeds both the body prose and the single-sentence frontmatter `description`, and `--tags` are embedded in the frontmatter. Rendering goes through a user-overridable MiniJinja template (`okf_md_body_template`, see [`--markdown-template`](#--markdown-template-for-customizable-markdown-output-new-in-2010) below). See [`nyc311-describegpt-okf.md`](https://github.com/dathere/qsv/blob/master/docs/describegpt/nyc311-describegpt-okf.md) for a full example.
+Like `jsonschema` and `semanticmd`, OKF **requires the dictionary phase** (`--dictionary` or `--all`), does not support the `--prompt` chat mode, and **implies `--infer-content-type`** (which populates the Content Type column). When the other phases run, the `--description` result feeds both the body prose and the single-sentence frontmatter `description`, and `--tags` are embedded in the frontmatter. Rendering goes through a user-overridable MiniJinja template (`okf_md_body_template`, see [`--markdown-template`](#--markdown-template-for-customizable-markdown-output) below). See [`nyc311-describegpt-okf.md`](https://github.com/dathere/qsv/blob/master/docs/describegpt/nyc311-describegpt-okf.md) for a full example.
 
 ### `--infer-null-values` — LLM-proposed null sentinels
 
@@ -308,12 +304,12 @@ The default prompt templates are in [`resources/describegpt_defaults.toml`](http
 
 ### Bundled prompt file versioning
 
-The bundled prompt file carries a version. **[22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1) bumped it 8.0.0 → 9.0.0**: `dictionary_prompt` now asks for the `grain` sentence *in the target language*, plus a new top-level **`grain_unit`** string (the bare entity noun), emitted as `x-qsv.grain_unit` in JSON Schema output.
+The bundled prompt file carries a version. Its `dictionary_prompt` asks for the `grain` sentence *in the target language*, plus a top-level **`grain_unit`** string (the bare entity noun), emitted as `x-qsv.grain_unit` in JSON Schema output.
 
 > [!NOTE]
-> **This only bites if you pin your own `--prompt-file`.** A custom prompt file won't request `grain_unit`, so the field is simply absent and [`viz smart`](Visualization) falls back to its previous grain-parsing behavior — **nothing breaks**. The visible symptom is narrow: localized chart titles keep the old English-leak issue until you update your prompt ([#4321](https://github.com/dathere/qsv/issues/4321)). If you don't pin a prompt file, there is nothing to do.
+> **This only matters if you pin your own `--prompt-file`.** A custom prompt file that doesn't request `grain_unit` simply leaves the field out, and [`viz smart`](Visualization) falls back to parsing the grain sentence — **nothing breaks**, but localized chart titles can leak English ([#4321](https://github.com/dathere/qsv/issues/4321)). Base your prompt file on the bundled one to get it. If you don't pin a prompt file, there is nothing to do.
 
-### `--context-file` for extra dataset context (new in 21.1.0)
+### `--context-file` for extra dataset context
 
 Pass `--context-file <file>` to feed the LLM additional context about the dataset — provenance, domain terms, variable/code labels, column conventions, or anything the bare stats can't convey. The context sharpens labels, descriptions, and tags without touching the deterministic symbolic half, and is part of the cache key (keyed on file content), so editing it busts the describegpt cache; an empty (or unset) context file collapses back to the no-context cache key and renders `{{ context }}` as an empty string.
 
@@ -336,7 +332,7 @@ qsv describegpt sensor_readings.csv --all \
   -u https://api.openai.com/v1 -m gpt-4o -k "$OPENAI_API_KEY"
 ```
 
-**Declare the columns you added.** If you enriched the extract before describing it (a lookup, a join, a computed field), say so in the context file. Otherwise the gaps in those columns read as defects of the *source* data. Documented in the `--context-file` help since [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0) [#4690](https://github.com/dathere/qsv/issues/4690): on a CMS Open Payments extract with a ZIP→county lookup, the description reported its 57 blank counties as "geographic data is incomplete". With this one line added, gemma-4-31b called them "Enrichment Gaps … not missing from the original CMS source" in 2 of 2 runs:
+**Declare the columns you added.** If you enriched the extract before describing it (a lookup, a join, a computed field), say so in the context file. Otherwise the gaps in those columns read as defects of the *source* data. Documented in the `--context-file` help: on a CMS Open Payments extract with a ZIP→county lookup, the description reported its 57 blank counties as "geographic data is incomplete". With this one line added, gemma-4-31b called them "Enrichment Gaps … not missing from the original CMS source" in 2 of 2 runs:
 
 ```markdown
 - County_FIPS / County_Name are NOT part of the CMS file. They were added afterwards by looking up
@@ -344,19 +340,19 @@ qsv describegpt sensor_readings.csv --all \
   had no county match; it is a gap in that enrichment step, not missing CMS data.
 ```
 
-### Content Types — semantic column labels (new in 20.1.0)
+### Content Types — semantic column labels
 
 Pass `--infer-content-type` and `describegpt` asks the LLM to tag each column with a **semantic Content Type** from a curated 49-token vocabulary that covers people (`first_name`, `last_name`, `full_name`, `job_title`, …), addresses (`building_number`, `street_name`, `street_address`, `city`, `state`, `state_abbr`, `zip_code`, `country`, `country_code`, …), contact info (`email`, `phone`, `username`), technical identifiers (`ip_address`, `ipv6_address`, `mac_address`, `uuid`, `url`), payment (`credit_card`, `currency_code`, `isbn`), and more (`industry`, `profession`, `license_plate`, …). The full token list and the faker each token maps to lives in [`src/cmd/synthesize/faker_map.rs`](https://github.com/dathere/qsv/blob/master/src/cmd/synthesize/faker_map.rs).
 
 A `Content Type` column is appended to the emitted Data Dictionary. Those tags drive [`synthesize`](#synthesize)'s realistic-fake generation but they're also useful on their own as auto-generated documentation.
 
-**Deterministic `unique_id`.** Columns whose cardinality equals their row count (primary keys, surrogate keys, UUIDs, sequence numbers) are tagged `unique_id` **directly by qsv**, before the LLM ever sees them — so the label is 100 % reproducible and doesn't drift between LLM versions. **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** **Float** columns are exempt: a continuous measurement at full precision (a price, a duration, a coordinate) is all-unique as a matter of course, so it gets its content type, role and concept from the LLM like any other field — which still cannot assign `unique_id` itself ([#4653](https://github.com/dathere/qsv/issues/4653)).
+**Deterministic `unique_id`.** Columns whose cardinality equals their row count (primary keys, surrogate keys, UUIDs, sequence numbers) are tagged `unique_id` **directly by qsv**, before the LLM ever sees them — so the label is 100 % reproducible and doesn't drift between LLM versions. **Float** columns are exempt: a continuous measurement at full precision (a price, a duration, a coordinate) is all-unique as a matter of course, so it gets its content type, role and concept from the LLM like any other field — which still cannot assign `unique_id` itself ([#4653](https://github.com/dathere/qsv/issues/4653)).
 
 ```bash
 qsv describegpt customers.csv --dictionary --infer-content-type --format JSON -o customers.dict.json
 ```
 
-### `--two-pass` cross-field refinement (new in 20.1.0)
+### `--two-pass` cross-field refinement
 
 A first-pass LLM call sees each column in isolation, which means it can mislabel "this is a 2-letter string column" without realizing the *next* column is a `zip_code` (making the first one a `state_abbr`). Pass `--two-pass` and `describegpt` runs a second LLM call that takes the whole first-pass Data Dictionary as JSON context, then refines each field's Label, Description, and (when `--infer-content-type` is set) Content Type with cross-field awareness. Roughly doubles dictionary LLM cost — opt in when accuracy matters more than throughput.
 
@@ -367,9 +363,9 @@ qsv describegpt customers.csv --all --two-pass --infer-content-type \
   -u http://localhost:11434/v1 --model deepseek-r1:14b
 ```
 
-### `--markdown-template` for customizable Markdown output (new in 20.1.0)
+### `--markdown-template` for customizable Markdown output
 
-Override the Markdown layout that `describegpt` emits with a TOML file of MiniJinja templates. Six optional template fields — `dictionary_md_template`, `description_md_template`, `tags_md_template`, `custom_prompt_md_template`, the per-field `dictionary_md_body_template` that fills the dictionary wrapper's `{{ llm_response }}`, and `semanticmd_md_body_template` (the whole `--format semanticmd` document, added in 20.2.0). Any omitted field falls back to the embedded default, so a minimal TOML can override just the one template you want to change. Custom Jinja filters (`pipe_escape`, `br_replace`, `human_count`, `dict_cell`, `humanize_examples`) are pre-registered and documented inline in [`resources/describegpt_md_defaults.toml`](https://github.com/dathere/qsv/blob/master/resources/describegpt_md_defaults.toml).
+Override the Markdown layout that `describegpt` emits with a TOML file of MiniJinja templates. Six optional template fields — `dictionary_md_template`, `description_md_template`, `tags_md_template`, `custom_prompt_md_template`, the per-field `dictionary_md_body_template` that fills the dictionary wrapper's `{{ llm_response }}`, and `semanticmd_md_body_template` (the whole `--format semanticmd` document). Any omitted field falls back to the embedded default, so a minimal TOML can override just the one template you want to change. Custom Jinja filters (`pipe_escape`, `br_replace`, `human_count`, `dict_cell`, `humanize_examples`) are pre-registered and documented inline in [`resources/describegpt_md_defaults.toml`](https://github.com/dathere/qsv/blob/master/resources/describegpt_md_defaults.toml).
 
 ```bash
 qsv describegpt customers.csv --all --markdown-template team-style.toml > customers-dictionary.md
@@ -386,17 +382,17 @@ qsv describegpt data.csv --dictionary --forget          # remove one cached answ
 qsv describegpt --flush-cache                           # remove every disk-cache entry (add --redis-cache for Redis)
 ```
 
-> **28.0.0 ([#4970](https://github.com/dathere/qsv/pull/4970), [#4971](https://github.com/dathere/qsv/pull/4971), [#4978](https://github.com/dathere/qsv/pull/4978), [#4980](https://github.com/dathere/qsv/pull/4980)): the cache now does what these options say.** Before, `--forget` reported "Found and removed" but removed nothing (on disk or Redis); `--fresh` didn't replace the cached answer; with `--format json` or `toon`, the Description, Tags and Prompt phases of an `--all` run never hit the cache; and on Redis, dropping a bad entry (after a failed `--prompt` SQL query) did nothing. A dictionary answer that matches none of the columns (usually malformed JSON) is no longer cached, so a re-run asks the LLM again. `--forget` needs no API key, handles every selected phase (all of them with no phase flag), and completes a short `--model` name (`gpt-oss-20b` → `openai/gpt-oss-20b`) from the server's model list when it can reach it.
+> `--fresh` replaces the cached answer, and `--forget` removes it (on disk or in Redis), needs no API key, handles every selected phase (all of them with no phase flag), and completes a short `--model` name (`gpt-oss-20b` → `openai/gpt-oss-20b`) from the server's model list when it can reach it. Every phase of an `--all` run is cached, in every `--format`. A dictionary answer that matches none of the columns (usually malformed JSON) isn't cached, so a re-run asks the LLM again.
 
-### Lower LLM cost in 20.1.0
+### Token cost
 
-The default description and tags prompts now inline `{{ dictionary }}` directly into the system prompt instead of re-sending the dictionary as a separate chat message. Measurably cuts token usage on multi-phase (`--all`) runs.
+The default description and tags prompts inline `{{ dictionary }}` directly into the system prompt instead of re-sending the dictionary as a separate chat message, which cuts token usage on multi-phase (`--all`) runs.
 
 See also: [`/docs/help/describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/help/describegpt.md), [`docs/Describegpt.md`](https://github.com/dathere/qsv/blob/master/docs/Describegpt.md), [Output gallery](https://github.com/dathere/qsv/tree/master/docs/describegpt), [Stats Cache & Caching](Stats-Cache-and-Caching), [SQL & Polars](SQL-and-Polars), [Claude Cowork Plugin](Claude-Cowork-Plugin), [MCP Server](MCP-Server), [Cookbook → Stats → Insights](Recipe-Stats-to-Insights), [Cookbook → Synthesize Fake Data](Recipe-Synthesize-Fake-Data).
 
 ## `synthesize`
 
-**New in [20.1.0](https://github.com/dathere/qsv/releases/tag/20.1.0).** Generate a statistically-faithful synthetic CSV from a real one — same value mix, same distribution shape, same null rate — without any of the original records. Useful for sharing test data, populating staging environments, building demos, and benchmarking pipelines without leaking real customer data.
+Generate a statistically-faithful synthetic CSV from a real one — same value mix, same distribution shape, same null rate — without any of the original records. Useful for sharing test data, populating staging environments, building demos, and benchmarking pipelines without leaking real customer data.
 
 `synthesize` runs `stats` and `frequency` against the source under the hood, then emits N rows that reproduce per-column attributes:
 
@@ -405,10 +401,10 @@ See also: [`/docs/help/describegpt.md`](https://github.com/dathere/qsv/blob/mast
 - **Null ratios** are matched per column.
 - **Unstructured text columns** that carry string-length stats (min/max/avg/stddev) get values truncated to the source's character-length distribution.
 
-Layer in a Data Dictionary from `describegpt --dictionary --infer-content-type --format JSON` and each column's [Content Type](#content-types--semantic-column-labels-new-in-2010) picks a realistic [fake-rs](https://github.com/cksac/fake-rs) faker — `email`, `phone`, `street_address`, `uuid`, etc. — for non-enumerable columns. `--locale` picks from 14 fake-rs locales (`en`, `fr_fr`, `de_de`, `it_it`, `pt_br`, `pt_pt`, `ja_jp`, `zh_cn`, `zh_tw`, `ar_sa`, `cy_gb`, `fa_ir`, `nl_nl`, `tr_tr`).
+Layer in a Data Dictionary from `describegpt --dictionary --infer-content-type --format JSON` and each column's [Content Type](#content-types--semantic-column-labels) picks a realistic [fake-rs](https://github.com/cksac/fake-rs) faker — `email`, `phone`, `street_address`, `uuid`, etc. — for non-enumerable columns. `--locale` picks from 14 fake-rs locales (`en`, `fr_fr`, `de_de`, `it_it`, `pt_br`, `pt_pt`, `ja_jp`, `zh_cn`, `zh_tw`, `ar_sa`, `cy_gb`, `fa_ir`, `nl_nl`, `tr_tr`).
 
 > [!IMPORTANT]
-> **Cross-column correlation is not modeled by default.** Columns are generated independently. Use [`describegpt --two-pass`](#--two-pass-cross-field-refinement-new-in-2010) to let the LLM detect related fields (e.g. `city` ↔ `zip_code`) and refine Content Types — `synthesize` will then keep those relationships consistent in the generated rows.
+> **Cross-column correlation is not modeled by default.** Columns are generated independently. Use [`describegpt --two-pass`](#--two-pass-cross-field-refinement) to let the LLM detect related fields (e.g. `city` ↔ `zip_code`) and refine Content Types — `synthesize` will then keep those relationships consistent in the generated rows.
 
 **Example: pure statistical synthesis — no LLM needed**
 
@@ -447,11 +443,11 @@ qsv synthesize customers.csv --dictionary customers.dict.json \
 
 For structured-faker columns with bounded cardinality, the same source value always produces the same fake — useful for deidentified synthesis where you want stable joins on the faked columns.
 
-See also: [`/docs/help/synthesize.md`](https://github.com/dathere/qsv/blob/master/docs/help/synthesize.md), [`describegpt` Content Types](#content-types--semantic-column-labels-new-in-2010), [Cookbook → Synthesize Fake Data](Recipe-Synthesize-Fake-Data), [Stats Cache & Caching](Stats-Cache-and-Caching), [`src/cmd/synthesize/faker_map.rs`](https://github.com/dathere/qsv/blob/master/src/cmd/synthesize/faker_map.rs) — Content Type → faker mapping.
+See also: [`/docs/help/synthesize.md`](https://github.com/dathere/qsv/blob/master/docs/help/synthesize.md), [`describegpt` Content Types](#content-types--semantic-column-labels), [Cookbook → Synthesize Fake Data](Recipe-Synthesize-Fake-Data), [Stats Cache & Caching](Stats-Cache-and-Caching), [`src/cmd/synthesize/faker_map.rs`](https://github.com/dathere/qsv/blob/master/src/cmd/synthesize/faker_map.rs) — Content Type → faker mapping.
 
 ## `apply summarize`
 
-**New in [21.1.0](https://github.com/dathere/qsv/releases/tag/21.1.0).** A new [`apply`](Transform-and-Reshape#apply) subcommand that condenses a text column (or group of columns) into a new column using an OpenAI-compatible LLM — one HTTP call per row. Handy for distilling long free-text fields (support tickets, notes, abstracts, reviews) into short summaries you can scan, filter, or feed downstream.
+An [`apply`](Transform-and-Reshape#apply) subcommand that condenses a text column (or group of columns) into a new column using an OpenAI-compatible LLM — one HTTP call per row. Handy for distilling long free-text fields (support tickets, notes, abstracts, reviews) into short summaries you can scan, filter, or feed downstream.
 
 Unlike the CPU-bound, Rayon-parallel `apply` subcommands, `summarize` is network-bound and sequential. The prompt is a [MiniJinja](https://docs.rs/minijinja/latest/minijinja/) template rendered per record — reference any column by its "safe" name (non-alphanumeric chars become `_`), with the 1-based row number available as `{{QSV_ROWNO}}`. If you omit `--prompt`/`--prompt-file`, a default prompt that summarizes the selected column/s is used.
 
@@ -486,7 +482,7 @@ See also: [`apply`](Transform-and-Reshape#apply), [`/docs/help/apply.md`](https:
 
 ## Machine-readable command definitions
 
-**New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** every command describes itself ([#4638](https://github.com/dathere/qsv/issues/4638)). Agents and pipelines get the same truth humans do, straight from the binary they will run.
+Every command describes itself ([#4638](https://github.com/dathere/qsv/issues/4638)). Agents and pipelines get the same truth humans do, straight from the binary they will run.
 
 ```bash
 qsv stats --help --format json     # the command's JSON tool definition (same schema as the MCP skills)

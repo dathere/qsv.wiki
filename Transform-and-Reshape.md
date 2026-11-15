@@ -477,7 +477,7 @@ See also: [`/docs/help/fixlengths.md`](https://github.com/dathere/qsv/blob/maste
 
 ## `fixedwidth`
 
-**New in [22.0.1](https://github.com/dathere/qsv/releases/tag/22.0.1).** Convert **fixed-width text** — fields at fixed byte-column positions, with no delimiters at all — to CSV. This is the format mainframe and legacy-system extracts still arrive in, where a "column" is defined by where it *starts*, not by a comma.
+Convert **fixed-width text** — fields at fixed byte-column positions, with no delimiters at all — to CSV. This is the format mainframe and legacy-system extracts still arrive in, where a "column" is defined by where it *starts*, not by a comma.
 
 By default `fixedwidth` expects the first line to be a **comment enumerating each column's 1-based starting byte position**, comma-separated and prefixed with `#` (e.g. `#1,10,15`). That is exactly the format [`table --align leftfwf`](Selection-and-Inspection#table) emits — so fixed-width output **round-trips** back to CSV with no manual measuring:
 

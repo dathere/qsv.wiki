@@ -131,7 +131,7 @@ The [CSV format spec](https://datatracker.ietf.org/doc/html/rfc4180): comma deli
 
 ### Semantic Markdown
 
-Human-readable markdown enriched with light, agent-parseable conventions that a companion converter turns into structured JSON ([semanticmd.org](https://semanticmd.org/)). Available as the `semanticmd` output format in `qsv describegpt` (20.2.0+), which emits the Data Dictionary this way. See [AI & Documentation → Semantic Markdown output](AI-and-Documentation#semantic-markdown-output---format-semanticmd-new-in-2020).
+Human-readable markdown enriched with light, agent-parseable conventions that a companion converter turns into structured JSON ([semanticmd.org](https://semanticmd.org/)). Available as the `semanticmd` output format in `qsv describegpt`, which emits the Data Dictionary this way. See [AI & Documentation → Semantic Markdown output](AI-and-Documentation#semantic-markdown-output---format-semanticmd).
 
 ### Sortiness
 

@@ -51,15 +51,15 @@ See [Installation → Windows notes](Installation).
 
 ### What's the Rust MSRV?
 
-Rust 1.100 (bumped for 29.0.0; it was 1.99 from 24.0.0 through 28.0.0). The MSRV bumps occasionally — check the [README badge](https://github.com/dathere/qsv).
+Rust 1.100. The MSRV bumps occasionally — check the [README badge](https://github.com/dathere/qsv).
 
 ### Does it run on ARM (Apple Silicon, Raspberry Pi, AWS Graviton)?
 
-Yes. Prebuilt binaries for `aarch64-apple-darwin` (macOS), `linux-aarch64-gnu`, Windows-on-ARM (`msvc`), and — new in 24.0.0 — `aarch64-unknown-linux-musl` and `aarch64-pc-windows-gnullvm`. The Apple Silicon and Windows-on-ARM builds have `target-cpu=native` enabled; `linux-aarch64-gnu` is built for the generic ARMv8 baseline so it runs on any 64-bit ARM Linux box. Note that both Linux ARM64 prebuilts use a reduced feature set (no Polars, Luau or `viz`); run `qsv --list` to check, or build from source for everything.
+Yes. Prebuilt binaries for `aarch64-apple-darwin` (macOS), `linux-aarch64-gnu`, Windows-on-ARM (`msvc`), `aarch64-unknown-linux-musl` and `aarch64-pc-windows-gnullvm`. The Apple Silicon and Windows-on-ARM builds have `target-cpu=native` enabled; `linux-aarch64-gnu` is built for the generic ARMv8 baseline so it runs on any 64-bit ARM Linux box. Note that both Linux ARM64 prebuilts use a reduced feature set (no Polars, Luau or `viz`); run `qsv --list` to check, or build from source for everything.
 
 ### Does it run on my older x86_64 CPU?
 
-Only if it has AVX2. From [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0), the x86_64 prebuilts need **AVX2/FMA/BMI2** (Intel Haswell 2013 / AMD Excavator 2015 or newer). Some later low-end parts (Pentium/Celeron/Atom up to ~2020) and VMs with a `kvm64`/`qemu64` CPU model lack AVX2. `qsvdp` is exempt, and a source build still targets the baseline. On a CPU without AVX2, use `qsvdp`, stay on 23.0.x (whose x86_64 prebuilts target the baseline and run on any 64-bit x86 CPU), or build from source. See [Installation](Installation#sigill-illegal-instruction-on-x86_64).
+Only if it has AVX2. The x86_64 prebuilts need **AVX2/FMA/BMI2** (Intel Haswell 2013 / AMD Excavator 2015 or newer). Some later low-end parts (Pentium/Celeron/Atom up to ~2020) and VMs with a `kvm64`/`qemu64` CPU model lack AVX2. `qsvdp` is exempt, and a source build targets the baseline. On a CPU without AVX2, use `qsvdp`, a 23.0.x release (the last whose x86_64 prebuilts run on any 64-bit x86 CPU), or build from source. See [Installation](Installation#sigill-illegal-instruction-on-x86_64).
 
 ### Does it run on IBM Power / Z mainframes?
 
@@ -98,7 +98,7 @@ qsv --update
 This works for prebuilt binaries (the `self_update` feature is built in). For package-manager installs, use the package manager's update command.
 
 > [!WARNING]
-> **From [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0), x86_64 prebuilts require AVX2** ([details](Installation#sigill-illegal-instruction-on-x86_64)). **On an x86_64 CPU without AVX2, don't `qsv --update` to 24.0.0 or later** — it installs a binary that can't run, and so can't update itself back. Check first with `grep -o avx2 /proc/cpuinfo | head -1`.
+> **x86_64 prebuilts require AVX2** ([details](Installation#sigill-illegal-instruction-on-x86_64)). **On an x86_64 CPU without AVX2, don't run `qsv --update`** — it installs a binary that can't run, and so can't update itself back. Check first with `grep -o avx2 /proc/cpuinfo | head -1`.
 
 To disable update checks:
 

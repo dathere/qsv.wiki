@@ -22,7 +22,7 @@ For each source, `get`:
 - **Streams large remote objects in parallel byte-ranges** — tune with `QSV_GET_PART_SIZE` (default 8 MiB) and `QSV_GET_CONCURRENCY` (default 4, clamped 1–64).
 
 > [!NOTE]
-> `get` is behind the `get` feature flag (✨). **Of the prebuilt binaries, `qsv` and `qsvdp` have it** *(`qsv`: 27.0.1; through 26.0.0 only `qsvdp`, Linux only)*. The prebuilt `qsvpy*`, `qsvmcp` and `qsvlite` are built without it, so `qsv get` and `dc:` inputs aren't available there (check with `qsv --list`). On those, or on `qsv` 26.0.0 and earlier, build from source with `-F get` (or `-F distrib_features`/`-F all_features`, which include it). Cloud sources (`s3://`, `gs://`, `az://`) additionally require the `get_cloud` sub-feature, which of the prebuilts only `qsvdp` has. See [Binary Variants](Binary-Variants).
+> `get` is behind the `get` feature flag (✨). **Of the prebuilt binaries, `qsv` and `qsvdp` have it.** The prebuilt `qsvpy*`, `qsvmcp` and `qsvlite` are built without it, so `qsv get` and `dc:` inputs aren't available there (check with `qsv --list`). On those, build from source with `-F get` (or `-F distrib_features`/`-F all_features`, which include it). Cloud sources (`s3://`, `gs://`, `az://`) additionally require the `get_cloud` sub-feature, which of the prebuilts only `qsvdp` has. See [Binary Variants](Binary-Variants).
 
 ## Quick decision table
 
@@ -86,7 +86,7 @@ qsv sqlp      dc:big.csv "SELECT * FROM big WHERE amount > 100"
 
 - The **logical name** is set with `--name`. If omitted, it defaults to the source's terminal path segment (e.g. `big.csv` from `…/big.csv`). `--name` is ignored when multiple sources are given.
 - Reading a `dc:` handle transparently decompresses the blob to a temp CSV with a sibling `.idx`.
-- **New in [24.0.0](https://github.com/dathere/qsv/releases/tag/24.0.0):** a `frequency --frequency-jsonl dc:<name>` cache is saved into the durable disk cache beside the stats cache and restored when the temp CSV is recreated, so the next `frequency`/`viz` run on the same `dc:` dataset hits it instead of recomputing ([#4641](https://github.com/dathere/qsv/pull/4641)). `get cache-prune`/`cache-clear` reclaim it. Re-materializing a `dc:` dataset also now streams the blob to disk rather than decoding it in memory first.
+- A `frequency --frequency-jsonl dc:<name>` cache is saved into the durable disk cache beside the stats cache and restored when the temp CSV is recreated, so the next `frequency`/`viz` run on the same `dc:` dataset hits it instead of recomputing ([#4641](https://github.com/dathere/qsv/pull/4641)). `get cache-prune`/`cache-clear` reclaim it. Re-materializing a `dc:` dataset streams the blob to disk rather than decoding it in memory first.
 - **Stale `dc:` entries are auto-refreshed** according to the entry's refresh policy (see below) — a `dc:` read can trigger a conditional revalidation before handing the data to the command.
 
 ### Sampling preview (`--sample`)
@@ -139,22 +139,22 @@ Each cache entry carries a **TTL** and a **refresh policy** that together decide
 
 ### Judging a cached entry before you reuse it
 
-As of **23.0.1**, `cache-list` reports each entry's **age** and whether it is **stale**, so you can judge a cached response *before* reusing it rather than after.
+`cache-list` reports each entry's **age** and whether it is **stale**, so you can judge a cached response *before* reusing it rather than after.
 
 "Stale" here means exactly one thing — **will this entry re-fetch on its next `dc:` use?** — and `cache-list` reads it from the same predicate the refresh path gates on, so the two can never disagree. An entry is due for refresh when its refresh policy is not `never`, its TTL is non-negative, and its age has reached that TTL. Note this is **TTL-driven, not policy-driven**: `--refresh always` does not make an entry due sooner, it only makes the eventual fetch unconditional.
 
 Age is clamped at zero, because `downloaded_at` can legitimately sit in the future — a backward clock step from an NTP correction or a resumed VM, or metadata written by another machine when `QSV_CACHE_DIR` points at a shared mount. A future timestamp reads as "just fetched" rather than as a negative age.
 
 > [!NOTE]
-> **A failed refresh of a stale entry no longer falls back to the stale copy silently** (23.0.1). Previously, if the network fetch that was meant to refresh a stale entry failed, qsv quietly served the old copy — so a pipeline could run for weeks on data it believed was fresh. The refresh path now **warns** when it falls back. For `ckan://` entries there is an extra hint: the CKAN API URL is persisted on the entry but the **token never is** (it's read from `QSV_CKAN_TOKEN` at refresh time), so a private resource silently stops refreshing in any shell without that variable set.
+> **A failed refresh of a stale entry falls back to the stale copy with a warning.** If the network fetch meant to refresh a stale entry fails, qsv serves the old copy and **warns**, so watch for that warning in pipelines. For `ckan://` entries there is an extra hint: the CKAN API URL is persisted on the entry but the **token never is** (it's read from `QSV_CKAN_TOKEN` at refresh time), so a private resource silently stops refreshing in any shell without that variable set.
 
 <a name="not-available-in-qsvmcp"></a>
-### Not available in `qsvmcp` (breaking in 23.0.1)
+### Not available in `qsvmcp`
 
 > [!WARNING]
-> **The `qsvmcp` binary no longer ships `get` at all**, no longer accepts `dc:` prefixed inputs, and no longer reads cloud (`s3://`, `gs://`, `az://`) sources.
+> **The `qsvmcp` binary has no `get` command**, accepts no `dc:` prefixed inputs, and reads no cloud (`s3://`, `gs://`, `az://`) sources.
 >
-> `qsvdp` and source builds with the `get`/`get_cloud` features keep the full `get` command and cloud support. The prebuilt `qsv` had no `get` through 26.0.0, and has plain `get` (no cloud sources) after it ([Binary Variants](Binary-Variants#the-matrix)). Within `qsvmcp`, the `http(s)://`, `dathere://` and `ckan://` schemes are unaffected, and auto-decompression of compressed sources still works.
+> `qsvdp` and source builds with the `get`/`get_cloud` features have the full `get` command and cloud support. The prebuilt `qsv` has plain `get` (no cloud sources) ([Binary Variants](Binary-Variants#the-matrix)). Within `qsvmcp`, the `http(s)://`, `dathere://` and `ckan://` schemes work, as does auto-decompression of compressed sources.
 >
 > If you drive qsv through the [MCP server](MCP-Server) and relied on `dc:` or an `s3://` source, fetch the object with your own tooling (or a full `qsv` binary) and hand the MCP server a local path.
 
@@ -162,7 +162,7 @@ Age is clamped at zero, because `downloaded_at` can legitimately sit in the futu
 
 | Command | Purpose |
 |---|---|
-| `qsv get cache-list [--verify]` | List cached entries — including each entry's **age** and whether it is **stale** (new in 23.0.1). Add `--verify` to recompute each blob's BLAKE3 and report OK/FAIL — exits non-zero on any failure |
+| `qsv get cache-list [--verify]` | List cached entries — including each entry's **age** and whether it is **stale**. Add `--verify` to recompute each blob's BLAKE3 and report OK/FAIL — exits non-zero on any failure |
 | `qsv get cache-info` | Summarize the cache (size, entry count) |
 | `qsv get cache-clear` | Remove **all** cache entries |
 | `qsv get cache-prune --older-than=<val>` | Remove entries older than an age — `<val>` is seconds or a value with an `s`/`m`/`h`/`d`/`w` suffix (e.g. `3600`, `90m`, `30d`, `2w`) |

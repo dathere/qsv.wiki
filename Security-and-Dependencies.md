@@ -24,7 +24,7 @@ issues automatically.
 which holds the vetted ignore list described below. The same file applies when
 you run `cargo audit` locally.
 
-**CI hardening** *(28.0.0)*. Every workflow declares least-privilege `GITHUB_TOKEN` permissions: `contents: read` for test and lint workflows, and `contents: write` only on the publish job that uploads release assets ([#4985](https://github.com/dathere/qsv/pull/4985), [#4986](https://github.com/dathere/qsv/pull/4986)). Third-party actions are pinned to full commit SHAs with a `# <version>` comment, so a moved or compromised tag can't change what runs, and Dependabot keeps them current ([#4957](https://github.com/dathere/qsv/pull/4957)).
+**CI hardening.** Every workflow declares least-privilege `GITHUB_TOKEN` permissions: `contents: read` for test and lint workflows, and `contents: write` only on the publish job that uploads release assets ([#4985](https://github.com/dathere/qsv/pull/4985), [#4986](https://github.com/dathere/qsv/pull/4986)). Third-party actions are pinned to full commit SHAs with a `# <version>` comment, so a moved or compromised tag can't change what runs, and Dependabot keeps them current ([#4957](https://github.com/dathere/qsv/pull/4957)).
 
 ## Two ways qsv handles a finding
 
@@ -44,7 +44,7 @@ Forks qsv currently patches in:
 | `csvlens` | [`YS-L/csvlens`](https://github.com/YS-L/csvlens) (pinned rev `6acf060`) | Track upstream rev ahead of a crates.io release |
 | `csvs_convert` | [`jqnatividad/csvs_convert`](https://github.com/jqnatividad/csvs_convert) (`replace-streaming-stats-redux`) | Bump dependencies until upstream PR merges |
 | `whatlang` | [`jqnatividad/whatlang-rs`](https://github.com/jqnatividad/whatlang-rs) (`bump-hashbrown-to-16`) | Bump `hashbrown` until upstream PR merges |
-| `plotly` | [`plotly/plotly.rs`](https://github.com/plotly/plotly.rs) (pinned rev `00fe0512`) | Our `viz` charting fixes were merged upstream; tracks them ahead of a crates.io release (previously the `dathere/plotly` fork) |
+| `plotly` | [`plotly/plotly.rs`](https://github.com/plotly/plotly.rs) (pinned rev `00fe0512`) | Our `viz` charting fixes were merged upstream; tracks them ahead of a crates.io release |
 | `self_update` | [`jaemk/self_update`](https://github.com/jaemk/self_update) (pinned rev `91b0531a`) | Fixes ahead of a crates.io release |
 | `spreadsheet-ods` | [`jqnatividad/spreadsheet-ods`](https://github.com/jqnatividad/spreadsheet-ods) (`deps-bump-202607`) | Bump dependencies until upstream PR merges |
 | `polars` | [`pola-rs/polars`](https://github.com/pola-rs/polars) (pinned tag/rev) | Track latest upstream fixes ahead of crates.io releases |
