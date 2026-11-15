@@ -118,6 +118,22 @@ qsv stats --everything \
 >
 > The automatic switch to `approx` cardinality gives no memory relief when modes are computed (`--everything`, `--mode`): the exact table of distinct values is kept for the modes either way. Add `--mode-cardinality-cap` for that (see the note above).
 
+<a name="nan-cells"></a>
+### `NaN` cells (29.0.0)
+
+> [!WARNING]
+> **Changed in [29.0.0](https://github.com/dathere/qsv/releases/tag/29.0.0).** If you run `stats` on files written by pandas or numpy, upgrade. In 28.0.0 and 27.0.1, `stats --median`, `--quartiles` or `--everything` **panicked** on a float column of a few hundred rows or more holding a `NaN`, `nan` or `NAN` cell (how pandas and numpy write missing values), and so did `moarstats`, which runs `stats`. On smaller columns the `sum` came out empty and the quartiles, MAD, IQR, fences and percentiles were empty or shifted ([#5053](https://github.com/dathere/qsv/pull/5053)).
+
+What `stats` does with a `NaN` cell now:
+
+- **Every numeric statistic skips it**: sum, mean, exact median, quartiles, IQR, MAD, fences, skewness, percentiles, and the weighted mean and standard deviation under `--weight`. The statistics are those of the column's other values, as the mean and `--quantile-method approx` already were.
+- **It still counts as a value**: `nullcount`, `sparsity` and `cardinality` don't change, and the column stays Float. A column of integers plus one `NaN` is therefore summarized as floats, so its min and max read `1.0`, not `1`, and its sum is no longer exact past 2^53.
+- **A column of only `NaN` cells has no sum**, as it has no mean ([#5056](https://github.com/dathere/qsv/pull/5056)).
+- **`max_precision` ignores `NaN` and `inf` cells** ([#5050](https://github.com/dathere/qsv/pull/5050)).
+- **`inf` / `-inf` cells are unchanged.**
+
+Statistics computed from a column with `NaN` cells change in 29.0.0, so regenerate stats caches built by an earlier version with `qsv stats --force --stats-jsonl <file>`. `stats` recomputes its own `.stats.csv` after an upgrade, but the `.data.jsonl` that other commands read has no version check (see [Stats Cache & Caching](Stats-Cache-and-Caching#invalidation)). The per-statistic rules are in [`docs/STATS_DEFINITIONS.md`](https://github.com/dathere/qsv/blob/master/docs/STATS_DEFINITIONS.md).
+
 ### Correctness sweep in 23.0.1
 
 > [!WARNING]
