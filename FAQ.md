@@ -51,7 +51,7 @@ See [Installation → Windows notes](Installation).
 
 ### What's the Rust MSRV?
 
-Rust 1.99 (bumped for 24.0.0; it was 1.98 for 23.0.1). The MSRV bumps occasionally — check the [README badge](https://github.com/dathere/qsv).
+Rust 1.100 (bumped for 29.0.0; it was 1.99 from 24.0.0 through 28.0.0). The MSRV bumps occasionally — check the [README badge](https://github.com/dathere/qsv).
 
 ### Does it run on ARM (Apple Silicon, Raspberry Pi, AWS Graviton)?
 

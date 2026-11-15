@@ -130,9 +130,9 @@ What `stats` does with a `NaN` cell now:
 - **It still counts as a value**: `nullcount`, `sparsity` and `cardinality` don't change, and the column stays Float. A column of integers plus one `NaN` is therefore summarized as floats, so its min and max read `1.0`, not `1`, and its sum is no longer exact past 2^53.
 - **A column of only `NaN` cells has no sum**, as it has no mean ([#5056](https://github.com/dathere/qsv/pull/5056)).
 - **`max_precision` ignores `NaN` and `inf` cells** ([#5050](https://github.com/dathere/qsv/pull/5050)).
-- **`inf` / `-inf` cells are unchanged.**
+- **Apart from `max_precision`, `inf` / `-inf` handling is unchanged.**
 
-Statistics computed from a column with `NaN` cells change in 29.0.0, so regenerate stats caches built by an earlier version with `qsv stats --force --stats-jsonl <file>`. `stats` recomputes its own `.stats.csv` after an upgrade, but the `.data.jsonl` that other commands read has no version check (see [Stats Cache & Caching](Stats-Cache-and-Caching#invalidation)). The per-statistic rules are in [`docs/STATS_DEFINITIONS.md`](https://github.com/dathere/qsv/blob/master/docs/STATS_DEFINITIONS.md).
+Statistics computed from a column with `NaN` cells change in 29.0.0, so regenerate stats caches built by an earlier version with `qsv stats --force --stats-jsonl <file>`. See [Stats Cache & Caching](Stats-Cache-and-Caching#invalidation). The per-statistic rules are in [`docs/STATS_DEFINITIONS.md`](https://github.com/dathere/qsv/blob/master/docs/STATS_DEFINITIONS.md).
 
 ### Correctness sweep in 23.0.1
 
