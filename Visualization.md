@@ -356,7 +356,7 @@ Curated coverage is **eight languages**: `en`, `es`, `fr`, `de`, `it`, `pt-BR`, 
 <a name="data-dictionary"></a>
 ### Live mode with qsv-clientd
 
-> It needs a qsv-client release that includes qsv-clientd ([qsv-client#12](https://github.com/dathere/qsv-client/pull/12)).
+> It needs [qsv-client](https://pypi.org/project/qsv-client/) 0.7.0 and qsv 27.0.1 or later.
 
 A Data Schematic is a static file, but it can do more when [qsv-clientd](https://github.com/dathere/qsv-client/blob/main/docs/DAEMON.md) is running. qsv-clientd is an optional per-user daemon that comes with the qsv-client Python library. Every smart schematic carries a small bridge script. When the schematic is opened from disk (or served from `127.0.0.1`/`localhost`) and the daemon answers on `127.0.0.1:14470`, a **Live data** chip appears. Once you approve the pairing code it shows, the schematic can:
 
@@ -375,7 +375,16 @@ qsv-clientd register data.csv --schematic data.html
 qsv-clientd approve K7Q-4MZ
 ```
 
-**Try it on CKAN data.** A schematic viewed on a CKAN site stays a static page, by design. To try live mode on a CKAN resource, copy its page address from your browser (or its download link) and let qsv-clientd do the rest: it downloads the data, renders the schematic, registers it with that address as its source, and opens it in your browser (needs qsv-client 0.6.0 or later):
+`qsv-clientd serve` exits with a `QsvVersionError` if qsv is older than 27.0.1.
+
+**Tray icon (optional).** `qsv-clientd-tray` puts the daemon in your system tray. It hosts the daemon or attaches to a running one, and shows pairing requests. Its **Check for qsv updates** option is off by default. When on, it asks GitHub's API for qsv's latest release once a day and sends nothing else. See [DAEMON.md](https://github.com/dathere/qsv-client/blob/main/docs/DAEMON.md#tray).
+
+```bash
+pip install -U "qsv-client[tray]"
+qsv-clientd-tray
+```
+
+**Try it on CKAN data.** A schematic viewed on a CKAN site stays a static page, by design. To try live mode on a CKAN resource, copy its page address from your browser (or its download link) and let qsv-clientd do the rest: it downloads the data, renders the schematic, registers it with that address as its source, and opens it in your browser:
 
 ```bash
 qsv-clientd viz https://data.example.gov/dataset/housing/resource/<resource id>

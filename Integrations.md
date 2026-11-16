@@ -99,7 +99,7 @@ From Python, [qsv-client](#python--qsv-client) does all of this for you.
 - **Typed errors.** A failed run raises a `QsvError` subclass (`QsvUsageError`, `QsvCsvError`, `QsvNoMatch`, `QsvTimeout`, …) with the error kind, message and exit code.
 - **Capability checks.** `Qsv().capabilities` reports the binary (`qsv`, `qsvdp`, `qsvlite` or `qsvmcp`), its version, features and installed commands.
 - **API keys off the command line.** `describegpt`'s LLM settings go in environment variables, so a key never appears in `ps` output or in the attribution describegpt writes.
-- Sync and asyncio clients, no runtime dependencies, Python 3.10+. qsv itself is not bundled.
+- Sync and asyncio clients, no runtime dependencies, Python 3.11+. qsv itself is not bundled, and it must be qsv 27.0.1 or later: qsv-client checks the version before the first command and raises `QsvVersionError` for an older qsv.
 
 ```bash
 pip install qsv-client
@@ -127,6 +127,8 @@ except QsvError as e:
 qsv-client sets [`QSV_ERROR_FORMAT=json`](Environment-Variables#logging), so qsv reports errors as one structured JSON line, and qsv-client turns that line into the matching exception: the `search` above raises `QsvNoMatch` (kind `no_match`), and `e.structured` is `True`.
 
 For large output, pass `stdout_path=` to stream stdout to a file instead of holding it in memory. See the [qsv-client README](https://github.com/dathere/qsv-client#readme) for the asyncio client, the full exception table and `describegpt` usage.
+
+qsv-client also includes qsv-clientd, a local daemon that makes Data Schematics live. See [live mode](Visualization#live-mode-with-qsv-clientd).
 
 ## CI/CD — GitHub Actions
 
