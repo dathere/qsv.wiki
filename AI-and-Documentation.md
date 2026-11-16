@@ -356,7 +356,7 @@ qsv describegpt customers.csv --dictionary --infer-content-type --format JSON -o
 
 A first-pass LLM call sees each column in isolation, which means it can mislabel "this is a 2-letter string column" without realizing the *next* column is a `zip_code` (making the first one a `state_abbr`). Pass `--two-pass` and `describegpt` runs a second LLM call that takes the whole first-pass Data Dictionary as JSON context, then refines each field's Label, Description, and (when `--infer-content-type` is set) Content Type with cross-field awareness. Roughly doubles dictionary LLM cost — opt in when accuracy matters more than throughput.
 
-This is also the option that unlocks cross-column consistency in `synthesize` (a synthetic `state_abbr` will be a real US state abbreviation matched to the row's `zip_code`).
+It does not change `synthesize`'s cross-column relationships: the `relationships` array is taken from the first pass, with or without `--two-pass` (see [`synthesize`](#synthesize)).
 
 ```bash
 qsv describegpt customers.csv --all --two-pass --infer-content-type \
@@ -414,7 +414,13 @@ Layer in a Data Dictionary from `describegpt --dictionary --infer-content-type -
 > Review the output before sharing it, or training on it, as de-identified data.
 
 > [!IMPORTANT]
-> **Cross-column correlation is not modeled by default.** Columns are generated independently. Use [`describegpt --two-pass`](#--two-pass-cross-field-refinement) to let the LLM detect related fields (e.g. `city` ↔ `zip_code`) and refine Content Types — `synthesize` will then keep those relationships consistent in the generated rows.
+> **Cross-column relationships are modeled only when the Data Dictionary declares them.** Without a `relationships` array, every column is generated independently. `describegpt --dictionary --infer-content-type --format JSON` has the LLM infer that array, or you can write it by hand. `synthesize` then generates the named columns together:
+>
+> - `joint`: whole value-tuples (e.g. `city`/`state`/`zip`) are sampled from the source by frequency, so only real combinations are emitted.
+> - `ordered`: later columns keep their order after an anchor column (e.g. `created_date` ≤ `closed_date`), using gaps learned from the source.
+> - `correlated`: a Gaussian copula preserves the correlation between numeric columns without changing each column's own distribution.
+>
+> Other kinds (such as `describegpt`'s `pipeline`) are skipped with a warning, and a column can belong to only one relationship (the first one listed wins). `--no-relationships` turns all of this off. [`describegpt --two-pass`](#--two-pass-cross-field-refinement) is optional: it refines labels and Content Types with cross-field context but is not needed for relationships.
 
 **Example: pure statistical synthesis — no LLM needed**
 

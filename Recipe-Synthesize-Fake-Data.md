@@ -63,7 +63,7 @@ What the flags do:
 
 - `--dictionary` — emit a Data Dictionary (one entry per column).
 - `--infer-content-type` — ask the LLM to tag each column with a [semantic Content Type](AI-and-Documentation#content-types--semantic-column-labels) from the curated 50-token vocabulary (`email`, `phone`, `street_address`, `city`, `state_abbr`, `zip_code`, `first_name`, `last_name`, …). `customer_id` gets `unique_id` *deterministically*, before the LLM sees it.
-- `--two-pass` — re-run the LLM over the full first-pass dictionary so it can spot field relationships. This is what tells `synthesize` that `state_abbr` + `zip_code` belong together, so the synthesized `state_abbr` will be a real US state abbreviation that matches the row's `zip_code`. Doubles dictionary LLM cost — worth it when realism matters.
+- `--two-pass` — re-run the LLM over the full first-pass dictionary so it can refine labels, descriptions and Content Types with cross-field context. Doubles dictionary LLM cost — worth it when realism matters. It does not change relationships: the `relationships` array that tells `synthesize` to keep `state_abbr` + `zip_code` together (a `joint` relationship) is inferred by `--infer-content-type` in the first pass, with or without `--two-pass`.
 - `--format JSON` — `synthesize` needs the JSON form.
 - `-u … --model …` — point at a local Ollama / Jan / LM Studio so the data stays on-device. For OpenAI-compatible API endpoints, set `QSV_LLM_APIKEY` instead.
 
@@ -147,7 +147,7 @@ QSV_LLM_APIKEY="$OPENAI_API_KEY" qsv synthesize customers.csv \
   > customers-fake.csv
 ```
 
-One-shot equivalent of steps 2 + 3. Note this runs `describegpt --dictionary --infer-content-type` internally (without `--two-pass` — for cross-field consistency, generate the dictionary explicitly as in step 2).
+One-shot equivalent of steps 2 + 3. Note this runs `describegpt --dictionary --infer-content-type` internally (without `--two-pass`). That still infers the `relationships` array, so related columns stay consistent. Generate the dictionary explicitly as in step 2 if you want `--two-pass`'s refined Content Types, or want to review the relationships before synthesizing.
 
 ### Locale switching
 
@@ -167,7 +167,7 @@ Supported locales: `en`, `fr_fr`, `de_de`, `it_it`, `pt_br`, `pt_pt`, `ja_jp`, `
 
 ## Caveats
 
-- **No correlation modeling by default.** Numeric columns are generated from per-column distributions; if `monthly_spend_usd` and `plan` are correlated in the source, `synthesize` won't preserve that correlation. Categorical-only correlations (e.g. `state_abbr` ↔ `zip_code`) can be preserved via `describegpt --two-pass`, which clusters related fields in the dictionary — see [AI & Documentation → `--two-pass`](AI-and-Documentation#--two-pass-cross-field-refinement).
+- **Only declared relationships are modeled.** Columns outside the dictionary's `relationships` array are generated independently: if `monthly_spend_usd` and `plan` are related in the source but no relationship names them, `synthesize` won't preserve that. A `joint` relationship keeps real categorical combinations (e.g. `state_abbr` + `zip_code`), and a `correlated` one preserves correlation between numeric columns — see [AI & Documentation → `synthesize`](AI-and-Documentation#synthesize).
 - **High-cardinality faker columns** (cardinality above the internal 100,000 cap) generate a fresh fake per row, so distinct count is approximate rather than exact for those columns.
 - **Structured fakers ignore length stats.** A `length`-stat truncation rule only applies to unstructured text columns (`lorem_*`, `free_text`, no-faker fallback). Structured fakers (`email`, `uuid`, `phone`, address parts) emit their natural format unmodified — truncating them would break the format.
 
