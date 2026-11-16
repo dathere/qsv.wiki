@@ -407,7 +407,7 @@ Layer in a Data Dictionary from `describegpt --dictionary --infer-content-type -
 > **Synthetic output is not anonymized.** It can contain real values and real value combinations copied from the source, including values that occur only once ([#5064](https://github.com/dathere/qsv/pull/5064)):
 >
 > - Every value of a column fully enumerated by `frequency` (cardinality within `--freq-limit`, default 100) is emitted verbatim, rare values included. `--freq-limit 0` removes that cap, so any column that is not all-unique can be reproduced from its real values.
-> - With a Data Dictionary, enumerated name, email, address and other structured-faker columns still emit their real values unless you set `--consistent-fakes`.
+> - With a Data Dictionary, enumerated name, email, address and other structured-faker columns still emit their real values unless you set `--consistent-fakes`. That option only covers columns with up to 100,000 distinct values; larger enumerated columns stay real.
 > - A `joint` relationship emits whole real value-tuples (e.g. a rare city/zip/age combination), up to `--joint-cardinality-cap`, even when a member column is far above `--freq-limit`.
 > - Numeric and date ranges span the real min and max, so a lone outlier reappears at or near its real value. Dates can land on it exactly.
 >
