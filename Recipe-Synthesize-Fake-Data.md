@@ -114,6 +114,17 @@ qsv slice --start 0 --len 5 customers-fake.csv | qsv color
 
 The `email` column should look like real-looking emails (not `String#1`), `state_abbr` should be 2-letter US state codes that *match* their row's `zip_code`, `customer_id` should be unique-per-row.
 
+### 5. Check what the run reproduced (`--report`)
+
+```bash
+qsv synthesize customers.csv --dictionary customers.dict.json \
+  --seed 42 -n 1000 --report customers-fake.report.json \
+  > customers-fake.csv
+jq .privacy customers-fake.report.json
+```
+
+`privacy.exact_matches` counts synthetic rows identical to a source row (numbers and dates compared by value), and `privacy.suppressed` lists the values and `joint` tuples `--min-count` dropped. A low match rate is not proof of privacy: a row with a float, free-text or faker column rarely matches exactly. The CSV is the same with or without `--report`.
+
 ## Variations
 
 ### Stable source → fake mapping (`--consistent-fakes`)

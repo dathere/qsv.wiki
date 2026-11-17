@@ -413,6 +413,8 @@ Layer in a Data Dictionary from `describegpt --dictionary --infer-content-type -
 >
 > When every value of a column, or every tuple of a `joint` group, is below `--min-count`, `synthesize` prints a warning: the column falls back to its faker or type-based generator (filler text for an untyped string column), and the joint group to independent columns, or the run aborts under `--strict-relationships`. Small or highly varied sources hit this often; lower `--min-count` if the fallback isn't acceptable.
 >
+> `--report <file>` ([#5068](https://github.com/dathere/qsv/pull/5068)) writes a JSON summary of what a run reproduced: how many synthetic rows exactly match a source row (`exact_matches`, `exact_match_rate`), and the values and `joint` tuples `--min-count` dropped per column or group (`suppressed`). Numbers and dates are compared by value, so `2020-01-05` matches a source `01/05/2020`; other columns are compared as text. A row with a float, free-text or faker column rarely matches exactly, so a low rate alone does not show the output is private. A joint group that fell back to independent columns is listed along with each of its columns, so the same rows can be counted more than once. It takes one extra pass over the input; the CSV output is unchanged.
+>
 > Review the output before sharing it, or training on it, as de-identified data.
 
 > [!IMPORTANT]
