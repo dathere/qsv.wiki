@@ -396,7 +396,7 @@ Generate a statistically-faithful synthetic CSV from a real one — same value m
 
 `synthesize` runs `stats` and `frequency` against the source under the hood, then emits N rows that reproduce per-column attributes:
 
-- **Categorical / low-cardinality columns** are rebuilt by frequency-weighted sampling of the *real* value set — cardinality, weights, and repetition structure preserved exactly.
+- **Categorical / low-cardinality columns** are rebuilt by frequency-weighted sampling of the *real* value set — cardinality, weights, and repetition structure preserved, minus values rarer than `--min-count` (default 5).
 - **Numeric and date/datetime columns** are reproduced with quartile buckets, so the *shape* of the distribution (not just min/max) is preserved.
 - **Null ratios** are matched per column.
 - **Unstructured text columns** that carry string-length stats (min/max/avg/stddev) get values truncated to the source's character-length distribution.
@@ -404,12 +404,14 @@ Generate a statistically-faithful synthetic CSV from a real one — same value m
 Layer in a Data Dictionary from `describegpt --dictionary --infer-content-type --format JSON` and each column's [Content Type](#content-types--semantic-column-labels) picks a realistic [fake-rs](https://github.com/cksac/fake-rs) faker — `email`, `phone`, `street_address`, `uuid`, etc. — for non-enumerable columns. `--locale` picks from 14 fake-rs locales (`en`, `fr_fr`, `de_de`, `it_it`, `pt_br`, `pt_pt`, `ja_jp`, `zh_cn`, `zh_tw`, `ar_sa`, `cy_gb`, `fa_ir`, `nl_nl`, `tr_tr`).
 
 > [!WARNING]
-> **Synthetic output is not anonymized.** It can contain real values and real value combinations copied from the source, including values that occur only once ([#5064](https://github.com/dathere/qsv/pull/5064)):
+> **Synthetic output is not anonymized.** It can contain real values and real value combinations copied from the source ([#5064](https://github.com/dathere/qsv/pull/5064)). By default, values and `joint` tuples seen fewer than 5 times are dropped from the real values `synthesize` samples (`--min-count`, [#5066](https://github.com/dathere/qsv/pull/5066)). That limits copying but does not stop it:
 >
-> - Every value of a column fully enumerated by `frequency` (cardinality within `--freq-limit`, default 100) is emitted verbatim, rare values included. `--freq-limit 0` removes that cap, so any column that is not all-unique can be reproduced from its real values.
+> - A column fully enumerated by `frequency` (cardinality within `--freq-limit`, default 100) is sampled from its real values, so any value at or above `--min-count` can be emitted verbatim. `--freq-limit 0` removes that cap, so any column that is not all-unique can be reproduced from its real values. `--min-count 1` lets values that occur only once through as well.
 > - With a Data Dictionary, enumerated name, email, address and other structured-faker columns still emit their real values unless you set `--consistent-fakes`. That option only covers columns with up to 100,000 distinct values; larger enumerated columns stay real.
-> - A `joint` relationship emits whole real value-tuples (e.g. a rare city/zip/age combination), up to `--joint-cardinality-cap`, even when a member column is far above `--freq-limit`.
-> - Numeric and date ranges span the real min and max, so a lone outlier reappears at or near its real value. Dates can land on it exactly.
+> - A `joint` relationship emits whole real value-tuples (e.g. a city/zip/age combination) seen at least `--min-count` times, even when a member column is far above `--freq-limit`.
+> - Numeric and date ranges span the real min and max, so a lone outlier can reappear at or near its real value. Dates can land on it exactly. An enumerated numeric or date column whose values were all dropped by `--min-count` falls back to this range, which for a narrow integer or date column covers its real values.
+>
+> When every value of a column, or every tuple of a `joint` group, is below `--min-count`, `synthesize` prints a warning: the column falls back to its faker or type-based generator (filler text for an untyped string column), and the joint group to independent columns, or the run aborts under `--strict-relationships`. Small or highly varied sources hit this often; lower `--min-count` if the fallback isn't acceptable.
 >
 > Review the output before sharing it, or training on it, as de-identified data.
 

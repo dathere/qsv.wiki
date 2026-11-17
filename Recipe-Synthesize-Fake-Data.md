@@ -9,7 +9,7 @@
 You need to share a CSV with a partner, a contractor, an interview candidate, or a public demo — but it contains real customer data. You want the *shape* of the data preserved (distributions, null rates, value cardinality, column types) and the *content* faked-but-realistic (`email` columns get real-looking emails, `state_abbr` columns get real US state abbreviations, `zip_code` columns get five digits).
 
 > [!WARNING]
-> `synthesize` output is **not anonymized**. Rare real values, and whole real `joint` tuples, can be copied into it. Use `--consistent-fakes` for structured columns, and review the output before sharing it. See the [privacy warning](AI-and-Documentation#synthesize) for the full list.
+> `synthesize` output is **not anonymized**. Real values and whole real `joint` tuples can be copied into it. By default, values and tuples seen fewer than 5 times are dropped (`--min-count`), but commoner ones and numeric/date outliers can still appear. Use `--consistent-fakes` for structured columns, and review the output before sharing it. See the [privacy warning](AI-and-Documentation#synthesize) for the full list.
 
 Concretely:
 
