@@ -397,7 +397,7 @@ Generate a statistically-faithful synthetic CSV from a real one — same value m
 `synthesize` runs `stats` and `frequency` against the source under the hood, then emits N rows that reproduce per-column attributes:
 
 - **Categorical / low-cardinality columns** are rebuilt by frequency-weighted sampling of the *real* value set — cardinality, weights, and repetition structure preserved, minus values rarer than `--min-count` (default 5).
-- **Numeric and date/datetime columns** are reproduced with quartile buckets, so the *shape* of the distribution (not just min/max) is preserved.
+- **Numeric and date/datetime columns** are reproduced with quartile buckets, so the *shape* of the distribution (not just min/max) is preserved. The range ends are trimmed by `--min-count` so outliers don't reappear.
 - **Null ratios** are matched per column.
 - **Unstructured text columns** that carry string-length stats (min/max/avg/stddev) get values truncated to the source's character-length distribution.
 
@@ -409,7 +409,7 @@ Layer in a Data Dictionary from `describegpt --dictionary --infer-content-type -
 > - A column fully enumerated by `frequency` (cardinality within `--freq-limit`, default 100) is sampled from its real values, so any value at or above `--min-count` can be emitted verbatim. `--freq-limit 0` removes that cap, so any column that is not all-unique can be reproduced from its real values. `--min-count 1` lets values that occur only once through as well.
 > - With a Data Dictionary, enumerated name, email, address and other structured-faker columns still emit their real values unless you set `--consistent-fakes`. That option only covers columns with up to 100,000 distinct values; larger enumerated columns stay real.
 > - A `joint` relationship emits whole real value-tuples (e.g. a city/zip/age combination) seen at least `--min-count` times, even when a member column is far above `--freq-limit`.
-> - Numeric and date ranges span the real min and max, so a lone outlier can reappear at or near its real value. Dates can land on it exactly. An enumerated numeric or date column whose values were all dropped by `--min-count` falls back to this range, which for a narrow integer or date column covers its real values.
+> - Numeric and date ranges, and the gaps of `ordered` relationships, are trimmed to their k-th smallest and k-th largest values ([#5067](https://github.com/dathere/qsv/pull/5067)), so at least `--min-count` rows lie at or beyond each end and a lone outlier no longer sets the range. The ends are still real values, and values inside the range are drawn uniformly per quartile, so integers and dates can land exactly on real values; in a narrow column (e.g. ages 21–40) only the ends move. A numeric or date column with fewer than 2k−1 non-null values (9 at the default) is left empty, with a warning. With `--min-count 1` the range is the real min and max.
 >
 > When every value of a column, or every tuple of a `joint` group, is below `--min-count`, `synthesize` prints a warning: the column falls back to its faker or type-based generator (filler text for an untyped string column), and the joint group to independent columns, or the run aborts under `--strict-relationships`. Small or highly varied sources hit this often; lower `--min-count` if the fallback isn't acceptable.
 >
