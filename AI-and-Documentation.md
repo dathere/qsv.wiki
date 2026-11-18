@@ -432,7 +432,7 @@ Layer in a Data Dictionary from `describegpt --dictionary --infer-content-type -
 qsv synthesize data.csv -n 1000 --seed 42 > synthetic.csv
 ```
 
-The `--seed` flag makes the output fully reproducible — same seed, same file, every time.
+The `--seed` flag makes the output fully reproducible — same seed, same file, every time, whatever `--jobs` is set to. Rows are generated in parallel, in fixed blocks of 8,192 rows. The one exception: if `stats` uses approximate estimators (asked for via `--stats-options`, or switched on by `stats` itself when the input won't fit in memory), rows can differ between `--jobs` settings.
 
 **Example: realistic fakes via a Content-Type-tagged dictionary**
 

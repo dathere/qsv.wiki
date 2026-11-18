@@ -90,7 +90,7 @@ What happens:
 
 - `--dictionary customers.dict.json` plugs in the Content Types from step 2, so columns get realistic fakes from [fake-rs](https://github.com/cksac/fake-rs) (real-looking emails, names, addresses, phone numbers).
 - `--locale en` picks US-flavored fakes. Switch to `fr_fr`, `de_de`, `ja_jp`, `pt_br`, etc. for regional flavors (14 locales supported).
-- `--seed 42` — fully reproducible: same seed, same input, same output.
+- `--seed 42` — fully reproducible: same seed, same input, same output, at any `--jobs` setting. Rows are generated in parallel, in fixed blocks of 8,192 rows. The one exception: if `stats` uses approximate estimators (asked for via `--stats-options`, or switched on by `stats` itself when the input won't fit in memory), rows can differ between `--jobs` settings.
 - `-n 1000` — produce 1,000 synthetic rows from the 6-row source. Numeric and date columns are reproduced from quartile buckets of the source's distribution, so larger N just gets a denser sample of the same shape.
 
 ### 4. Verify the shape matches
