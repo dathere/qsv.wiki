@@ -174,6 +174,7 @@ Polars commands respect [Polars's own env vars](https://github.com/pola-rs/polar
 - **`POLARS_BACKTRACE_IN_ERR`** — include backtrace in Polars errors
 - **`QSV_POLARS_FLOAT_PRECISION`** — float precision for Polars → CSV conversion (Avro, Arrow, Parquet, JSON, JSONL). It does not apply to gz/zlib/zst compressed CSVs, which are decompressed as-is ([#4901](https://github.com/dathere/qsv/pull/4901)).
 - **`QSV_POLARS_DECIMAL_SCALE`** — Polars Decimal scale (default 5)
+- **`QSV_SQL_DISABLE_FILE_WRITES`** — if set, Polars SQL can't write files itself: [`COPY … TO '<file>'`](SQL-and-Polars#writing-files-from-sql-copy--to) fails with "writing files is disabled by QSV_SQL_DISABLE_FILE_WRITES" in `sqlp`, `joinp --sql-filter`, `profile` and `scoresql`. Reading files and `--output` are unaffected. A `.env` file can turn it on but not off. The MCP server sets it in plugin mode. *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 
 ## MCP server (qsvmcp only)
 
@@ -198,6 +199,7 @@ Key ones:
 - **`QSV_MCP_MAX_FILES_PER_LISTING`** — max files returned in one directory listing (default 1,000)
 - **`QSV_MCP_CONVERTED_LIFO_SIZE_GB`** — size cap for the converted-file cache (Excel→CSV, JSONL→CSV) in GB, LIFO eviction (default 1.0)
 - **`QSV_MCP_DUCKDB_BIN_PATH`** — full path to the DuckDB binary (default: auto-detect from `PATH`)
+- **`QSV_MCP_SQL_FILE_WRITES`** — whether SQL run through the server may write files itself (`COPY … TO '<file>'`, DuckDB `EXPORT DATABASE`), where the query rather than `output_file` picks the target. When `false`, the server sets `QSV_SQL_DISABLE_FILE_WRITES=1` for qsv and runs SQL that may contain those statements on Polars `sqlp` instead of DuckDB (default `false` in plugin mode, else `true`). See [MCP Server → Security model](MCP-Server#security-model). *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 - **`QSV_MCP_NOTIFY_UPDATES`** — log update notifications when a new version is available (default `true`)
 - **`QSV_MCP_AUTO_REGENERATE_SKILLS`** — run `qsv --update-mcp-skills` automatically when the qsv version changes (default `false`)
 - **`QSV_MCP_GITHUB_REPO`** — repository used for update checks (default `dathere/qsv`)
