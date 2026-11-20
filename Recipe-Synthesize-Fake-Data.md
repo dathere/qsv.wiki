@@ -97,6 +97,7 @@ What happens:
 - To split the output into several files, add `--rows-per-file <n>` with a `{}` in the output name, e.g. `--rows-per-file 100000 -o synthetic_{}.parquet`. As in `qsv split`, `{}` becomes each file's zero-based first row number, zero-padded (`synthetic_000000.parquet`, `synthetic_100000.parquet`, …), and the files join back into the same rows a single run writes. *(Unreleased, after 29.0.0)*
 - `-n 1000` — produce 1,000 synthetic rows from the 6-row source. Numeric and date columns are reproduced from quartile buckets of the source's distribution, so larger N just gets a denser sample of the same shape.
 - To follow a skewed or long-tailed column more closely, add `--quantiles 20` (or 10, 25, 50, 100). The default of 4 cuts at the quartiles; more buckets cut at real percentiles of the source. A column with too few values for each bucket to hold more than `--min-count` of them gets fewer buckets. *(Unreleased, after 29.0.0)*
+- Float columns keep the source's decimal places: each synthetic value is rounded to the most places the column shows (a 2-place price prints `106.86`, not `106.85678552041723`), in its shortest form, so trailing zeros are dropped. *(Unreleased, after 29.0.0)*
 
 ### 4. Verify the shape matches
 
@@ -128,7 +129,7 @@ qsv synthesize customers.csv --dictionary customers.dict.json \
 jq .privacy customers-fake.report.json
 ```
 
-`privacy.exact_matches` counts synthetic rows identical to a source row (numbers and dates compared by value), and `privacy.suppressed` lists the values and `joint` tuples `--min-count` dropped. A low match rate is not proof of privacy: a row with a float, free-text or faker column rarely matches exactly. The CSV is the same with or without `--report`.
+`privacy.exact_matches` counts synthetic rows identical to a source row (numbers and dates compared by value), and `privacy.suppressed` lists the values and `joint` tuples `--min-count` dropped. A low match rate is not proof of privacy: a row with a free-text or faker column rarely matches exactly. Float columns no longer prevent a match: floats are rounded to the source's decimal places, so they can land exactly on real values. *(Unreleased, after 29.0.0)* The CSV is the same with or without `--report`.
 
 ## Variations
 
