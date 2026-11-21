@@ -184,6 +184,32 @@ QSV_LLM_APIKEY="$OPENAI_API_KEY" qsv synthesize customers.csv \
 
 One-shot equivalent of steps 2 + 3. Note this runs `describegpt --dictionary --infer-content-type` internally (without `--two-pass`). That still infers the `relationships` array, so related columns stay consistent. Generate the dictionary explicitly as in step 2 if you want `--two-pass`'s refined Content Types, or want to review the relationships before synthesizing.
 
+### Find relationships without an LLM (`--discover-relationships`)
+
+*(Unreleased, after 29.0.0)*
+
+```bash
+qsv synthesize NYC311-500.csv --seed 42 -n 1000 \
+  --discover-relationships nyc311.dict.json -o nyc311-fake.csv
+```
+
+`--discover-relationships <file>` scores column pairs in the source, uses the groups it finds in this run, and writes them to `<file>` for review, each with a `score`. `<file>` is your `--dictionary` (or the `--infer-content-type` one) with the groups appended to its `relationships`; without a dictionary it holds only the groups. Rerunning with `--dictionary <file>` writes the same bytes, so you can review or edit the groups and keep using the file.
+
+On [`NYC311-500.csv`](https://github.com/dathere/qsv/blob/master/resources/test/NYC311-500.csv) (500 rows of NYC 311 data) it finds:
+
+- `ordered`: `Created Date` → `Closed Date` (score 0.9971), so no synthetic row closes before it was created
+- `correlated`: `X Coordinate (State Plane)`/`Longitude` and `Y Coordinate (State Plane)`/`Latitude` (1.0), `Incident Zip`/`BBL` (0.7603)
+- `joint`: `City`/`Borough`/`Park Borough` (0.81), `Agency`/`Agency Name`/`Facility Type` (0.7459)
+
+How pairs are scored:
+
+- **`joint`:** bias-corrected Cramér's V of 0.7 or more, between columns that sample 2 to 50 enumerated values. The group must keep 80% of rows in value-tuples seen at least `--min-count` times.
+- **`correlated`** (numeric) and **`ordered`** (dates): an absolute Spearman's rho of 0.7 or more. An `ordered` pair also needs the later date to come first in at most 1% of the sampled rows holding both, overlapping ranges, blanks in the same rows for all but at most 5% of rows (checked on the sample and on the whole input's blank counts), and the same dictionary date format, or none on either, because the group writes every member in its anchor's format.
+- Columns with a faker Content Type, filler text, constant and all-unique integer columns, and the [`--target`](#keep-each-classs-distributions---target) are never proposed. Relationships the dictionary already declares win, and discovery leaves their columns alone. Groups don't share columns and hold up to 8.
+- Scores read at most 100,000 rows (at a fixed stride beyond that) and 64 columns of each kind, with no randomness, so the result is the same at any `--jobs` and in every `--shard` slice.
+
+`--discover-relationships` can't be combined with `--model`, `--no-relationships` or `--strict-relationships`; the last would abort on a found group the source only nearly satisfies. It is a CLI option only; the MCP server doesn't expose it.
+
 ### Locale switching
 
 ```bash
@@ -202,7 +228,7 @@ Supported locales: `en`, `fr_fr`, `de_de`, `it_it`, `pt_br`, `pt_pt`, `ja_jp`, `
 
 ## Caveats
 
-- **Only declared relationships are modeled.** Columns outside the dictionary's `relationships` array are generated independently: if `monthly_spend_usd` and `plan` are related in the source but no relationship names them, `synthesize` won't preserve that. A `joint` relationship keeps real categorical combinations (e.g. `state_abbr` + `zip_code`), and a `correlated` one preserves correlation between numeric columns — see [AI & Documentation → `synthesize`](AI-and-Documentation#synthesize). To keep every column's distribution within the classes of one column, such as a label, use [`--target`](#keep-each-classs-distributions---target). *(Unreleased, after 29.0.0)*
+- **Only declared or discovered relationships are modeled.** Columns outside the dictionary's `relationships` array, and outside the groups [`--discover-relationships`](#find-relationships-without-an-llm---discover-relationships) finds *(Unreleased, after 29.0.0)*, are generated independently: if `monthly_spend_usd` and `plan` are related in the source but no relationship names them, `synthesize` won't preserve that. A `joint` relationship keeps real categorical combinations (e.g. `state_abbr` + `zip_code`), and a `correlated` one preserves correlation between numeric columns — see [AI & Documentation → `synthesize`](AI-and-Documentation#synthesize). To keep every column's distribution within the classes of one column, such as a label, use [`--target`](#keep-each-classs-distributions---target). *(Unreleased, after 29.0.0)*
 - **Non-UTF8 input works, but invalid bytes are replaced.** They are written as U+FFFD (`�`), as `stats` reports them, so `--report` still counts a copied row as an exact match. A non-UTF8 header is refused by `stats`. *(Unreleased, after 29.0.0)*
 - **High-cardinality faker columns** (cardinality above the internal 100,000 cap) generate a fresh fake per row, so distinct count is approximate rather than exact for those columns.
 - **Structured fakers ignore length stats.** A `length`-stat truncation rule only applies to unstructured text columns (`lorem_*`, `free_text`, no-faker fallback). Structured fakers (`email`, `uuid`, `phone`, address parts) emit their natural format unmodified — truncating them would break the format.

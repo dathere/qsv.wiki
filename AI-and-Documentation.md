@@ -418,10 +418,10 @@ Layer in a Data Dictionary from `describegpt --dictionary --infer-content-type -
 > Review the output before sharing it, or training on it, as de-identified data.
 
 > [!IMPORTANT]
-> **Cross-column relationships are modeled only when the Data Dictionary declares them.** Without a `relationships` array, every column is generated independently. `describegpt --dictionary --infer-content-type --format JSON` has the LLM infer that array, or you can write it by hand. `synthesize` then generates the named columns together:
+> **Cross-column relationships are modeled only when the Data Dictionary declares them, or `--discover-relationships` finds them.** Without either, every column is generated independently. `describegpt --dictionary --infer-content-type --format JSON` has the LLM infer the `relationships` array, or you can write it by hand. `--discover-relationships <file>` finds `joint`, `correlated` and `ordered` groups statistically, with no LLM, and writes them to `<file>` for review (see [Recipe: Synthesize Fake Data](Recipe-Synthesize-Fake-Data#find-relationships-without-an-llm---discover-relationships)). *(Unreleased, after 29.0.0)* `synthesize` then generates the named columns together:
 >
 > - `joint`: whole value-tuples (e.g. `city`/`state`/`zip`) are sampled from the source by frequency, so only real combinations are emitted.
-> - `ordered`: later columns keep their order after an anchor column (e.g. `created_date` ≤ `closed_date`), using gaps learned from the source.
+> - `ordered`: later columns keep their order after an anchor column (e.g. `created_date` ≤ `closed_date`), using gaps learned from the source. Source dates may be in any form `stats` types as a date (e.g. `04/18/2019 09:55:45 PM`), honoring `--prefer-dmy`. *(Unreleased, after 29.0.0)*
 > - `correlated`: a Gaussian copula preserves the correlation between numeric columns without changing each column's own distribution.
 >
 > Other kinds (such as `describegpt`'s `pipeline`) are skipped with a warning, and a column can belong to only one relationship (the first one listed wins). `--no-relationships` turns all of this off. [`describegpt --two-pass`](#--two-pass-cross-field-refinement) is optional: it refines labels and Content Types with cross-field context but is not needed for relationships.
