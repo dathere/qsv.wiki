@@ -87,9 +87,6 @@ Any file access outside the working directory + allowed directories is **denied*
 
 **SQL file writes** *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)* SQL can write files itself, to a path the query names (`COPY … TO '<file>'`, DuckDB `EXPORT DATABASE`). In plugin mode (Cowork and the Claude Code plugin) the server blocks this by default: it sets `QSV_SQL_DISABLE_FILE_WRITES` for qsv, and it never sends SQL that may contain `COPY … TO` or `EXPORT DATABASE` to DuckDB, so such SQL runs on Polars `sqlp`, which refuses it. Other clients and the Desktop extension allow SQL file writes. `QSV_MCP_SQL_FILE_WRITES=true|false` overrides the default.
 
-> [!WARNING]
-> Known gap ([dathere/qsv#5082](https://github.com/dathere/qsv/issues/5082)): with DuckDB installed, `ATTACH 'new.db'` followed by `CREATE TABLE` can still create and fill a file in plugin mode.
-
 For Claude Desktop Extension mode, an additional flag `MCPB_EXTENSION_MODE=true` enforces stricter checks (qsv binary must be fully qualified, version must be ≥ 17.0.0).
 
 ## Concurrency & limits
