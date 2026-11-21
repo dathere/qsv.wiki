@@ -426,6 +426,8 @@ Layer in a Data Dictionary from `describegpt --dictionary --infer-content-type -
 >
 > Other kinds (such as `describegpt`'s `pipeline`) are skipped with a warning, and a column can belong to only one relationship (the first one listed wins). `--no-relationships` turns all of this off. [`describegpt --two-pass`](#--two-pass-cross-field-refinement) is optional: it refines labels and Content Types with cross-field context but is not needed for relationships.
 
+**Per-class generation.** `--target <col>` generates the other columns conditionally on the class of `<col>` (e.g. a label to train a classifier on), so each column keeps its distribution within each class. See [Recipe: Synthesize Fake Data → `--target`](Recipe-Synthesize-Fake-Data#keep-each-classs-distributions---target). *(Unreleased, after 29.0.0)*
+
 **Example: pure statistical synthesis — no LLM needed**
 
 ```bash

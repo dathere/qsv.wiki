@@ -146,6 +146,24 @@ qsv synthesize customers.csv \
 
 For deidentified synthesis where you want **stable joins** on the faked columns: with `--consistent-fakes`, the same source value always produces the same fake (for structured-faker columns with bounded cardinality). Useful when you want to share a synthetic CSV that two parties can still join on a faked key.
 
+### Keep each class's distributions (`--target`)
+
+*(Unreleased, after 29.0.0)*
+
+To train a classifier on synthetic data, the other columns must keep their distributions *within* each class of the label, not just overall. `--target <col>` does this: each synthetic row first draws a class of `<col>` by its share of the source rows, then fills every other column from that class's own profile.
+
+```bash
+qsv synthesize transactions.csv --target is_fraud --seed 42 -n 20000 > transactions-fake.csv
+```
+
+On a 10%-fraud source where fraud rows have about 10× larger amounts (mean `amount` 50 vs 466), the synthetic rows keep that split (50 vs 472). Without `--target`, both classes come out near 150, because `amount` is drawn from the whole column.
+
+- **Classes:** a column with at most 50 distinct values is split by value, and an empty value is a class of its own. A numeric column with more values is split by its quantile buckets (see `--quantiles`). Any other column is refused.
+- **Small classes:** a class seen in fewer than `--min-count` rows is dropped and its share redistributed; `--report` lists it. A numeric or date column needs at least 2k−1 values in a class (k = `--min-count`), so at the default of 5 a class of fewer than 9 rows takes those columns from the whole input instead. Lower `--min-count` to profile small classes only if that is acceptable for privacy.
+- **Fakes and relationships:** fake-value columns use the whole-input generator, so `--consistent-fakes` keeps one fake per source value across classes. A column that is blank throughout a class stays blank. Relationships that name `<col>` drop it from their members, and each class fits them (and, with `--strict-relationships`, enforces them) on its own rows.
+- **Cost:** `stats` and `frequency` run once more per class.
+- **Models:** a model saved with `--save-model` holds the per-class profiles and class values, so share it as carefully as the output. Generate from it with `--model` alone: `--target` can't be combined with `--model`, because the model already carries it.
+
 ### Skip the LLM entirely
 
 ```bash
@@ -184,7 +202,8 @@ Supported locales: `en`, `fr_fr`, `de_de`, `it_it`, `pt_br`, `pt_pt`, `ja_jp`, `
 
 ## Caveats
 
-- **Only declared relationships are modeled.** Columns outside the dictionary's `relationships` array are generated independently: if `monthly_spend_usd` and `plan` are related in the source but no relationship names them, `synthesize` won't preserve that. A `joint` relationship keeps real categorical combinations (e.g. `state_abbr` + `zip_code`), and a `correlated` one preserves correlation between numeric columns — see [AI & Documentation → `synthesize`](AI-and-Documentation#synthesize).
+- **Only declared relationships are modeled.** Columns outside the dictionary's `relationships` array are generated independently: if `monthly_spend_usd` and `plan` are related in the source but no relationship names them, `synthesize` won't preserve that. A `joint` relationship keeps real categorical combinations (e.g. `state_abbr` + `zip_code`), and a `correlated` one preserves correlation between numeric columns — see [AI & Documentation → `synthesize`](AI-and-Documentation#synthesize). To keep every column's distribution within the classes of one column, such as a label, use [`--target`](#keep-each-classs-distributions---target). *(Unreleased, after 29.0.0)*
+- **Non-UTF8 input works, but invalid bytes are replaced.** They are written as U+FFFD (`�`), as `stats` reports them, so `--report` still counts a copied row as an exact match. A non-UTF8 header is refused by `stats`. *(Unreleased, after 29.0.0)*
 - **High-cardinality faker columns** (cardinality above the internal 100,000 cap) generate a fresh fake per row, so distinct count is approximate rather than exact for those columns.
 - **Structured fakers ignore length stats.** A `length`-stat truncation rule only applies to unstructured text columns (`lorem_*`, `free_text`, no-faker fallback). Structured fakers (`email`, `uuid`, `phone`, address parts) emit their natural format unmodified — truncating them would break the format.
 
