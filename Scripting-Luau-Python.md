@@ -8,7 +8,7 @@
 
 When SQL, joins, and `apply` aren't enough, drop into a scripting language. qsv ships **two embedded DSLs** plus a shell-out command and a templating engine:
 
-- **`luau`** — qsv's flagship DSL, a Luau 0.728 interpreter with BEGIN/MAIN/END blocks, random-access mode, lookup-table helpers, and ~30 qsv-specific helper functions. Available in feature-capable and `qsvdp` builds.
+- **`luau`** — qsv's flagship DSL, a Luau 0.745 interpreter with BEGIN/MAIN/END blocks, random-access mode, lookup-table helpers, and ~30 qsv-specific helper functions. Available in feature-capable and `qsvdp` builds.
 - **`py`** — Python expressions per row, including f-strings. Requires Python 3.11+ and the `qsvpy311/312/313/314` binary variant.
 - **`foreach`** — shell out a command per row. The escape hatch when neither DSL fits.
 - **`template`** — MiniJinja render CSV rows into any text shape (HTML, Markdown, SQL, prompts, …).
@@ -26,12 +26,14 @@ For deep-dives: [`docs/INTERPRETERS.md`](https://github.com/dathere/qsv/blob/mas
 
 ## `luau`
 
-qsv's flagship DSL — a [Luau 0.728](https://luau-lang.org) interpreter that runs a script for every (or any) row. It's fast (millions of rows/sec on simple expressions) and ships in `feature_capable` **and** `qsvdp` builds. Two subcommands:
+qsv's flagship DSL — a [Luau 0.745](https://github.com/luau-lang/luau/releases/tag/0.745) interpreter that runs a script for every (or any) row. It's fast (millions of rows/sec on simple expressions) and ships in `feature_capable` **and** `qsvdp` builds. Two subcommands:
 
 - **`map`** — add one or more computed columns
 - **`filter`** — keep rows where the script returns a truthy value
 
 The result of a `map` script becomes the new column's value; a `filter` script's return decides whether the row survives. The END block's return goes to **stderr**, not the output CSV.
+
+*(Unreleased, after 29.0.0: [dathere/qsv#5101](https://github.com/dathere/qsv/pull/5101). Luau moves to [0.748](https://github.com/luau-lang/luau/releases/tag/0.748), which removes Luau's experimental 64-bit `integer` library: the global `integer` is `nil`, so scripts that call `integer.*` fail. Use plain Luau numbers instead; they're doubles, exact for integers up to 2^53.)*
 
 > For the full flag list see [`/docs/help/luau.md`](https://github.com/dathere/qsv/blob/master/docs/help/luau.md); the subsections below are the **workflow** view. The examples use a small `data.csv` with `letter,Amount` columns (mirroring [`tests/test_luau.rs`](https://github.com/dathere/qsv/blob/master/tests/test_luau.rs)).
 
