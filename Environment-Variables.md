@@ -140,7 +140,7 @@ See [Visualization](Visualization).
 
 ## Date parsing
 
-- **`QSV_PREFER_DMY`** — parse dates as DMY instead of MDY (affects `datefmt`, `frequency`, `joinp`, `moarstats`, `pivotp`, `sample`, `schema`, `sniff`, `stats`, `tojsonl`)
+- **`QSV_PREFER_DMY`** — parse dates as DMY instead of MDY (affects `datefmt`, `frequency`, `joinp`, `moarstats`, `pivotp`, `sample`, `schema`, `sniff`, `stats`, `timebucketp` *(unreleased)*, `tojsonl`)
 
 ## Regex
 
