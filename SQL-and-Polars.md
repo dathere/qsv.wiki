@@ -756,7 +756,7 @@ A new window starts every `--every` and spans `--period` (default: `--every`), s
 - `--closed` picks which boundaries are inclusive: `left` (default), `right`, `both` or `none`.
 - `--boundaries` adds `_lower_boundary` and `_upper_boundary` columns.
 
-Durations are an integer and a unit, and units combine (`1h30m`): `ns`, `us`, `ms`, `s`, `m` (minute), `h`, `d`, `w`, `mo` (calendar month), `q`, `y`, and `i` (index units, integer indexes only: `--every 2i` makes windows 0, 2, 4, …). `d`, `w`, `mo`, `q` and `y` respect month lengths. A negative duration such as `--offset=-30m` is safest written with `=`.
+Durations are an integer and a unit, and units combine (`1h30m`): `ns`, `us`, `ms`, `s`, `m` (minute), `h`, `d`, `w`, `mo` (calendar month), `q`, `y`, and `i` (index units, for integer index columns only: `3i` spans 3). `d`, `w`, `mo`, `q` and `y` respect month lengths. A leading minus makes a duration negative, as in `--offset -30m`.
 
 ```bash
 # hourly sales totals, plus the number of rows in each hour
@@ -767,7 +767,7 @@ qsv timebucketp --index ts --every 1h --agg sum:sales,len sales.csv
 qsv timebucketp -i ts --every 15m --period 1h --by station --agg mean:temp,max:temp readings.csv
 
 # hourly windows on the half hour
-qsv timebucketp -i ts --every 1h --offset=-30m sales.csv
+qsv timebucketp -i ts --every 1h --offset -30m sales.csv
 
 # weekly row counts, weeks starting on Monday, empty weeks as 0
 qsv timebucketp -i date --every 1w --start-by monday --fill-gaps events.csv
