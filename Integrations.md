@@ -156,7 +156,7 @@ jobs:
       - name: Validate
         run: |
           qsv validate data/customers.csv data/customers.schema.json
-          if [ -f data/customers.csv.invalid.csv ]; then
+          if [ -f data/customers.csv.invalid ]; then
             echo "::error::Validation failed; see data/customers.csv.validation-errors.tsv"
             exit 1
           fi

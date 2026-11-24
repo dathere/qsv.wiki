@@ -71,7 +71,7 @@ qsv schema stage1_clean.csv      # produces stage1_clean.csv.schema.json
 
 # 3.3: Validate the data against the schema
 qsv validate stage1_clean.csv stage1_clean.csv.schema.json
-# Exit 0 = clean. Non-zero = .invalid.csv + .validation-errors.tsv produced.
+# Exit 0 = clean. Non-zero = .invalid + .validation-errors.tsv produced.
 ```
 
 ### Stage 4 — analyze

@@ -15,7 +15,7 @@ For the deep-dive, see [`docs/Validate.md`](https://github.com/dathere/qsv/blob/
 | If you want to… | Use | Notes |
 |---|---|---|
 | Check a CSV is valid RFC 4180 + UTF-8 | `validate` (no schema) | Run before commands that assume well-formed input (especially `stats`) |
-| Validate against a JSON Schema 2020-12 spec | `validate <data.csv> <schema.json>` | Outputs `.valid.csv`, `.invalid.csv`, `.validation-errors.tsv` |
+| Validate against a JSON Schema 2020-12 spec | `validate <data.csv> <schema.json>` | Outputs `.valid`, `.invalid`, `.validation-errors.tsv` |
 | Generate a JSON Schema from representative data | `schema` | `.schema.json` sidecar; edit to tighten rules |
 | Get a JSON Schema for a SAS / Stata / SPSS file from its *own* metadata | [`readstat --dictionary`](Conversion-and-IO#a-data-dictionary-from-the-files-own-metadata) | Variable & value labels, declared missing values; `enum` only when labels cover every value, so `validate` never rejects the data it describes. No LLM |
 | Generate a Polars schema for `sqlp` / `joinp` / `pivotp` | `schema --polars` | `.pschema.json` sidecar; speeds up Polars commands |
@@ -31,8 +31,8 @@ Without a schema argument, `validate` just verifies RFC 4180 conformance and UTF
 *(Unreleased, after 29.0.0: [dathere/qsv#5104](https://github.com/dathere/qsv/pull/5104).)* For CSV that uses another quote character, escapes quotes as `\"` instead of `""`, or has no quoting at all, pass `--quote <char>`, `--escape <char>` or `--no-quoting`. The valid and invalid split files are still written with standard `"` quoting. JSONL and Parquet inputs ignore these options.
 
 With a schema, three output files are produced:
-- `<input>.valid.csv` — rows that passed
-- `<input>.invalid.csv` — rows that failed
+- `<input>.valid` — rows that passed
+- `<input>.invalid` — rows that failed
 - `<input>.validation-errors.tsv` — `row_number, field, error` for every failure
 
 One custom **format** and two custom **keywords** beyond stock JSON Schema 2020-12:
@@ -61,7 +61,7 @@ qsv validate --split-ragged data.csv
 
 It returns a **non-zero exit code** when any ragged row is found, so it still fails a pipeline while handing you both halves of the file. Only column-count mismatches are diverted — malformed quoting and non-UTF-8 data still abort.
 
-`validate` has no parser-config options of its own, but it honors the global `QSV_COMMENT_CHAR` in **both** modes. Commented lines (including a commented header) are skipped and are *not* written to the `.valid` file:
+Besides the quoting options above, `validate` honors the global `QSV_COMMENT_CHAR` in **both** modes. Commented lines (including a commented header) are skipped and are *not* written to the `.valid` file:
 
 ```bash
 QSV_COMMENT_CHAR='#' qsv validate --split-ragged data.tsv
@@ -74,7 +74,7 @@ qsv validate \
   NYC_311_SR_2010-2020-sample-1M.csv \
   resources/test/311_Service_Requests_from_2010_to_Present-2022-03-04.csv.schema.json
 ls NYC_311_SR_2010-2020-sample-1M.*
-# .valid.csv  .invalid.csv  .validation-errors.tsv
+# .csv.valid  .csv.invalid  .csv.validation-errors.tsv
 ```
 
 **Example: `dynamicEnum` against a CSV of valid NYC agencies**
@@ -276,7 +276,7 @@ The generated schema has inferred types, min/max ranges (for numerics), date for
 qsv validate \
   NYC_311_SR_2010-2020-sample-1M.csv \
   NYC_311_SR_2010-2020-sample-1M.csv.schema.json
-# Exit code 0; no .invalid.csv or .validation-errors.tsv produced
+# Exit code 0; no .invalid or .validation-errors.tsv produced
 ```
 
 **Example: Polars schema for speeding up `sqlp`**

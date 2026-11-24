@@ -119,7 +119,7 @@ qsv diff --key 'case_id,fiscal_year' last.csv this.csv > delta.csv
 
 ```bash
 qsv validate this_week.csv contract.schema.json
-if [ -f this_week.csv.invalid.csv ]; then
+if [ -f this_week.csv.invalid ]; then
   echo "::error::Schema validation failed; see this_week.csv.validation-errors.tsv"
   exit 1
 fi

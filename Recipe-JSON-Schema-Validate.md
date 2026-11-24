@@ -106,8 +106,8 @@ When everything passes:
 
 When some rows fail:
 - exit code non-zero
-- `NYC_311_SR_2010-2020-sample-1M.csv.valid.csv` — rows that passed
-- `NYC_311_SR_2010-2020-sample-1M.csv.invalid.csv` — rows that failed
+- `NYC_311_SR_2010-2020-sample-1M.csv.valid` — rows that passed
+- `NYC_311_SR_2010-2020-sample-1M.csv.invalid` — rows that failed
 - `NYC_311_SR_2010-2020-sample-1M.csv.validation-errors.tsv` — one row per error: `row_number, field, error`
 
 On the 1M-row sample, expect **~1.5 seconds** for a clean run on an M2 Pro. The benchmarked peak is **780k rows/sec**.
@@ -220,7 +220,7 @@ qsv/LLM extras (cardinality, null counts, semantic Content Type, …) ride along
 # Inside .github/workflows/data-quality.yml
 - run: |
     qsv validate weekly_export.csv schema.json
-    if [ -f weekly_export.csv.invalid.csv ]; then
+    if [ -f weekly_export.csv.invalid ]; then
       echo "::error::Validation failed. See validation-errors.tsv"
       exit 1
     fi
