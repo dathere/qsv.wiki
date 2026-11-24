@@ -739,7 +739,7 @@ See also: [`/docs/help/pivotp.md`](https://github.com/dathere/qsv/blob/master/do
 
 ## `timebucketp`
 
-*(Unreleased, after 29.0.0: [dathere/qsv#PR_PENDING](https://github.com/dathere/qsv/pull/PR_PENDING).)*
+*(Unreleased, after 29.0.0: [dathere/qsv#5112](https://github.com/dathere/qsv/pull/5112).)*
 
 Bucket time-series CSV data into time windows and aggregate each window, optionally per group. It wraps Polars' `group_by_dynamic` (window mode) and `rolling` (rolling mode). The index column can be a date, a datetime or an integer. Output is CSV, and **stdin is not supported**. `timebucketp` is in `qsv` and `qsvmcp` (where it is also an MCP skill), but not in `qsvlite` or `qsvdp`.
 
@@ -800,6 +800,7 @@ As in the rest of qsv, a text index column is read **month-first**: `01/03/2024`
 - If the first value is ambiguous and a later value only parses the other way, `timebucketp` stops with an error that names the value and suggests `QSV_PREFER_DMY` or `--date-format`.
 - `--date-format` (a strptime format) sets the index format exactly and overrides all of this. A format without time fields, like `%m/%d/%Y`, gives dates; one with time fields, like `"%d.%m.%Y %H:%M"`, gives datetimes.
 - ISO dates stay dates, and ISO datetimes are read as datetimes. Values with a zone or offset (`…Z`, `+02:00`) are read as UTC, as in qsv's other Polars commands.
+- Dates need 4-digit years unless you set `--date-format`: `10/05/24` is an error, and `--date-format %m/%d/%y` reads it as 2024-10-05.
 - An empty index value is an error, and so is a float index.
 
 ```bash
@@ -810,7 +811,7 @@ QSV_PREFER_DMY=1 qsv timebucketp -i d --every 1mo visits.csv
 qsv timebucketp -i d --every 1mo --date-format %d/%m/%Y visits.csv
 ```
 
-Other columns are not read as dates: they keep their text as written, so `first` and `last` return them unchanged (unless a `pschema.json` types them). The exception is a text date column aggregated with `min`, `max`, `mean`, `median` or `quantile`. That column is parsed the same way as the index (month-first unless `QSV_PREFER_DMY`), so it compares as dates and `12/31/2023` no longer ranks above `01/05/2024`. If the same column is also used with `first` or `last`, those come out as ISO dates too.
+Other columns keep their values as written for `first`, `last` and `--by` (unless a `pschema.json` types them). For `min`, `max`, `mean`, `median` and `quantile`, a text column whose every value is a date is parsed the same way as the index (month-first unless `QSV_PREFER_DMY`), so it compares as dates: `12/31/2023` no longer ranks above `01/05/2024`. If any value isn't a date, such as `pending`, the column is compared as plain text.
 
 Like `sqlp`, `joinp` and `pivotp`, `timebucketp` uses a `<filename>.pschema.json` (from [`schema --polars`](Validation-and-Schema#schema)) when present, unless you set a non-default `--infer-len`. A small integer index that the schema types as `UInt8` or `UInt16` is widened automatically.
 
