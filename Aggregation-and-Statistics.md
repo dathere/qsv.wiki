@@ -26,6 +26,8 @@ The headline command. Computes up to 48 summary statistics with **guaranteed** d
 
 A successful run writes a `<filename>.stats.csv` cache file that many other commands reuse (`frequency`, `schema`, `pragmastat`, `pivotp`, `sqlp scoresql`, etc.) — see [Stats Cache & Caching](Stats-Cache-and-Caching).
 
+*(Unreleased, after 29.0.0: [dathere/qsv#5104](https://github.com/dathere/qsv/pull/5104).)* `--quote <char>`, `--escape <char>` and `--no-quoting` read CSV with non-standard quoting, as in [`validate`](Validation-and-Schema#validate). With any of them set, `stats` uses no index, so it doesn't split the file across cores and is slower on big files. A stats cache made with one quoting isn't reused with another. JSONL and Parquet inputs ignore these options.
+
 **Example: full profile of NYC 311 with date and boolean inference**
 
 ```bash

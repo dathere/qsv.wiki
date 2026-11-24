@@ -28,6 +28,8 @@ JSON Schema Validation Draft 2020-12 with the fastest validator in Rust ([jsonsc
 
 Without a schema argument, `validate` just verifies RFC 4180 conformance and UTF-8 — a cheap sanity check before running `stats` (which assumes well-formed input).
 
+*(Unreleased, after 29.0.0: [dathere/qsv#5104](https://github.com/dathere/qsv/pull/5104).)* For CSV that uses another quote character, escapes quotes as `\"` instead of `""`, or has no quoting at all, pass `--quote <char>`, `--escape <char>` or `--no-quoting`. The valid and invalid split files are still written with standard `"` quoting. JSONL and Parquet inputs ignore these options.
+
 With a schema, three output files are produced:
 - `<input>.valid.csv` — rows that passed
 - `<input>.invalid.csv` — rows that failed
