@@ -811,6 +811,9 @@ QSV_PREFER_DMY=1 qsv timebucketp -i d --every 1mo visits.csv
 qsv timebucketp -i d --every 1mo --date-format %d/%m/%Y visits.csv
 ```
 
+> [!WARNING]
+> A `pschema.json` remembers the date order it was made with. If you ran `qsv schema --polars` with `QSV_PREFER_DMY` set, the schema marks day/month columns as dates that are already parsed (`"ts": "Date"`). Later runs then stay day-first even with `QSV_PREFER_DMY` unset: `01/03/2024` still comes out as 2024-03-01. After changing `QSV_PREFER_DMY`, delete or regenerate `<input>.pschema.json` (e.g. `visits.csv.pschema.json`), or pass `--date-format`, which overrides the schema. A schema made without `QSV_PREFER_DMY` records these columns as `String`, so it doesn't fix the order in the other direction.
+
 Other columns keep their values as written for `first`, `last` and `--by` (unless a `pschema.json` types them). For `min`, `max`, `mean`, `median` and `quantile`, a text column whose every value is a date is parsed the same way as the index (month-first unless `QSV_PREFER_DMY`), so it compares as dates: `12/31/2023` no longer ranks above `01/05/2024`. If any value isn't a date, such as `pending`, the column is compared as plain text.
 
 Like `sqlp`, `joinp` and `pivotp`, `timebucketp` uses a `<filename>.pschema.json` (from [`schema --polars`](Validation-and-Schema#schema)) when present, unless you set a non-default `--infer-len`. A small integer index that the schema types as `UInt8` or `UInt16` is widened automatically.

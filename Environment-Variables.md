@@ -140,7 +140,7 @@ See [Visualization](Visualization).
 
 ## Date parsing
 
-- **`QSV_PREFER_DMY`** — parse dates as DMY instead of MDY (affects `datefmt`, `frequency`, `joinp`, `moarstats`, `pivotp`, `sample`, `schema`, `sniff`, `stats`, `timebucketp` *(unreleased)*, `tojsonl`)
+- **`QSV_PREFER_DMY`** — parse dates as DMY instead of MDY (affects `datefmt`, `frequency`, `joinp`, `moarstats`, `pivotp`, `sample`, `schema`, `sniff`, `stats`, `timebucketp` *(unreleased)*, `tojsonl`). For `timebucketp`, a `pschema.json` made by `qsv schema --polars` while `QSV_PREFER_DMY` was set keeps those dates day-first in later runs even with the variable unset; after changing it, delete or regenerate the `pschema.json`, or pass `--date-format`. See [SQL & Polars → timebucketp](SQL-and-Polars#timebucketp).
 
 ## Regex
 
