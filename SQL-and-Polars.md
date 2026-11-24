@@ -1,7 +1,7 @@
 # SQL & Polars
 
 **Tier:** [Advanced](Tier-Legend)
-**Commands covered:** `sqlp`, `joinp`, `pivotp`, `scoresql`
+**Commands covered:** `sqlp`, `joinp`, `pivotp`, `scoresql`, `timebucketp` *(unreleased)*
 
 > [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
@@ -10,7 +10,7 @@
 
 These commands are powered by the [Polars](https://pola.rs) vectorized query engine. They handle larger-than-RAM data, are multithreaded by default, and speak a SQL dialect modeled on PostgreSQL. If you already write Postgres, most of your queries work as-is; this page focuses on where Polars SQL differs and what it adds.
 
-The **`joinp`** command is also covered in [Joins & Set Ops](Joins-and-Set-Ops#joinp); this page focuses on `sqlp`, `pivotp`, and `scoresql`.
+The **`joinp`** command is also covered in [Joins & Set Ops](Joins-and-Set-Ops#joinp); this page focuses on `sqlp`, `pivotp`, `scoresql`, and `timebucketp`.
 
 ## Quick decision table
 
@@ -20,6 +20,7 @@ The **`joinp`** command is also covered in [Joins & Set Ops](Joins-and-Set-Ops#j
 | Score a SQL query BEFORE running it | `scoresql` | Plan analysis, anti-pattern detection, cache freshness |
 | Pivot a CSV (wide ↔ long) with smart aggregation | `pivotp` | Group-by mode when `<on-cols>` is omitted |
 | Join 2+ CSVs (asof, non-equi, larger-than-RAM) | `joinp` | See [Joins & Set Ops](Joins-and-Set-Ops#joinp) |
+| Bucket time series into windows (15-minute, overlapping, weekly from Monday), or compute rolling look-back aggregates | [`timebucketp`](#timebucketp) | Unreleased. Goes beyond `sqlp`'s `DATE_TRUNC`, which buckets only by calendar unit |
 
 ## `sqlp`
 
@@ -322,7 +323,7 @@ qsv sqlp SKIP_INPUT "SELECT x, o FROM UNNEST([10, 20]) WITH ORDINALITY AS u(x, o
 qsv sqlp SKIP_INPUT "SHOW FUNCTIONS"
 ```
 
-**Dates & times.** Typed `DATE '…'` literals, date ± whole days, `DATE_TRUNC`, `CURRENT_DATE` / `CURRENT_TIME` / `CURRENT_TIMESTAMP`, and bare `YEAR`, `QUARTER`, `MONTH`, `WEEK`, `DAY`, `DAYOFWEEK`, `DAYOFYEAR`, `HOUR`, `MINUTE` and `SECOND` functions are available. `WEEK` is the ISO week, so `WEEK(DATE '2024-12-31')` is `1`. `DAYOFWEEK` numbers Sunday as `0`.
+**Dates & times.** Typed `DATE '…'` literals, date ± whole days, `DATE_TRUNC`, `CURRENT_DATE` / `CURRENT_TIME` / `CURRENT_TIMESTAMP`, and bare `YEAR`, `QUARTER`, `MONTH`, `WEEK`, `DAY`, `DAYOFWEEK`, `DAYOFYEAR`, `HOUR`, `MINUTE` and `SECOND` functions are available. `WEEK` is the ISO week, so `WEEK(DATE '2024-12-31')` is `1`. `DAYOFWEEK` numbers Sunday as `0`. For buckets that aren't calendar units (15 minutes, overlapping windows, rolling look-back), use [`timebucketp`](#timebucketp) *(unreleased)*.
 
 ```bash
 qsv sqlp wcp.csv \
@@ -736,6 +737,80 @@ qsv pivotp 'Complaint Type' nyc311.csv --index Borough --values 'Unique Key' --v
 
 See also: [`/docs/help/pivotp.md`](https://github.com/dathere/qsv/blob/master/docs/help/pivotp.md), [`sqlp`](#sqlp) (alternative via `GROUP BY` with `FILTER`/`CASE`; SQL [`PIVOT`](#pivot--unpivot) is unreleased, after 29.0.0), [`stats`](Aggregation-and-Statistics#stats) / [`moarstats`](Aggregation-and-Statistics) (feed smart aggregation), [`transpose`](Transform-and-Reshape#transpose), [`schema --polars`](Validation-and-Schema#schema).
 
+## `timebucketp`
+
+*(Unreleased, after 29.0.0: [dathere/qsv#PR_PENDING](https://github.com/dathere/qsv/pull/PR_PENDING).)*
+
+Bucket time-series CSV data into time windows and aggregate each window, optionally per group. It wraps Polars' `group_by_dynamic` (window mode) and `rolling` (rolling mode). The index column can be a date, a datetime or an integer. Output is CSV, and **stdin is not supported**. `timebucketp` is in `qsv` and `qsvmcp` (where it is also an MCP skill), but not in `qsvlite` or `qsvdp`.
+
+`sqlp`'s `DATE_TRUNC` covers plain calendar buckets (one row per hour, day or month). Use `timebucketp` for what `DATE_TRUNC` can't do: windows that aren't calendar units (`15m`, `1h30m`), overlapping windows, shifted boundaries, weeks starting on a given weekday, rolling look-back windows, and filling empty windows.
+
+> For the full flag list see [`/docs/help/timebucketp.md`](https://github.com/dathere/qsv/blob/master/docs/help/timebucketp.md).
+
+### Window mode (default)
+
+A new window starts every `--every` and spans `--period` (default: `--every`), so a `--period` longer than `--every` gives overlapping windows. Each output row is one window.
+- `--offset` shifts the boundaries.
+- `--start-by` picks where the first window starts: `window` (default), `datapoint`, or a weekday from `monday` to `sunday`.
+- `--label` picks the value written to the index column: `left` (the window's start, the default), `right` (its end) or `datapoint` (its first index value).
+- `--closed` picks which boundaries are inclusive: `left` (default), `right`, `both` or `none`.
+- `--boundaries` adds `_lower_boundary` and `_upper_boundary` columns.
+
+Durations are an integer and a unit, and units combine (`1h30m`): `ns`, `us`, `ms`, `s`, `m` (minute), `h`, `d`, `w`, `mo` (calendar month), `q`, `y`, and `i` (row count, integer indexes only). Write a negative duration with `=`, as in `--offset=-30m`; otherwise `-30m` can be read as an option.
+
+```bash
+# hourly sales totals, plus the number of rows in each hour
+qsv timebucketp --index ts --every 1h --agg sum:sales,len sales.csv
+# -> ts,sales_sum,count
+
+# 1-hour windows starting every 15 minutes, per station
+qsv timebucketp -i ts --every 15m --period 1h --by station --agg mean:temp,max:temp readings.csv
+
+# hourly windows on the half hour
+qsv timebucketp -i ts --every 1h --offset=-30m sales.csv
+
+# weekly row counts, weeks starting on Monday, empty weeks as 0
+qsv timebucketp -i date --every 1w --start-by monday --fill-gaps events.csv
+```
+
+Windows with no rows are skipped. `--fill-gaps` also emits the empty windows between each group's first and last window: `count`, `sum` and `len` are `0` there, and every other aggregation is empty. It works in window mode only, and not with `--label datapoint`, `--start-by datapoint` or `--boundaries`.
+
+### Rolling mode (`--rolling`)
+
+Rolling mode gives one window per input row, looking back `--period` from that row's index value. The output has one row per input row. The defaults match Python Polars' `rolling()`: `--offset` is minus `--period` and `--closed` is `right`, so each row's window is `(t - period, t]` and includes the row itself.
+
+```bash
+# trailing 2-hour average price at each trade
+qsv timebucketp -i ts --rolling --period 2h --agg mean:price trades.csv
+```
+
+### Aggregations and groups
+
+`--agg` takes comma-separated `func:column` pairs (default: `len`). The functions are `first`, `last`, `sum`, `min`, `max`, `mean`, `median`, `quantile@<p>` (alias `q@<p>`, with `p` from 0 to 1), and `len`.
+- Each output column is named `<column>_<func>`, e.g. `sales_sum`; `quantile@0.95` on `temp` gives `temp_quantile_0.95`.
+- `len` takes no column; it counts each window's rows and is output as `count`.
+- Two aggregations that would produce the same column name are a usage error.
+
+`--by` (comma-separated columns) computes the windows separately for each group.
+
+### Dates, types and sorting
+
+A text index column's date format is guessed by Polars, and **ambiguous dates such as `01/03/2024` are read day-first** (1 March). Set `--date-format` (a strptime format) to be sure. A format without time fields, like `%m/%d/%Y`, gives dates; one with time fields, like `"%d.%m.%Y %H:%M"`, gives datetimes. An empty index value is an error, and so is a float index.
+
+```bash
+# US-style dates: without --date-format, 01/03/2024 would be 1 March
+qsv timebucketp -i d --every 1mo --date-format %m/%d/%Y visits.csv
+```
+
+Like `sqlp`, `joinp` and `pivotp`, `timebucketp` uses a `<filename>.pschema.json` (from [`schema --polars`](Validation-and-Schema#schema)) when present, unless you set a non-default `--infer-len`. A small integer index that the schema types as `UInt8` or `UInt16` is widened automatically.
+
+`timebucketp` sorts by the index (within each `--by` group) before windowing. If the input is already sorted, `--sorted` skips that sort, but `timebucketp` still checks the order in one pass and errors on unsorted input.
+
+> [!CAUTION]
+> Calling Polars' lazy `group_by_dynamic` directly, without a `by` key, doesn't check that the index is sorted: unsorted input silently gives wrong windows. `timebucketp` always sorts or checks the order, so this can't happen through `qsv`, but keep it in mind if you port a `timebucketp` pipeline to Polars code.
+
+See also: [`/docs/help/timebucketp.md`](https://github.com/dathere/qsv/blob/master/docs/help/timebucketp.md), [`sqlp`](#sqlp) (`DATE_TRUNC` for calendar buckets, window functions for row-based frames), [`pivotp`](#pivotp), [`joinp`](Joins-and-Set-Ops#joinp) (asof joins for time-series matching), [Recipe: Date Enrichment](Recipe-Date-Enrichment).
+
 ## `joinp` (cross-reference)
 
 See [Joins & Set Ops → joinp](Joins-and-Set-Ops#joinp) for the full treatment. The headline capabilities for SQL-style work:
@@ -750,7 +825,7 @@ See [Joins & Set Ops → joinp](Joins-and-Set-Ops#joinp) for the full treatment.
 - [Command Reference (index)](Command-Reference)
 - [Joins & Set Ops](Joins-and-Set-Ops) — `joinp` in depth
 - [Aggregation & Statistics](Aggregation-and-Statistics) — `stats` cache feeds `scoresql`
-- [Validation & Schema](Validation-and-Schema) — `schema --polars` produces `.pschema.json` for sqlp/joinp/pivotp
+- [Validation & Schema](Validation-and-Schema) — `schema --polars` produces `.pschema.json` for sqlp/joinp/pivotp/timebucketp
 - [Stats Cache & Caching](Stats-Cache-and-Caching)
 - [Polars SQL docs](https://docs.pola.rs/user-guide/sql/intro/)
 - [Cookbook → Build a Data Pipeline](Recipe-Build-a-Data-Pipeline)
