@@ -63,6 +63,15 @@ Date parts also match Postgres: `WEEK` is the ISO week (like `EXTRACT(WEEK …)`
 > - A repeated unaliased expression no longer fails with "duplicate output name": `SELECT qty + 1, qty + 1` gives columns `qty` and `qty:1`.
 > - `DESCRIBE` reports SQL type names (`VARCHAR`, `BIGINT`, `BOOLEAN`) instead of Polars ones (`str`, `i64`, `bool`).
 > - An invalid `STRPTIME`/`DATE` format string fails with "invalid date/time format".
+>
+> **More results that change after 29.0.0** (second Polars bump) *(Unreleased, after 29.0.0: [dathere/qsv#PR_PENDING](https://github.com/dathere/qsv/pull/PR_PENDING).)*
+> - `STRPOS` and `POSITION` return a character position, not a byte offset: `STRPOS('héllo wörld', 'w')` is `7`; in 29.0.0 it is `8`.
+> - `REPLACE(s, '', 'X')` leaves `s` unchanged; in 29.0.0 it puts `X` between every character.
+> - `LEFT(NULL, 0)` and `RIGHT(NULL, 0)` are NULL; in 29.0.0 they are `''`.
+> - An aggregate in `WHERE` fails with "aggregate functions are not allowed in WHERE … filter groups with HAVING". In 29.0.0, `WHERE SUM(qty) > 3` silently returns every row.
+> - `UNNEST` of an empty or NULL list returns no rows; in 29.0.0 it returns one NULL row. So unnesting a column drops the rows whose value is empty: in `SELECT id, UNNEST(STRING_TO_ARRAY(data, ',')) AS value FROM data`, a row with an empty `data` no longer appears at all. To keep it (with an empty `value`), unnest `STRING_TO_ARRAY(COALESCE(data, ''), ',')`.
+> - A SQL join between a `DATE` key and a `TIMESTAMP` key, or between keys with different time units, casts both keys to their common type. In 29.0.0 it fails with "datatypes of join keys don't match".
+> - `RANDOM()` in `LIMIT`/`OFFSET` is drawn once, so `LIMIT CAST(RANDOM()*0+2 AS INT)` works; in 29.0.0 it fails.
 
 ### Tables & inputs
 
@@ -279,7 +288,7 @@ qsv sqlp t.csv u.csv "SELECT x FROM t ORDER BY x LIMIT (SELECT COUNT(*) FROM u W
 
 Two computed `GROUP BY` keys on the same column, such as `GROUP BY ip % 3, ip % 2`, work.
 
-`BOOL_AND`, `BOOL_OR`, `COUNT_IF`, `MAX_BY`, `MIN_BY`, `ANY_VALUE`, `APPROX_COUNT_DISTINCT`, and `REGEXP_EXTRACT` are available. Unlike Postgres's `substring`/`regexp_substr`, `REGEXP_EXTRACT` returns an empty string, not NULL, when nothing matches.
+`BOOL_AND`, `BOOL_OR`, `COUNT_IF`, `MAX_BY`, `MIN_BY`, `ANY_VALUE`, `APPROX_COUNT_DISTINCT`, and `REGEXP_EXTRACT` are available. Unlike Postgres's `substring`/`regexp_substr`, `REGEXP_EXTRACT` returns an empty string, not NULL, when nothing matches. `REGEXP_SUBSTR` returns NULL when nothing matches. *(`REGEXP_SUBSTR` is unreleased, after 29.0.0: [dathere/qsv#PR_PENDING](https://github.com/dathere/qsv/pull/PR_PENDING).)*
 
 ```bash
 qsv sqlp t.csv "SELECT side, BOOL_AND(flag), BOOL_OR(qty > 5), COUNT_IF(qty > 3),
@@ -298,6 +307,19 @@ qsv sqlp t.csv "SELECT MAKE_DATE(2024, 12, 31) AS d,
 
 # reuse an alias in the same SELECT
 qsv sqlp t.csv "SELECT qty * 2 AS dbl, dbl + 1 AS dbl1 FROM t"
+```
+
+**More new functions and syntax** *(Unreleased, after 29.0.0: [dathere/qsv#PR_PENDING](https://github.com/dathere/qsv/pull/PR_PENDING).)* `REGEXP_SUBSTR` (NULL when nothing matches), `JSON_EXTRACT_PATH` (returns JSON) and `JSON_EXTRACT_PATH_TEXT` (returns text), `UNNEST … WITH ORDINALITY` (adds a 1-based position column), and `SHOW FUNCTIONS`, which lists every SQL function `sqlp` supports, one per row in a `name` column.
+
+```bash
+qsv sqlp SKIP_INPUT "SELECT REGEXP_SUBSTR('abc123', '[0-9]+') AS m,
+  JSON_EXTRACT_PATH_TEXT('{\"a\":{\"b\":\"x\"}}', 'a', 'b') AS j"
+# -> 123,x
+
+qsv sqlp SKIP_INPUT "SELECT x, o FROM UNNEST([10, 20]) WITH ORDINALITY AS u(x, o)"
+# -> 10,1 and 20,2
+
+qsv sqlp SKIP_INPUT "SHOW FUNCTIONS"
 ```
 
 **Dates & times.** Typed `DATE '…'` literals, date ± whole days, `DATE_TRUNC`, `CURRENT_DATE` / `CURRENT_TIME` / `CURRENT_TIMESTAMP`, and bare `YEAR`, `QUARTER`, `MONTH`, `WEEK`, `DAY`, `DAYOFWEEK`, `DAYOFYEAR`, `HOUR`, `MINUTE` and `SECOND` functions are available. `WEEK` is the ISO week, so `WEEK(DATE '2024-12-31')` is `1`. `DAYOFWEEK` numbers Sunday as `0`.
@@ -383,6 +405,8 @@ qsv sqlp sales.csv \
 
 `ROWS <n> PRECEDING` frames work with `AVG`, `SUM`, `MIN`, `MAX` and `COUNT`. `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` gives running totals.
 
+A frame can end before the current row: `SUM(qty) OVER (ORDER BY day ROWS BETWEEN 2 PRECEDING AND 1 PRECEDING)` sums the two previous rows, and the first row gets NULL. *(Unreleased, after 29.0.0: [dathere/qsv#PR_PENDING](https://github.com/dathere/qsv/pull/PR_PENDING).)*
+
 `RANGE` frames with an offset, such as `SUM(qty) OVER (ORDER BY qty RANGE BETWEEN 3 PRECEDING AND CURRENT ROW)`, frame by value rather than by row count. *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 
 ### PIVOT & UNPIVOT
@@ -423,6 +447,16 @@ Scripts can also use `CREATE VIEW <name> AS …` and `DROP VIEW <name>`. `DESCRI
 
 `CREATE MACRO twice(x) AS x * 2;` defines a SQL macro that later statements can call (`SUM(twice(qty))`). *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 
+`INSERT INTO <table> VALUES …`, `UPDATE <table> SET … WHERE …` and `COPY <table> FROM '<file>'` change a registered table for the statements after them in the script. They change only the in-memory table and never write to the input file. `COPY … FROM` appends a file's rows, as in Postgres. Add `(HEADER true)` when the file has a header row; without it, the header is read as data, so it fails to parse into a numeric column. Run these statements from a `.sql` script: an inline `sql` argument takes only one statement. *(Unreleased, after 29.0.0: [dathere/qsv#PR_PENDING](https://github.com/dathere/qsv/pull/PR_PENDING).)*
+
+```sql
+-- edit.sql: run with `qsv sqlp t.csv edit.sql`; t.csv itself is not changed
+INSERT INTO t VALUES ('z', 9);
+UPDATE t SET qty = qty * 10 WHERE name = 'a';
+COPY t FROM 'more.csv' (HEADER true);
+SELECT * FROM t;
+```
+
 ```sql
 -- pipeline.sql — staged build, last SELECT is the result
 CREATE TABLE eu AS
@@ -445,14 +479,14 @@ qsv sqlp wcp.csv country_continent.csv pipeline.sql --format json --output eu_su
 
 *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 
-`COPY (<query>) TO '<file>'` writes a query's result to a file itself, so one script can write several files. The format comes from the file extension or a `(FORMAT csv|parquet|ndjson|…)` option, and `COPY <table> TO '<file>'` writes a whole table. A relative path is relative to the current directory. `COPY … FROM` and `COPY … TO STDOUT` aren't supported; use `--output` for the result instead.
+`COPY (<query>) TO '<file>'` writes a query's result to a file itself, so one script can write several files. The format comes from the file extension or a `(FORMAT csv|parquet|ndjson|…)` option, and `COPY <table> TO '<file>'` writes a whole table. A relative path is relative to the current directory. `COPY … TO STDOUT` isn't supported; use `--output` for the result instead. (`COPY … FROM` reads a file into a table; see [SQL scripts](#sql-scripts-multi-query).)
 
 ```bash
 qsv sqlp t.csv "COPY (SELECT name, qty FROM t WHERE qty > 3) TO 'big.parquet'"
 qsv sqlp t.csv "COPY t TO 'all.ndjson' (FORMAT ndjson)"
 ```
 
-A query can write to any path it names. To turn this off, set `QSV_SQL_DISABLE_FILE_WRITES`: `COPY … TO` then fails with "writing files is disabled by QSV_SQL_DISABLE_FILE_WRITES" and writes nothing. The setting covers `sqlp`, `joinp --sql-filter`, `profile` and `scoresql`; reading files (`read_csv()` etc.) and `--output` still work. A `.env` file can turn it on but not off. The [MCP server](MCP-Server#security-model) sets it in plugin mode.
+A query can write to any path it names. To turn this off, set `QSV_SQL_DISABLE_FILE_WRITES`: `COPY … TO` then fails with "writing files is disabled by QSV_SQL_DISABLE_FILE_WRITES" and writes nothing. The setting covers `sqlp`, `joinp --sql-filter`, `profile` and `scoresql`; reading files (`read_csv()` etc.) and `--output` still work. `INSERT`, `UPDATE` and `COPY … FROM` write no files, so the setting doesn't block them. *(Unreleased, after 29.0.0: [dathere/qsv#PR_PENDING](https://github.com/dathere/qsv/pull/PR_PENDING).)* A `.env` file can turn it on but not off. The [MCP server](MCP-Server#security-model) sets it in plugin mode.
 
 ### Output formats & compression
 
@@ -517,6 +551,8 @@ When a query's **result** is too big for memory, use `--streaming`. `sqlp` then 
 # a big result to a file, without holding it all in memory
 qsv sqlp big.csv --streaming --format parquet -o big.parquet "SELECT * FROM big WHERE year >= 2020"
 ```
+
+The second Polars bump after 29.0.0 also speeds up streaming joins, cumulative aggregations, Parquet writes and null-equal SQL joins. *(Unreleased, after 29.0.0: [dathere/qsv#PR_PENDING](https://github.com/dathere/qsv/pull/PR_PENDING).)*
 
 `--no-optimizations` disables Polars' non-default query optimizations, which helps when an optimization causes a query to error. Run [`scoresql`](#scoresql) first to catch anti-patterns and estimate cost before executing.
 
