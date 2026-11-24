@@ -140,7 +140,7 @@ See [Visualization](Visualization).
 
 ## Date parsing
 
-- **`QSV_PREFER_DMY`** — parse dates as DMY instead of MDY (affects `datefmt`, `frequency`, `joinp`, `moarstats`, `pivotp`, `sample`, `schema`, `sniff`, `stats`, `timebucketp` *(unreleased)*, `tojsonl`). For `timebucketp`, a `pschema.json` made by `qsv schema --polars` while `QSV_PREFER_DMY` was set keeps those dates day-first in later runs even with the variable unset; after changing it, delete or regenerate the `pschema.json`, or pass `--date-format`. See [SQL & Polars → timebucketp](SQL-and-Polars#timebucketp).
+- **`QSV_PREFER_DMY`** — parse dates as DMY instead of MDY (affects `datefmt`, `frequency`, `joinp`, `moarstats`, `pivotp`, `sample`, `schema`, `sniff`, `stats`, `timebucketp` *(unreleased)*, `tojsonl`). A `pschema.json` made by `qsv schema --polars` while `QSV_PREFER_DMY` was set types day/month columns as `Date`. Polars commands that load it then keep reading those dates day-first, even with the variable unset: `sqlp`, `pivotp`, `timebucketp` *(unreleased)*, and `joinp` with `--cache-schema 1`. After changing `QSV_PREFER_DMY`, delete or regenerate the `pschema.json` (in `timebucketp`, `--date-format` also overrides it). A schema made without the variable stores these columns as `String`, so it has no effect the other way. See [SQL & Polars → timebucketp](SQL-and-Polars#timebucketp).
 
 ## Regex
 
