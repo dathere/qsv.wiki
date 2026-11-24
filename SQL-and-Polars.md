@@ -773,7 +773,7 @@ qsv timebucketp -i ts --every 1h --offset -30m sales.csv
 qsv timebucketp -i date --every 1w --start-by monday --fill-gaps events.csv
 ```
 
-Windows with no rows are skipped. `--fill-gaps` also emits the empty windows between each group's first and last window: `count`, `sum` and `len` are `0` there, and every other aggregation is empty. It works in window mode only, and not with `--label datapoint`, `--start-by datapoint` or `--boundaries`.
+Windows with no rows are skipped. `--fill-gaps` also emits the empty windows between each group's first and last window: `count`, `sum` and `len` are `0` there, and every other aggregation is empty. It works in window mode only, needs the default `--label left`, and can't be combined with `--start-by datapoint` or `--boundaries`.
 
 ### Rolling mode (`--rolling`)
 
