@@ -756,7 +756,7 @@ A new window starts every `--every` and spans `--period` (default: `--every`), s
 - `--closed` picks which boundaries are inclusive: `left` (default), `right`, `both` or `none`.
 - `--boundaries` adds `_lower_boundary` and `_upper_boundary` columns.
 
-Durations are an integer and a unit, and units combine (`1h30m`): `ns`, `us`, `ms`, `s`, `m` (minute), `h`, `d`, `w`, `mo` (calendar month), `q`, `y`, and `i` (row count, integer indexes only). Write a negative duration with `=`, as in `--offset=-30m`; otherwise `-30m` can be read as an option.
+Durations are an integer and a unit, and units combine (`1h30m`): `ns`, `us`, `ms`, `s`, `m` (minute), `h`, `d`, `w`, `mo` (calendar month), `q`, `y`, and `i` (index units, integer indexes only: `--every 2i` makes windows 0, 2, 4, …). `d`, `w`, `mo`, `q` and `y` respect month lengths. A negative duration such as `--offset=-30m` is safest written with `=`.
 
 ```bash
 # hourly sales totals, plus the number of rows in each hour
