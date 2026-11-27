@@ -46,7 +46,7 @@ The differences that matter:
 |---|---|---|
 | Tables come from a catalog | Each input file is a table named after its file stem (see [Tables & inputs](#tables--inputs)) | Name files sensibly, or use the positional `_t_1`, `_t_2`, … |
 | Unquoted identifiers fold to lowercase, so `SELECT city` finds `City` | Column names are case-sensitive, quoted or not: `SELECT city` fails when the column is `City`. Table names resolve case-insensitively | Write each column name in its exact case |
-| `CAST('10/31/2017' AS DATE)` parses per `DateStyle` | String → date/time `CAST` infers ISO and day-first (`31/10/2017`) layouts but not month-first (`10/31/2017`), and one unparseable value fails the whole query | `TRY_CAST(col AS DATE)` nulls just the bad rows; `STRPTIME(col, '%m/%d/%Y')` parses an explicit layout |
+| `CAST('10/31/2017' AS DATE)` parses per `DateStyle` | String → date/time `CAST` reads only year-first layouts (`2017-10-31`, `2017/10/31`, `2017.10.31`): `10/31/2017` and `31/10/2017` both fail, and one unparseable value fails the whole query. *(Unreleased, after 29.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)* | `TRY_CAST(col AS DATE)` nulls just the bad rows; `STRPTIME(col, '%m/%d/%Y')` parses an explicit layout |
 | `CAST(1.99 AS INT)` rounds to `2` | Decimal → integer casts truncate toward zero: `1.99` → `1`, `-1.7` → `-1` | `CAST(ROUND(x) AS INT)` (`ROUND` takes halves away from zero) |
 | An unaliased expression is named `?column?` | Unaliased constants are named `literal`, `literal:1`, `literal:2`, … | Alias them |
 | A file has no "blank row" concept | A literal blank line in a CSV becomes an all-null row (see [Known issues](#known-issues)) | Normalize first with `qsv input` |
@@ -73,6 +73,11 @@ Date parts also match Postgres: `WEEK` is the ISO week (like `EXTRACT(WEEK …)`
 > - `UNNEST` of an empty or NULL list returns no rows; in 29.0.0 it returns one NULL row. So unnesting a column drops the rows whose value is empty: in `SELECT id, UNNEST(STRING_TO_ARRAY(data, ',')) AS value FROM data`, a row with an empty `data` no longer appears at all. To keep it (with an empty `value`), unnest `STRING_TO_ARRAY(COALESCE(data, ''), ',')`.
 > - A SQL join between a `DATE` key and a `TIMESTAMP` key, or between keys with different time units, casts both keys to their common type. In 29.0.0 it fails with "datatypes of join keys don't match".
 > - `RANDOM()` in `LIMIT`/`OFFSET` is drawn once, so `LIMIT CAST(RANDOM()*0+2 AS INT)` works; in 29.0.0 it fails.
+>
+> **Results that change after 29.0.0** (third Polars bump) *(Unreleased, after 29.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)*
+> - A string → `DATE`/`TIMESTAMP` cast (`CAST`, `TRY_CAST`, `::`, one-argument `DATE`/`TO_DATE`) reads only year-first dates. In 29.0.0 the layout is guessed from the column's first value, so a column starting with `3/5/2024` reads it day-first as 2024-05-03 and turns the year-first rows into NULL. Now `TRY_CAST('3/5/2024' AS DATE)` is NULL and `CAST` fails; use `STRPTIME(col, '%d/%m/%Y')` or `'%m/%d/%Y'`. `--try-parsedates` is unchanged (still day-first).
+> - `read_ndjson()` fails with "extra field in NDJSON data" on a key that first appears after the inferred rows (100 by default); in 29.0.0 the key is silently dropped. Pass `infer_schema_length => NULL` or a `schema`.
+> - New: `version()` returns the Polars version.
 
 ### Tables & inputs
 

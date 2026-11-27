@@ -431,6 +431,8 @@ qsv inspects each input and, when it recognizes a non-CSV "special format," conv
 
 **Conversion failures are errors.** When a detected special-format input — Avro, Parquet, Arrow IPC, JSON, JSONL, or a gzip/zlib/zstd/snappy-compressed CSV/TSV/SSV — fails to convert, qsv reports it and exits **non-zero**, as it does for `.zip`, rather than reading the original (often binary) bytes as delimited text.
 
+**JSONL keys that appear late become columns.** A JSONL/NDJSON input's columns are inferred from the whole file, so a key that first appears deep in the file (e.g. on row 150) becomes a column, empty in the rows without it. In 29.0.0 only the first 100 rows were used, and such a key was silently dropped. A current `<file>.pschema.json` still decides the columns; keys it doesn't list are ignored. *(Unreleased, after 29.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)*
+
 If you genuinely want to read the raw bytes as delimited text, opt in explicitly with the `QSV_SKIP_FORMAT_CHECK` environment variable (see [Environment Variables](Environment-Variables)).
 
 See also: [Indexing, Compression & Diff → Transparent input decompression](Indexing-Compression-Diff#transparent-input-decompression).

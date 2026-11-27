@@ -161,11 +161,11 @@ Polars commands pick up the corrected `.pschema.json` automatically.
 Polars SQL errors to know ([details](SQL-and-Polars#sqlp)):
 
 - `no table or struct column named '<t>' found` means you aliased a table (`FROM t AS x`) but still refer to it as `t.col`. Use `x.col`.
-- A `CAST` to a date/time type infers one format from the column's values:
+- A `CAST` of a string to a date/time type reads only year-first dates (`2024-05-01`, `2024/5/1`) *(Unreleased, after 29.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)*. In 29.0.0 it infers one format from the column's values:
   - `could not find an appropriate format to parse dates` means no format fits any value.
   - ``conversion from `str` to `date` failed in column '<col>' for N out of M values`` means a format was found, but some values don't match it. The error lists them.
 
-  Use `TRY_CAST` to get NULL for the values that don't parse. For US-style dates, use `STRPTIME(col, '%m/%d/%Y')`. A plain `CAST` can read `01/05/2024` day-first as 1 May without an error.
+  Use `TRY_CAST` to get NULL for the values that don't parse. For US-style dates, use `STRPTIME(col, '%m/%d/%Y')`. In 29.0.0 a plain `CAST` can read `01/05/2024` day-first as 1 May without an error; after 29.0.0 it fails on it with "a cast reads a date with the year first".
 - `--try-parsedates` has the same day-first problem. Polars only infers day-first (`%d/%m/%Y`, `%d-%m-%Y`, `%d.%m.%Y`) and year-first formats, so `01/05/2024` loads as `2024-05-01`. If the column also holds a date like `12/25/2024`, it stays a string, with no error.
 - ``invalid series dtype: expected `String`, got `date` `` from `STRPTIME` means `--try-parsedates` already turned the column into a date. For month-first (US) dates, leave `--try-parsedates` off and use `STRPTIME(col, '%m/%d/%Y')`.
 

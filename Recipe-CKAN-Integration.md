@@ -105,7 +105,7 @@ If you're using the full `qsv` binary, use `apply` with the same operations:
 qsv apply operations trim,lower email step1.csv > step2.csv
 ```
 
-> There is no `cast` operation in `apply`/`applydp`. To coerce a column's type, use [`schema`](Validation-and-Schema)/[`validate`](Validation-and-Schema) or an [`sqlp`](SQL-and-Polars) `CAST(...)` expression. A string-to-date `CAST` fails the whole query on a value it can't parse; `TRY_CAST(...)` nulls that row instead. Format inference has no month/day/year pattern, so use `STRPTIME` for US-style dates.
+> There is no `cast` operation in `apply`/`applydp`. To coerce a column's type, use [`schema`](Validation-and-Schema)/[`validate`](Validation-and-Schema) or an [`sqlp`](SQL-and-Polars) `CAST(...)` expression. A string-to-date `CAST` fails the whole query on a value it can't parse; `TRY_CAST(...)` nulls that row instead. Format inference has no month/day/year pattern, so use `STRPTIME` for US-style dates. After 29.0.0, the cast reads only year-first dates. *(Unreleased, after 29.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)*
 
 ### 7. Load into Postgres for DataPusher+
 
