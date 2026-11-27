@@ -62,6 +62,9 @@ See also: [`/docs/help/excel.md`](https://github.com/dathere/qsv/blob/master/doc
 
 ## `readstat`
 
+> [!TIP]
+> New to qsv from SPSS, SAS or Stata? Start with [qsv for SAS / Stata / SPSS Users](qsv-for-SAS-Stata-SPSS-Users), which maps everyday tasks to qsv commands.
+
 Convert SAS, Stata & SPSS binary files to CSV.
 
 Decades of public-sector and academic data — health surveys, labor statistics, longitudinal panels, replication archives — are published *only* in the proprietary formats of the big statistical packages. `readstat` opens them with **no SAS/Stata/SPSS licence required**, and without the ReadStat C library or `pyreadstat`: it is powered by [`polars-readstat-rs`](https://crates.io/crates/polars-readstat-rs), which is **pure Rust**.

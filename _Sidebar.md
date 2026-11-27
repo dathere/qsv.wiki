@@ -13,6 +13,7 @@
 ### Get Started
 - [Installation](Installation)
 - [Getting Started](Getting-Started)
+- [qsv for SAS / Stata / SPSS Users](qsv-for-SAS-Stata-SPSS-Users)
 - [Binary Variants](Binary-Variants)
 - [Troubleshooting](Troubleshooting)
 - [FAQ](FAQ)
