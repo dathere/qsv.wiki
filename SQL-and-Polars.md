@@ -825,7 +825,7 @@ Like `sqlp`, `joinp` and `pivotp`, `timebucketp` uses a `<filename>.pschema.json
 > [!CAUTION]
 > Calling Polars' lazy `group_by_dynamic` directly, without a `by` key, doesn't check that the index is sorted: unsorted input silently gives wrong windows. `timebucketp` always sorts or checks the order, so this can't happen through `qsv`, but keep it in mind if you port a `timebucketp` pipeline to Polars code.
 
-See also: [`/docs/help/timebucketp.md`](https://github.com/dathere/qsv/blob/master/docs/help/timebucketp.md), [`sqlp`](#sqlp) (`DATE_TRUNC` for calendar buckets, window functions for row-based frames), [`pivotp`](#pivotp), [`joinp`](Joins-and-Set-Ops#joinp) (asof joins for time-series matching), [Recipe: Date Enrichment](Recipe-Date-Enrichment).
+See also: [`/docs/help/timebucketp.md`](https://github.com/dathere/qsv/blob/master/docs/help/timebucketp.md), [`sqlp`](#sqlp) (`DATE_TRUNC` for calendar buckets, window functions for row-based frames), [`pivotp`](#pivotp), [`joinp`](Joins-and-Set-Ops#joinp) (asof joins for time-series matching), [Recipe: Time Buckets](Recipe-Time-Buckets), [Recipe: Date Enrichment](Recipe-Date-Enrichment).
 
 ## `joinp` (cross-reference)
 
