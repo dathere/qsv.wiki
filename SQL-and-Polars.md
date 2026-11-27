@@ -610,7 +610,7 @@ See also: [`/docs/help/scoresql.md`](https://github.com/dathere/qsv/blob/master/
 
 Pivot or group-and-aggregate CSV data using Polars. Output is CSV; **stdin is not supported**. The command has two modes, selected by whether you pass the `<on-cols>` positional argument:
 
-- **Pivot mode**, `qsv pivotp <on-cols> <input>`. The `--index` columns become rows, the distinct `<on-cols>` values become new columns, and `--values` is aggregated into each cell. At least one of `--index` / `--values` must be given; the unspecified one defaults to "all remaining columns". This is what Postgres users would write with `crosstab()` or a stack of `FILTER` aggregates.
+- **Pivot mode**, `qsv pivotp <on-cols> <input>`. The `--index` columns become rows, the distinct `<on-cols>` values become new columns, and `--values` is aggregated into each cell. At least one of `--index` / `--values` must be given; the unspecified one defaults to "all remaining columns". *(Unreleased, after 29.0.0: [dathere/qsv#5124](https://github.com/dathere/qsv/pull/5124))* If no columns remain (every column is in `<on-cols>` or `--index`), `--agg len` (or no `--agg`) counts the rows in each cell, the same as `--values <on-col> --agg len`. Any other `--agg` stops and asks for `--values`. This is what Postgres users would write with `crosstab()` or a stack of `FILTER` aggregates.
 - **Group-by mode**, `qsv pivotp <input>` (no `<on-cols>`). A plain `GROUP BY` aggregation. `--index` is **required** (it's the group key). If `--values` is omitted you get a single `count` column.
 
 > For the full flag list see [`/docs/help/pivotp.md`](https://github.com/dathere/qsv/blob/master/docs/help/pivotp.md); the subsections below are the **workflow** view.
@@ -644,6 +644,8 @@ qsv pivotp 'Property Class,Sale Year' allegheny_property_sales.csv \
   --values 'Sale Price,Lot Area' \
   --agg mean --col-separator '::'
 ```
+
+*(Unreleased, after 29.0.0: [dathere/qsv#5124](https://github.com/dathere/qsv/pull/5124))* A generated column whose name equals an `--index` column's is renamed to the first free `<name>_<n>`, counting from 2. The rename is reported on stderr (hidden by `--quiet`), e.g. `Renamed pivot column "name_null" to "name_null_2": an --index column has that name.` This happens with the `<name>_null` columns of [`readstat --sentinels-as`](Conversion-and-IO#readstat) output. Two *generated* names that coincide (values `a_b` × pivot value `c`, and `a` × `b_c`, both `a_b_c`) still stop the pivot, with an error suggesting a different `--col-separator` or `--values`.
 
 ### Group-by mode
 
