@@ -218,7 +218,7 @@ Format dates. Recognizes [19 input formats](https://docs.rs/qsv-dateparser/lates
 qsv datefmt 'Created Date' NYC_311_SR_2010-2020-sample-1M.csv > iso.csv
 ```
 
-The default output drops a midnight time: `08/25/2010 12:00:00 AM` becomes `2010-08-25`, while other rows keep theirs (`2019-04-18T21:55:45+00:00`). If a column mixes the two, `timebucketp` *(unreleased)* can't parse it. Add `--keep-zero-time`, or a full `--formatstr` such as `'%Y-%m-%dT%H:%M:%S'`. See [Recipe: Time Buckets](Recipe-Time-Buckets).
+The default output drops a midnight time: `08/25/2010 12:00:00 AM` becomes `2010-08-25`, while other rows keep theirs (`2019-04-18T21:55:45+00:00`). If a column mixes the two, `timebucketp` *(unreleased)* reads the dates as midnight. To keep the column uniform anyway, add `--keep-zero-time`, or a full `--formatstr` such as `'%Y-%m-%dT%H:%M:%S'`. See [Recipe: Time Buckets](Recipe-Time-Buckets).
 
 **Example: extract year-month into a new column for grouping**
 

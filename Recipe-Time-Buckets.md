@@ -64,11 +64,8 @@ Created Date,Closed Date
 - **Month-first vs. day-first stops mattering.** `2019-04-18` can only be read one way, so `QSV_PREFER_DMY` can't change it.
 - **Text tools work on dates.** ISO dates sort as text, and a regex like `^2020-` selects a year (step 4).
 
-> [!IMPORTANT]
-> **Pass `--formatstr` (or `--keep-zero-time`).** `datefmt`'s default output is RFC 3339, and it drops a midnight time: `08/25/2010 12:00:00 AM` becomes `2010-08-25`, not `2010-08-25T00:00:00+00:00`. This file has 148,049 midnight timestamps (step 5), so the default leaves a column that mixes dates and datetimes. `timebucketp` then stops with `Some values do not match their date format ... ["2010-08-25"]`. The error also suggests `QSV_PREFER_DMY`, but that won't fix this one. Either of the following gives the same buckets:
->
-> - `--formatstr '%Y-%m-%dT%H:%M:%S'` writes a plain local timestamp. This recipe uses it.
-> - `--keep-zero-time` keeps the default format, `…T00:00:00+00:00`.
+> [!NOTE]
+> **Why `--formatstr`.** `datefmt`'s default output is RFC 3339, and it drops a midnight time: `08/25/2010 12:00:00 AM` becomes `2010-08-25`, not `2010-08-25T00:00:00+00:00`. This file has 148,049 midnight timestamps (step 5), so the default leaves a column that mixes dates and datetimes. `timebucketp` reads the date-only values as midnight, so the default output gives the same buckets. This recipe still passes `--formatstr '%Y-%m-%dT%H:%M:%S'`, so every value is a plain local timestamp and a text search like `T00:00:00$` (step 5) finds every midnight. `--keep-zero-time` also keeps the column uniform, in the default format (`…T00:00:00+00:00`).
 
 The format above has no time-zone offset, on purpose. 311 timestamps are New York wall-clock time. `datefmt` reads and writes in UTC by default (`--input-tz` and `--output-tz`), so it never shifts the clock. Leaving the offset out means nobody mistakes these times for real UTC. If you need true UTC instants, convert with `--input-tz America/New_York --output-tz UTC`, and remember that the day and hour buckets then follow UTC.
 
