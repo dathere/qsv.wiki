@@ -2,7 +2,7 @@
 
 **Tier:** [Intermediate](Tier-Legend)
 **Commands used:** `stats`, `schema`, `validate`, `extdedup`
-**Anchor dataset:** NYC 311 (1M-row sample) — `resources/test/NYC_311_SR_2010-2020-sample-1M.csv`
+**Anchor dataset:** NYC 311 (1M-row sample) — `NYC_311_SR_2010-2020-sample-1M.csv`
 
 ## Problem
 
@@ -19,17 +19,12 @@ qsv does this at up to **780,000 rows / sec** against a JSON Schema 2020-12 spec
 ## Data
 
 ```bash
-# 1M-row NYC 311 sample (bundled with qsv)
-ls resources/test/NYC_311_SR_2010-2020-sample-1M.csv
+# 1M-row NYC 311 sample (from this wiki)
+curl -L -o NYC_311_SR_2010-2020-sample-1M.7z \
+  https://raw.githubusercontent.com/wiki/dathere/qsv/files/NYC_311_SR_2010-2020-sample-1M.7z
+7z x NYC_311_SR_2010-2020-sample-1M.7z      # or 7zz; unpacks a 539 MB CSV
 
-# A pre-generated schema for it
-ls resources/test/311_Service_Requests_from_2010_to_Present-2022-03-04.csv.schema.json
-```
-
-If you're running outside the qsv repo, fetch both:
-
-```bash
-curl -LO https://raw.githubusercontent.com/dathere/qsv/master/resources/test/NYC_311_SR_2010-2020-sample-1M.csv
+# A pre-generated schema for it (in the qsv repo's resources/test/)
 curl -LO https://raw.githubusercontent.com/dathere/qsv/master/resources/test/311_Service_Requests_from_2010_to_Present-2022-03-04.csv.schema.json
 ```
 

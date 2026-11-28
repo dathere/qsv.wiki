@@ -76,7 +76,7 @@ For a per-command reference (vs. per-task), see the [Command Reference](Command-
 Examples in the recipes use these consistently:
 
 - **`wcp.csv`** — World Cities Population, 2.7M rows / 124 MB. [`files/wcp.zip`](files/wcp.zip).
-- **NYC 311 Service Requests** — 1M sample at [`files/nyc311samp.csv`](files/nyc311samp.csv); full 16 GB / 27M from NYC Open Data; bundled in `resources/test/NYC_311_SR_2010-2020-sample-1M.csv`.
+- **NYC 311 Service Requests** — 99-row sample at [`files/nyc311samp.csv`](files/nyc311samp.csv); 1M-row sample at [`files/NYC_311_SR_2010-2020-sample-1M.7z`](files/NYC_311_SR_2010-2020-sample-1M.7z) (46 MB; unpacks to a 539 MB `NYC_311_SR_2010-2020-sample-1M.csv`); full 16 GB / 27M from NYC Open Data.
 - **Boston 311** — small fixtures in qsv's [`resources/test/`](https://github.com/dathere/qsv/tree/master/resources/test) (also `.gz`, `.zst`, `.parquet`).
 - **Allegheny County property sales** — `resources/test/allegheny_property_sales*.csv` with pre-built `.idx` and `.stats.csv`.
 - **NOAA GHCN-Daily** — fetched via `qsv fetch` from `https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/`.

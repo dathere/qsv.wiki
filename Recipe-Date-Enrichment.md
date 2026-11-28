@@ -2,7 +2,7 @@
 
 **Tier:** [Intermediate](Tier-Legend)
 **Commands used:** `datefmt`, `luau`, `partition`, `apply`
-**Anchor dataset:** NYC 311 Service Requests (1M-row sample, `nyc311samp.csv`)
+**Anchor dataset:** NYC 311 Service Requests (99-row sample, `nyc311samp.csv`)
 
 This recipe **expands** the original Cookbook entry. The original snippets are preserved at the bottom of [Cookbook](Cookbook#date-enrichment-legacy--see-recipe-date-enrichment) for backwards compatibility.
 
@@ -29,7 +29,13 @@ qsv headers nyc311samp.csv
 
 Key columns: `Created Date`, `Closed Date`, `Borough`, `Complaint Type`, `Status`, `Resolution Action Updated Date`.
 
-For larger experiments, also try the 1M-row bundled sample: `resources/test/NYC_311_SR_2010-2020-sample-1M.csv`.
+For larger experiments, use the 1M-row sample (substitute `NYC_311_SR_2010-2020-sample-1M.csv` for `nyc311samp.csv` below):
+
+```bash
+curl -L -o NYC_311_SR_2010-2020-sample-1M.7z \
+  https://raw.githubusercontent.com/wiki/dathere/qsv/files/NYC_311_SR_2010-2020-sample-1M.7z
+7z x NYC_311_SR_2010-2020-sample-1M.7z      # or 7zz; unpacks a 539 MB CSV
+```
 
 ## Solution
 

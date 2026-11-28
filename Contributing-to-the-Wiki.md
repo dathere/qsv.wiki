@@ -164,7 +164,7 @@ The only exceptions are the `Why-qsv` page (where some standalone numbers are qu
 When you need a dataset for an example, prefer (in order):
 
 1. **`wcp.csv`** — World Cities Population, in [`files/wcp.zip`](files/wcp.zip)
-2. **NYC 311** — bundled at `resources/test/NYC_311_SR_2010-2020-sample-1M.csv`
+2. **NYC 311** — 1M-row sample in [`files/NYC_311_SR_2010-2020-sample-1M.7z`](files/NYC_311_SR_2010-2020-sample-1M.7z); 99-row sample at [`files/nyc311samp.csv`](files/nyc311samp.csv)
 3. **Boston 311** — bundled at `resources/test/boston311-*.csv`
 4. **Allegheny property sales** — bundled at `resources/test/allegheny_property_sales*.csv`
 5. **NOAA GHCN-Daily** — fetched live via `qsv fetch`

@@ -21,7 +21,10 @@ For this recipe, use the NYC 311 bundled sample:
 
 ```bash
 curl -LO https://raw.githubusercontent.com/wiki/dathere/qsv/files/nyc311samp.csv
-# Or use resources/test/NYC_311_SR_2010-2020-sample-1M.csv from the qsv repo
+# 99 rows. For the 1M-row sample:
+curl -L -o NYC_311_SR_2010-2020-sample-1M.7z \
+  https://raw.githubusercontent.com/wiki/dathere/qsv/files/NYC_311_SR_2010-2020-sample-1M.7z
+7z x NYC_311_SR_2010-2020-sample-1M.7z      # or 7zz; unpacks a 539 MB CSV
 ```
 
 The `Location` column has values like `"(40.6782, -73.9442)"` — a `(lat, lon)` pair. `Latitude` / `Longitude` are also available as separate columns.

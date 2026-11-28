@@ -13,8 +13,10 @@ qsv has a four-step pipeline for this: `stats` → `moarstats` → `pragmastat` 
 ## Data
 
 ```bash
-ls resources/test/NYC_311_SR_2010-2020-sample-1M.csv
-# Or:
+curl -L -o NYC_311_SR_2010-2020-sample-1M.7z \
+  https://raw.githubusercontent.com/wiki/dathere/qsv/files/NYC_311_SR_2010-2020-sample-1M.7z
+7z x NYC_311_SR_2010-2020-sample-1M.7z      # or 7zz; unpacks a 539 MB CSV
+# Or, for a 99-row sample:
 curl -LO https://raw.githubusercontent.com/wiki/dathere/qsv/files/nyc311samp.csv
 
 # Plus an Ollama / LM Studio / Jan instance running locally with a model loaded

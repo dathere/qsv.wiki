@@ -22,8 +22,10 @@ curl -LO https://raw.githubusercontent.com/wiki/dathere/qsv/files/wcp.zip && unz
 curl -LO https://raw.githubusercontent.com/datawookie/data-diaspora/master/africa-data/country-continent.csv
 
 # 2. NYC 311 + NOAA GHCN (Recipe 2)
-#    NYC 311: the 1M-row bundled sample
-ls resources/test/NYC_311_SR_2010-2020-sample-1M.csv
+#    NYC 311: the 1M-row sample
+curl -L -o NYC_311_SR_2010-2020-sample-1M.7z \
+  https://raw.githubusercontent.com/wiki/dathere/qsv/files/NYC_311_SR_2010-2020-sample-1M.7z
+7z x NYC_311_SR_2010-2020-sample-1M.7z      # or 7zz; unpacks a 539 MB CSV
 #    NOAA GHCN station data (Central Park, NYC)
 curl -LO "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/USW00094728.csv"
 ```
