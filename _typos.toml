@@ -14,5 +14,7 @@ mis         = "mis"
 tripel      = "tripel"
 caf         = "caf"
 PN          = "PN"
+# Deliberate typo in validate's unknown-format warning example
+emial       = "emial"
 # Accelerated Civic Intelligence
 ACI         = "ACI"
