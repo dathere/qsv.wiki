@@ -433,6 +433,8 @@ qsv inspects each input and, when it recognizes a non-CSV "special format," conv
 
 **JSONL keys that appear late become columns.** A JSONL/NDJSON input's columns are inferred from the whole file, so a key that first appears deep in the file (e.g. on row 150) becomes a column, empty in the rows without it. In 29.0.0 only the first 100 rows were used, and such a key was silently dropped. A current `<file>.pschema.json` still decides the columns; keys it doesn't list are ignored. *(Unreleased, after 29.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)* Object and array values are written as their JSON text (`{"k": 1}`, `["a", "b"]`), so files with nested values convert instead of failing with "CSV format does not support nested data". *(Unreleased, after 29.0.0: [dathere/qsv#5127](https://github.com/dathere/qsv/pull/5127).)*
 
+**`sqlp` and `joinp` refuse JSONL inputs.** They read their positional inputs with Polars' CSV reader rather than through this conversion, so a `.jsonl`/`.ndjson` input (also `.jsonl.sz`) is an error. For `sqlp`, query the file with [`read_ndjson()`](SQL-and-Polars#reading-other-formats-table-functions) and `SKIP_INPUT`. For `joinp`, convert it with [`jsonl`](#jsonl) first. In 29.0.0 the file was read as CSV without a warning, so the first JSON line became the header. *(Unreleased, after 29.0.0: [dathere/qsv#5128](https://github.com/dathere/qsv/pull/5128).)*
+
 If you genuinely want to read the raw bytes as delimited text, opt in explicitly with the `QSV_SKIP_FORMAT_CHECK` environment variable (see [Environment Variables](Environment-Variables)).
 
 See also: [Indexing, Compression & Diff → Transparent input decompression](Indexing-Compression-Diff#transparent-input-decompression).

@@ -169,6 +169,21 @@ Polars SQL errors to know ([details](SQL-and-Polars#sqlp)):
 - `--try-parsedates` has the same day-first problem. Polars only infers day-first (`%d/%m/%Y`, `%d-%m-%Y`, `%d.%m.%Y`) and year-first formats, so `01/05/2024` loads as `2024-05-01`. If the column also holds a date like `12/25/2024`, it stays a string, with no error.
 - ``invalid series dtype: expected `String`, got `date` `` from `STRPTIME` means `--try-parsedates` already turned the column into a date. For month-first (US) dates, leave `--try-parsedates` off and use `STRPTIME(col, '%m/%d/%Y')`.
 
+### `sqlp` / `joinp`: "is a JSONL/NDJSON file", or a JSONL count that's one short
+
+Both commands read their positional inputs as CSV, so they refuse a `.jsonl`/`.ndjson` input. That includes a `.jsonl.sz`, or a JSONL file found in a directory, `.infile-list` or archive. *(Unreleased, after 29.0.0: [dathere/qsv#5128](https://github.com/dathere/qsv/pull/5128).)* In 29.0.0 there is no error: the file is read as CSV and its first JSON line becomes the header. The symptoms are a `COUNT(*)` one less than the line count, column names that look like JSON fragments, or `joinp` failing with "unable to find column". The fix is the same in both versions:
+
+```bash
+# sqlp: read the file with the read_ndjson() table function
+qsv sqlp SKIP_INPUT "SELECT COUNT(*) FROM read_ndjson('events.jsonl')"
+
+# joinp: convert to CSV first (decompress a .sz with `qsv snappy decompress` before this)
+qsv jsonl events.jsonl > events.csv
+qsv joinp id events.csv id users.csv
+```
+
+If keys first appear late in the file, add `infer_schema_length => NULL` to `read_ndjson()` ([details](SQL-and-Polars#reading-other-formats-table-functions)). A `dc:` handle whose cached content is JSONL is still read as CSV.
+
 ## Memory
 
 ### `OOM killer` / `qsv exited unexpectedly` on a big file
