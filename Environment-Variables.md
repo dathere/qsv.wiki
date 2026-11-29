@@ -51,6 +51,7 @@ qsv also supports `.env` files. See [`docs/ENVIRONMENT_VARIABLES.md#env-file-sup
 - **`QSV_FREQ_HIGH_CARD_THRESHOLD`** — absolute cardinality threshold for HIGH_CARDINALITY classification
 - **`QSV_FREQ_HIGH_CARD_PCT`** — percentage-of-rowcount cardinality threshold
 - **`QSV_NO_ALLOC_TUNING`** — disable qsv's automatic jemalloc tuning (jemalloc builds only). By default qsv enables jemalloc `background_thread` purging where supported (Linux) at no extra memory cost, and on platforms without it (e.g. macOS) retains freed pages more aggressively
+- **`QSV_LUAU_EAGER_BINDING`** — if set to true (default: false), `luau` copies every column of every row into `col` and the column globals before running the MAIN script, as in 29.0.0 and earlier. By default a value only reaches Lua when a script reads it (up to ~5x faster); set this if a script behaves differently under that lazy binding. *(Unreleased, after 29.0.0: [dathere/qsv#5135](https://github.com/dathere/qsv/pull/5135).)*
 
 See [Performance Tuning](Performance-Tuning) for how these interact.
 
