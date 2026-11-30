@@ -26,7 +26,7 @@ The headline command. Computes up to 48 summary statistics with **guaranteed** d
 
 A successful run writes a `<filename>.stats.csv` cache file that many other commands reuse (`frequency`, `schema`, `pragmastat`, `pivotp`, `sqlp scoresql`, etc.) — see [Stats Cache & Caching](Stats-Cache-and-Caching).
 
-*(Unreleased, after 29.0.0: [dathere/qsv#5104](https://github.com/dathere/qsv/pull/5104).)* `--quote <char>`, `--escape <char>` and `--no-quoting` read CSV with non-standard quoting, as in [`validate`](Validation-and-Schema#validate). With any of them set, `stats` uses no index, so it doesn't split the file across cores and is slower on big files. A stats cache made with one quoting isn't reused with another. JSONL and Parquet inputs ignore these options.
+*(30.0.0: [dathere/qsv#5104](https://github.com/dathere/qsv/pull/5104).)* `--quote <char>`, `--escape <char>` and `--no-quoting` read CSV with non-standard quoting, as in [`validate`](Validation-and-Schema#validate). With any of them set, `stats` uses no index, so it doesn't split the file across cores and is slower on big files. A stats cache made with one quoting isn't reused with another. JSONL and Parquet inputs ignore these options.
 
 **Example: full profile of NYC 311 with date and boolean inference**
 
@@ -115,7 +115,7 @@ What `stats` does with a `NaN` cell:
 - **Every numeric statistic skips it**: sum, mean, exact median, quartiles, IQR, MAD, fences, skewness, percentiles, and the weighted mean and standard deviation under `--weight`. The statistics are those of the column's other values.
 - **It still counts as a value, not a null**: `nullcount` and `sparsity` don't count it, `cardinality` does, and the column stays Float. A column of integers plus one `NaN` is therefore summarized as floats, so its min and max read `1.0`, not `1`, and its sum is not exact past 2^53.
 - **A column of only `NaN` cells has no sum**, as it has no mean ([#5056](https://github.com/dathere/qsv/pull/5056)).
-- **`min`, `max`, `range`, `sort_order` and `sortiness` skip it too** — *Unreleased (after 29.0.0)* ([#5137](https://github.com/dathere/qsv/pull/5137)). In 29.0.0 a `NaN` in the first row pinned `min` and `max` at `NaN` (`NaN,1,2` reported `min=NaN max=NaN`, and `schema` then wrote no `minimum`/`maximum`), and a column of only `NaN` cells reported `NaN`, `NaN` and `Unsorted`. Those statistics are now empty for such a column, like an all-null column.
+- **`min`, `max`, `range`, `sort_order` and `sortiness` skip it too** — *30.0.0* ([#5137](https://github.com/dathere/qsv/pull/5137)). In 29.0.0 a `NaN` in the first row pinned `min` and `max` at `NaN` (`NaN,1,2` reported `min=NaN max=NaN`, and `schema` then wrote no `minimum`/`maximum`), and a column of only `NaN` cells reported `NaN`, `NaN` and `Unsorted`. Those statistics are now empty for such a column, like an all-null column.
 - **`max_precision` ignores `NaN` and `inf` cells** ([#5050](https://github.com/dathere/qsv/pull/5050)).
 - **`inf` / `-inf` cells** are otherwise treated as values.
 

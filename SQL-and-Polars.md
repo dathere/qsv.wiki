@@ -1,7 +1,7 @@
 # SQL & Polars
 
 **Tier:** [Advanced](Tier-Legend)
-**Commands covered:** `sqlp`, `joinp`, `pivotp`, `scoresql`, `timebucketp` *(unreleased)*
+**Commands covered:** `sqlp`, `joinp`, `pivotp`, `scoresql`, `timebucketp`
 
 > [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
@@ -20,7 +20,7 @@ The **`joinp`** command is also covered in [Joins & Set Ops](Joins-and-Set-Ops#j
 | Score a SQL query BEFORE running it | `scoresql` | Plan analysis, anti-pattern detection, cache freshness |
 | Pivot a CSV (wide ↔ long) with smart aggregation | `pivotp` | Group-by mode when `<on-cols>` is omitted |
 | Join 2+ CSVs (asof, non-equi, larger-than-RAM) | `joinp` | See [Joins & Set Ops](Joins-and-Set-Ops#joinp) |
-| Bucket time series into windows (15-minute, overlapping, weekly from Monday), or compute rolling look-back aggregates | [`timebucketp`](#timebucketp) | Unreleased. Goes beyond `sqlp`'s `DATE_TRUNC`, which buckets only by calendar unit |
+| Bucket time series into windows (15-minute, overlapping, weekly from Monday), or compute rolling look-back aggregates | [`timebucketp`](#timebucketp) | Goes beyond `sqlp`'s `DATE_TRUNC`, which buckets only by calendar unit |
 
 ## `sqlp`
 
@@ -46,18 +46,18 @@ The differences that matter:
 |---|---|---|
 | Tables come from a catalog | Each input file is a table named after its file stem (see [Tables & inputs](#tables--inputs)) | Name files sensibly, or use the positional `_t_1`, `_t_2`, … |
 | Unquoted identifiers fold to lowercase, so `SELECT city` finds `City` | Column names are case-sensitive, quoted or not: `SELECT city` fails when the column is `City`. Table names resolve case-insensitively | Write each column name in its exact case |
-| `CAST('10/31/2017' AS DATE)` parses per `DateStyle` | String → date/time `CAST` reads only year-first layouts (`2017-10-31`, `2017/10/31`, `2017.10.31`): `10/31/2017` and `31/10/2017` both fail, and one unparseable value fails the whole query. *(Unreleased, after 29.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)* | `TRY_CAST(col AS DATE)` nulls just the bad rows; `STRPTIME(col, '%m/%d/%Y')` parses an explicit layout |
+| `CAST('10/31/2017' AS DATE)` parses per `DateStyle` | String → date/time `CAST` reads only year-first layouts (`2017-10-31`, `2017/10/31`, `2017.10.31`): `10/31/2017` and `31/10/2017` both fail, and one unparseable value fails the whole query. *(30.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)* | `TRY_CAST(col AS DATE)` nulls just the bad rows; `STRPTIME(col, '%m/%d/%Y')` parses an explicit layout |
 | `CAST(1.99 AS INT)` rounds to `2` | Decimal → integer casts truncate toward zero: `1.99` → `1`, `-1.7` → `-1` | `CAST(ROUND(x) AS INT)` (`ROUND` takes halves away from zero) |
 | An unaliased expression is named `?column?` | Unaliased constants are named `literal`, `literal:1`, `literal:2`, … | Alias them |
 | A file has no "blank row" concept | A literal blank line in a CSV becomes an all-null row (see [Known issues](#known-issues)) | Normalize first with `qsv input` |
 | Plain `INTEGER`/`BIGINT` | Column types also include unsigned integers (`UTINYINT`, `USMALLINT`, `UINTEGER`, `UBIGINT`) and `TINYINT`; a cached schema types non-negative integer columns as unsigned | Usually nothing: arithmetic with a signed value gives a signed result, so `-1 * CAST(qty AS UINTEGER)` is `-qty` |
 | No `<=>` operator | `<=>` is NULL-safe equality (MySQL's operator), the same as `IS NOT DISTINCT FROM`, and never returns NULL | Use either form |
-| `format('%s-%s', 'a', 'b')` | `FORMAT` takes `{}` placeholders: `FORMAT('{}-{}', 'a', 'b')` gives `a-b`, and a `%s` prints as-is. `PRINTF` takes `%` ones. *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)* | Write `{}` in `FORMAT`, or use `PRINTF('%05d', 42)` (→ `00042`) |
+| `format('%s-%s', 'a', 'b')` | `FORMAT` takes `{}` placeholders: `FORMAT('{}-{}', 'a', 'b')` gives `a-b`, and a `%s` prints as-is. `PRINTF` takes `%` ones. *(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)* | Write `{}` in `FORMAT`, or use `PRINTF('%05d', 42)` (→ `00042`) |
 
 Date parts also match Postgres: `WEEK` is the ISO week (like `EXTRACT(WEEK …)`), and `DAYOFWEEK` numbers Sunday as `0` (like `EXTRACT(DOW …)`). `REGEXP_REPLACE` replaces only the first match unless you pass the `'g'` flag. `POSITION`/`STRPOS` return NULL for NULL input. A query with a window function and no outer `ORDER BY` returns rows in no guaranteed order.
 
 > [!NOTE]
-> **Results that change after 29.0.0** (Polars bump) *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
+> **Results that change in 30.0.0** (Polars bump) *(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 > - `DELETE` changes the table for the statements after it in a script. In 29.0.0, `DELETE FROM t WHERE …; SELECT COUNT(*) FROM t` still counts the deleted rows.
 > - A NULL length makes `LEFT` and `SUBSTRING` NULL; in 29.0.0 `LEFT` returns the whole string. `SPLIT_PART` of NULL is NULL.
 > - String functions accept a `NULL` literal: `UPPER(NULL)` is NULL instead of an error.
@@ -65,7 +65,7 @@ Date parts also match Postgres: `WEEK` is the ISO week (like `EXTRACT(WEEK …)`
 > - `DESCRIBE` reports SQL type names (`VARCHAR`, `BIGINT`, `BOOLEAN`) instead of Polars ones (`str`, `i64`, `bool`).
 > - An invalid `STRPTIME`/`DATE` format string fails with "invalid date/time format".
 >
-> **More results that change after 29.0.0** (second Polars bump) *(Unreleased, after 29.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)*
+> **More results that change in 30.0.0** (second Polars bump) *(30.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)*
 > - `STRPOS` and `POSITION` return a character position, not a byte offset: `STRPOS('héllo wörld', 'w')` is `7`; in 29.0.0 it is `8`.
 > - `REPLACE(s, '', 'X')` leaves `s` unchanged; in 29.0.0 it puts `X` between every character.
 > - `LEFT(NULL, 0)` and `RIGHT(NULL, 0)` are NULL; in 29.0.0 they are `''`.
@@ -74,7 +74,7 @@ Date parts also match Postgres: `WEEK` is the ISO week (like `EXTRACT(WEEK …)`
 > - A SQL join between a `DATE` key and a `TIMESTAMP` key, or between keys with different time units, casts both keys to their common type. In 29.0.0 it fails with "datatypes of join keys don't match".
 > - `RANDOM()` in `LIMIT`/`OFFSET` is drawn once, so `LIMIT CAST(RANDOM()*0+2 AS INT)` works; in 29.0.0 it fails.
 >
-> **Results that change after 29.0.0** (third Polars bump) *(Unreleased, after 29.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)*
+> **Results that change in 30.0.0** (third Polars bump) *(30.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)*
 > - A string → `DATE`/`TIMESTAMP` cast (`CAST`, `TRY_CAST`, `::`, one-argument `DATE`/`TO_DATE`) reads only year-first dates. In 29.0.0 the layout is guessed from the column's first value, so a column starting with `3/5/2024` reads it day-first as 2024-05-03 and turns the year-first rows into NULL. Now `TRY_CAST('3/5/2024' AS DATE)` is NULL and `CAST` fails; use `STRPTIME(col, '%d/%m/%Y')` or `'%m/%d/%Y'`. `--try-parsedates` is unchanged (still day-first).
 > - `read_ndjson()` fails with "extra field in NDJSON data" on a key that first appears after the inferred rows (100 by default); in 29.0.0 the key is silently dropped. Pass `infer_schema_length => NULL` or a `schema`.
 > - New: `version()` returns the Polars version.
@@ -95,7 +95,7 @@ Input options:
 - **a directory**: every file inside is read as input, each as a table named by its stem.
 - **an `.infile-list` file**: treated as a newline-delimited list of input paths.
 - **snappy `.sz` files**: decompressed on read; `--output result.csv.sz` compresses the output.
-- **JSONL/NDJSON files are refused** *(Unreleased, after 29.0.0: [dathere/qsv#5128](https://github.com/dathere/qsv/pull/5128).)* Inputs are read as CSV, so a `.jsonl` or `.ndjson` input (any case, also `.jsonl.sz`) fails with "is a JSONL/NDJSON file, which sqlp can't read as an input table". So does a JSONL file found in a directory, `.infile-list` or archive. Query it with [`read_ndjson()`](#reading-other-formats-table-functions) and `SKIP_INPUT` instead: `qsv sqlp SKIP_INPUT "SELECT * FROM read_ndjson('events.jsonl')"`. Decompress a `.jsonl.sz` first. In 29.0.0 the file was read as CSV without a warning, so its first line became the header and `COUNT(*)` came up one row short. A directory whose name ends in `.jsonl` is still read as a directory. A `dc:` handle whose cached content is JSONL is not caught yet.
+- **JSONL/NDJSON files are refused** *(30.0.0: [dathere/qsv#5128](https://github.com/dathere/qsv/pull/5128).)* Inputs are read as CSV, so a `.jsonl` or `.ndjson` input (any case, also `.jsonl.sz`) fails with "is a JSONL/NDJSON file, which sqlp can't read as an input table". So does a JSONL file found in a directory, `.infile-list` or archive. Query it with [`read_ndjson()`](#reading-other-formats-table-functions) and `SKIP_INPUT` instead: `qsv sqlp SKIP_INPUT "SELECT * FROM read_ndjson('events.jsonl')"`. Decompress a `.jsonl.sz` first. In 29.0.0 the file was read as CSV without a warning, so its first line became the header and `COUNT(*)` came up one row short. A directory whose name ends in `.jsonl` is still read as a directory. A `dc:` handle whose cached content is JSONL is not caught yet.
 
 ```bash
 # stdin as a table, joined against a file
@@ -295,7 +295,7 @@ qsv sqlp t.csv u.csv "SELECT x FROM t ORDER BY x LIMIT (SELECT COUNT(*) FROM u W
 
 Two computed `GROUP BY` keys on the same column, such as `GROUP BY ip % 3, ip % 2`, work.
 
-`BOOL_AND`, `BOOL_OR`, `COUNT_IF`, `MAX_BY`, `MIN_BY`, `ANY_VALUE`, `APPROX_COUNT_DISTINCT`, and `REGEXP_EXTRACT` are available. Unlike Postgres's `substring`/`regexp_substr`, `REGEXP_EXTRACT` returns an empty string, not NULL, when nothing matches. `REGEXP_SUBSTR` returns NULL when nothing matches. *(`REGEXP_SUBSTR` is unreleased, after 29.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)*
+`BOOL_AND`, `BOOL_OR`, `COUNT_IF`, `MAX_BY`, `MIN_BY`, `ANY_VALUE`, `APPROX_COUNT_DISTINCT`, and `REGEXP_EXTRACT` are available. Unlike Postgres's `substring`/`regexp_substr`, `REGEXP_EXTRACT` returns an empty string, not NULL, when nothing matches. `REGEXP_SUBSTR` returns NULL when nothing matches. *(`REGEXP_SUBSTR` is new in 30.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)*
 
 ```bash
 qsv sqlp t.csv "SELECT side, BOOL_AND(flag), BOOL_OR(qty > 5), COUNT_IF(qty > 3),
@@ -303,7 +303,7 @@ qsv sqlp t.csv "SELECT side, BOOL_AND(flag), BOOL_OR(qty > 5), COUNT_IF(qty > 3)
 qsv sqlp t.csv "SELECT REGEXP_EXTRACT(s, '[0-9]+') AS m, REGEXP_EXTRACT(s, '([a-z])([0-9])', 2) AS g FROM t"
 ```
 
-**New functions and syntax** *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)* `MAKE_DATE`, `CHR`, `DATE_DIFF`, `TYPEOF` (returns SQL type names: `INTEGER` for the literal `1`, `BIGINT` for an integer column), `TO_CHAR`, `TO_DATE`, `TO_TIMESTAMP`, `TRY_STRPTIME` (NULL when a value doesn't parse), `REGEXP_MATCHES` (a boolean), `PRINTF` and `FORMAT` (`{}` placeholders, see [Coming from PostgreSQL](#coming-from-postgresql)). A `SELECT` alias can be reused later in the same `SELECT`, `CAST(x AS CATEGORICAL)` works, and `E'…'` strings take backslash escapes.
+**New functions and syntax** *(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)* `MAKE_DATE`, `CHR`, `DATE_DIFF`, `TYPEOF` (returns SQL type names: `INTEGER` for the literal `1`, `BIGINT` for an integer column), `TO_CHAR`, `TO_DATE`, `TO_TIMESTAMP`, `TRY_STRPTIME` (NULL when a value doesn't parse), `REGEXP_MATCHES` (a boolean), `PRINTF` and `FORMAT` (`{}` placeholders, see [Coming from PostgreSQL](#coming-from-postgresql)). A `SELECT` alias can be reused later in the same `SELECT`, `CAST(x AS CATEGORICAL)` works, and `E'…'` strings take backslash escapes.
 
 ```bash
 qsv sqlp t.csv "SELECT MAKE_DATE(2024, 12, 31) AS d,
@@ -316,7 +316,7 @@ qsv sqlp t.csv "SELECT MAKE_DATE(2024, 12, 31) AS d,
 qsv sqlp t.csv "SELECT qty * 2 AS dbl, dbl + 1 AS dbl1 FROM t"
 ```
 
-**More new functions and syntax** *(Unreleased, after 29.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)* `REGEXP_SUBSTR` (NULL when nothing matches), `JSON_EXTRACT_PATH` (returns JSON) and `JSON_EXTRACT_PATH_TEXT` (returns text), `UNNEST … WITH ORDINALITY` (adds a 1-based position column), and `SHOW FUNCTIONS`, which lists every SQL function `sqlp` supports, one per row in a `name` column.
+**More new functions and syntax** *(30.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)* `REGEXP_SUBSTR` (NULL when nothing matches), `JSON_EXTRACT_PATH` (returns JSON) and `JSON_EXTRACT_PATH_TEXT` (returns text), `UNNEST … WITH ORDINALITY` (adds a 1-based position column), and `SHOW FUNCTIONS`, which lists every SQL function `sqlp` supports, one per row in a `name` column.
 
 ```bash
 qsv sqlp SKIP_INPUT "SELECT REGEXP_SUBSTR('abc123', '[0-9]+') AS m,
@@ -329,7 +329,7 @@ qsv sqlp SKIP_INPUT "SELECT x, o FROM UNNEST([10, 20]) WITH ORDINALITY AS u(x, o
 qsv sqlp SKIP_INPUT "SHOW FUNCTIONS"
 ```
 
-**Dates & times.** Typed `DATE '…'` literals, date ± whole days, `DATE_TRUNC`, `CURRENT_DATE` / `CURRENT_TIME` / `CURRENT_TIMESTAMP`, and bare `YEAR`, `QUARTER`, `MONTH`, `WEEK`, `DAY`, `DAYOFWEEK`, `DAYOFYEAR`, `HOUR`, `MINUTE` and `SECOND` functions are available. `WEEK` is the ISO week, so `WEEK(DATE '2024-12-31')` is `1`. `DAYOFWEEK` numbers Sunday as `0`. For buckets that aren't calendar units (15 minutes, overlapping windows, rolling look-back), use [`timebucketp`](#timebucketp) *(unreleased)*.
+**Dates & times.** Typed `DATE '…'` literals, date ± whole days, `DATE_TRUNC`, `CURRENT_DATE` / `CURRENT_TIME` / `CURRENT_TIMESTAMP`, and bare `YEAR`, `QUARTER`, `MONTH`, `WEEK`, `DAY`, `DAYOFWEEK`, `DAYOFYEAR`, `HOUR`, `MINUTE` and `SECOND` functions are available. `WEEK` is the ISO week, so `WEEK(DATE '2024-12-31')` is `1`. `DAYOFWEEK` numbers Sunday as `0`. For buckets that aren't calendar units (15 minutes, overlapping windows, rolling look-back), use [`timebucketp`](#timebucketp).
 
 ```bash
 qsv sqlp wcp.csv \
@@ -412,13 +412,13 @@ qsv sqlp sales.csv \
 
 `ROWS <n> PRECEDING` frames work with `AVG`, `SUM`, `MIN`, `MAX` and `COUNT`. `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` gives running totals.
 
-A frame can end before the current row: `SUM(qty) OVER (ORDER BY day ROWS BETWEEN 2 PRECEDING AND 1 PRECEDING)` sums the two previous rows, and the first row gets NULL. *(Unreleased, after 29.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)*
+A frame can end before the current row: `SUM(qty) OVER (ORDER BY day ROWS BETWEEN 2 PRECEDING AND 1 PRECEDING)` sums the two previous rows, and the first row gets NULL. *(30.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)*
 
-`RANGE` frames with an offset, such as `SUM(qty) OVER (ORDER BY qty RANGE BETWEEN 3 PRECEDING AND CURRENT ROW)`, frame by value rather than by row count. *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
+`RANGE` frames with an offset, such as `SUM(qty) OVER (ORDER BY qty RANGE BETWEEN 3 PRECEDING AND CURRENT ROW)`, frame by value rather than by row count. *(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 
 ### PIVOT & UNPIVOT
 
-*(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081). In 29.0.0, use [`pivotp`](#pivotp) or `GROUP BY` with `FILTER`/`CASE`.)*
+*(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081). In 29.0.0, use [`pivotp`](#pivotp) or `GROUP BY` with `FILTER`/`CASE`.)*
 
 `PIVOT` turns the values of one column into columns; `UNPIVOT` turns columns back into rows. `PIVOT` output comes in no guaranteed row order, so add an `ORDER BY`.
 
@@ -452,9 +452,9 @@ If the `sql` argument ends in `.sql`, it's read as a **script**: queries separat
 
 Scripts can also use `CREATE VIEW <name> AS …` and `DROP VIEW <name>`. `DESCRIBE <table>` lists a table's columns (one row per column: `column_name`, `column_type`, e.g. `qsv sqlp data.csv "DESCRIBE data"`).
 
-`CREATE MACRO twice(x) AS x * 2;` defines a SQL macro that later statements can call (`SUM(twice(qty))`). *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
+`CREATE MACRO twice(x) AS x * 2;` defines a SQL macro that later statements can call (`SUM(twice(qty))`). *(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 
-`INSERT INTO <table> VALUES …`, `UPDATE <table> SET … WHERE …` and `COPY <table> FROM '<file>'` change a registered table for the statements after them in the script. They change only the in-memory table and never write to the input file. `COPY … FROM` appends a file's rows, as in Postgres. Add `(HEADER true)` when the file has a header row; without it, the header is read as data, so it fails to parse into a numeric column. Run these statements from a `.sql` script: an inline `sql` argument takes only one statement. *(Unreleased, after 29.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)*
+`INSERT INTO <table> VALUES …`, `UPDATE <table> SET … WHERE …` and `COPY <table> FROM '<file>'` change a registered table for the statements after them in the script. They change only the in-memory table and never write to the input file. `COPY … FROM` appends a file's rows, as in Postgres. Add `(HEADER true)` when the file has a header row; without it, the header is read as data, so it fails to parse into a numeric column. Run these statements from a `.sql` script: an inline `sql` argument takes only one statement. *(30.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)*
 
 ```sql
 -- edit.sql: run with `qsv sqlp t.csv edit.sql`; t.csv itself is not changed
@@ -484,7 +484,7 @@ qsv sqlp wcp.csv country_continent.csv pipeline.sql --format json --output eu_su
 
 ### Writing files from SQL: `COPY … TO`
 
-*(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
+*(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 
 `COPY (<query>) TO '<file>'` writes a query's result to a file itself, so one script can write several files. The format comes from the file extension or a `(FORMAT csv|parquet|ndjson|…)` option, and `COPY <table> TO '<file>'` writes a whole table. A relative path is relative to the current directory. `COPY … TO STDOUT` isn't supported; use `--output` for the result instead. (`COPY … FROM` reads a file into a table; see [SQL scripts](#sql-scripts-multi-query).)
 
@@ -493,7 +493,7 @@ qsv sqlp t.csv "COPY (SELECT name, qty FROM t WHERE qty > 3) TO 'big.parquet'"
 qsv sqlp t.csv "COPY t TO 'all.ndjson' (FORMAT ndjson)"
 ```
 
-A query can write to any path it names. To turn this off, set `QSV_SQL_DISABLE_FILE_WRITES`: `COPY … TO` then fails with "writing files is disabled by QSV_SQL_DISABLE_FILE_WRITES" and writes nothing. The setting covers `sqlp`, `joinp --sql-filter`, `profile` and `scoresql`; reading files (`read_csv()` etc.) and `--output` still work. `INSERT`, `UPDATE` and `COPY … FROM` write no files, so the setting doesn't block them. *(Unreleased, after 29.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)* A `.env` file can turn it on but not off. The [MCP server](MCP-Server#security-model) sets it in plugin mode.
+A query can write to any path it names. To turn this off, set `QSV_SQL_DISABLE_FILE_WRITES`: `COPY … TO` then fails with "writing files is disabled by QSV_SQL_DISABLE_FILE_WRITES" and writes nothing. The setting covers `sqlp`, `joinp --sql-filter`, `profile` and `scoresql`; reading files (`read_csv()` etc.) and `--output` still work. `INSERT`, `UPDATE` and `COPY … FROM` write no files, so the setting doesn't block them. *(30.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)* A `.env` file can turn it on but not off. The [MCP server](MCP-Server#security-model) sets it in plugin mode.
 
 ### Output formats & compression
 
@@ -550,7 +550,7 @@ For date parsing on input, add `--try-parsedates` (falls back to strings on fail
 qsv sqlp wcp.csv "EXPLAIN SELECT * FROM wcp WHERE Population > 10000 ORDER BY Population DESC LIMIT 20"
 ```
 
-`EXPLAIN` takes queries only. `EXPLAIN DROP TABLE t`, `EXPLAIN CREATE VIEW …` and other non-query statements fail with `EXPLAIN supports queries only` ([dathere/qsv#5055](https://github.com/dathere/qsv/pull/5055)). *(Changed in [29.0.0](https://github.com/dathere/qsv/releases/tag/29.0.0).)* `EXPLAIN` and `DESCRIBE` also refuse a `COPY` statement. *(Unreleased, after 29.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
+`EXPLAIN` takes queries only. `EXPLAIN DROP TABLE t`, `EXPLAIN CREATE VIEW …` and other non-query statements fail with `EXPLAIN supports queries only` ([dathere/qsv#5055](https://github.com/dathere/qsv/pull/5055)). *(Changed in [29.0.0](https://github.com/dathere/qsv/releases/tag/29.0.0).)* `EXPLAIN` and `DESCRIBE` also refuse a `COPY` statement. *(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 
 When a query's **result** is too big for memory, use `--streaming`. `sqlp` then writes the result batch by batch as it is computed instead of collecting it first. This works for `csv`, `jsonl`, `parquet` and `arrow` output; `json` and `avro` still collect. Queries run on Polars' streaming engine either way. An `--output` file only appears, or replaces the old one, once the query succeeds. On stdout, rows go out as they are computed, so a failure partway through leaves partial output; check the exit code before using it.
 
@@ -559,7 +559,7 @@ When a query's **result** is too big for memory, use `--streaming`. `sqlp` then 
 qsv sqlp big.csv --streaming --format parquet -o big.parquet "SELECT * FROM big WHERE year >= 2020"
 ```
 
-The second Polars bump after 29.0.0 also speeds up streaming joins, cumulative aggregations, Parquet writes and null-equal SQL joins. *(Unreleased, after 29.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)*
+The second Polars bump after 29.0.0 also speeds up streaming joins, cumulative aggregations, Parquet writes and null-equal SQL joins. *(30.0.0: [dathere/qsv#5111](https://github.com/dathere/qsv/pull/5111).)*
 
 `--no-optimizations` disables Polars' non-default query optimizations, which helps when an optimization causes a query to error. Run [`scoresql`](#scoresql) first to catch anti-patterns and estimate cost before executing.
 
@@ -616,7 +616,7 @@ See also: [`/docs/help/scoresql.md`](https://github.com/dathere/qsv/blob/master/
 
 Pivot or group-and-aggregate CSV data using Polars. Output is CSV; **stdin is not supported**. The command has two modes, selected by whether you pass the `<on-cols>` positional argument:
 
-- **Pivot mode**, `qsv pivotp <on-cols> <input>`. The `--index` columns become rows, the distinct `<on-cols>` values become new columns, and `--values` is aggregated into each cell. At least one of `--index` / `--values` must be given; the unspecified one defaults to "all remaining columns". *(Unreleased, after 29.0.0: [dathere/qsv#5124](https://github.com/dathere/qsv/pull/5124))* If no columns remain (every column is in `<on-cols>` or `--index`), `--agg len` (or no `--agg`) counts the rows in each cell, the same as `--values <on-col> --agg len`. Any other `--agg` stops and asks for `--values`. This is what Postgres users would write with `crosstab()` or a stack of `FILTER` aggregates.
+- **Pivot mode**, `qsv pivotp <on-cols> <input>`. The `--index` columns become rows, the distinct `<on-cols>` values become new columns, and `--values` is aggregated into each cell. At least one of `--index` / `--values` must be given; the unspecified one defaults to "all remaining columns". *(30.0.0: [dathere/qsv#5124](https://github.com/dathere/qsv/pull/5124))* If no columns remain (every column is in `<on-cols>` or `--index`), `--agg len` (or no `--agg`) counts the rows in each cell, the same as `--values <on-col> --agg len`. Any other `--agg` stops and asks for `--values`. This is what Postgres users would write with `crosstab()` or a stack of `FILTER` aggregates.
 - **Group-by mode**, `qsv pivotp <input>` (no `<on-cols>`). A plain `GROUP BY` aggregation. `--index` is **required** (it's the group key). If `--values` is omitted you get a single `count` column.
 
 > For the full flag list see [`/docs/help/pivotp.md`](https://github.com/dathere/qsv/blob/master/docs/help/pivotp.md); the subsections below are the **workflow** view.
@@ -651,7 +651,7 @@ qsv pivotp 'Property Class,Sale Year' allegheny_property_sales.csv \
   --agg mean --col-separator '::'
 ```
 
-*(Unreleased, after 29.0.0: [dathere/qsv#5124](https://github.com/dathere/qsv/pull/5124))* A generated column whose name equals an `--index` column's is renamed to the first free `<name>_<n>`, counting from 2. The rename is reported on stderr (hidden by `--quiet`), e.g. `Renamed pivot column "name_null" to "name_null_2": an --index column has that name.` This happens with the `<name>_null` columns of [`readstat --sentinels-as`](Conversion-and-IO#readstat) output. Two *generated* names that coincide (values `a_b` × pivot value `c`, and `a` × `b_c`, both `a_b_c`) still stop the pivot, with an error suggesting a different `--col-separator` or `--values`.
+*(30.0.0: [dathere/qsv#5124](https://github.com/dathere/qsv/pull/5124))* A generated column whose name equals an `--index` column's is renamed to the first free `<name>_<n>`, counting from 2. The rename is reported on stderr (hidden by `--quiet`), e.g. `Renamed pivot column "name_null" to "name_null_2": an --index column has that name.` This happens with the `<name>_null` columns of [`readstat --sentinels-as`](Conversion-and-IO#readstat) output. Two *generated* names that coincide (values `a_b` × pivot value `c`, and `a` × `b_c`, both `a_b_c`) still stop the pivot, with an error suggesting a different `--col-separator` or `--values`.
 
 ### Group-by mode
 
@@ -743,11 +743,11 @@ qsv pivotp 'Complaint Type' nyc311.csv --index Borough --values 'Unique Key' --v
 
 `pivotp` automatically picks up a `<filename>.pschema.json` (from [`schema --polars`](Validation-and-Schema#schema)) when present, unless you override inference with a non-default `--infer-len`. That lets Polars skip the type-inference scan.
 
-See also: [`/docs/help/pivotp.md`](https://github.com/dathere/qsv/blob/master/docs/help/pivotp.md), [`sqlp`](#sqlp) (alternative via `GROUP BY` with `FILTER`/`CASE`; SQL [`PIVOT`](#pivot--unpivot) is unreleased, after 29.0.0), [`stats`](Aggregation-and-Statistics#stats) / [`moarstats`](Aggregation-and-Statistics) (feed smart aggregation), [`transpose`](Transform-and-Reshape#transpose), [`schema --polars`](Validation-and-Schema#schema).
+See also: [`/docs/help/pivotp.md`](https://github.com/dathere/qsv/blob/master/docs/help/pivotp.md), [`sqlp`](#sqlp) (alternative via `GROUP BY` with `FILTER`/`CASE`; SQL [`PIVOT`](#pivot--unpivot) is new in 30.0.0), [`stats`](Aggregation-and-Statistics#stats) / [`moarstats`](Aggregation-and-Statistics) (feed smart aggregation), [`transpose`](Transform-and-Reshape#transpose), [`schema --polars`](Validation-and-Schema#schema).
 
 ## `timebucketp`
 
-*(Unreleased, after 29.0.0: [dathere/qsv#5112](https://github.com/dathere/qsv/pull/5112).)*
+*(30.0.0: [dathere/qsv#5112](https://github.com/dathere/qsv/pull/5112).)*
 
 Bucket time-series CSV data into time windows and aggregate each window, optionally per group. It wraps Polars' `group_by_dynamic` (window mode) and `rolling` (rolling mode). The index column can be a date, a datetime or an integer. Output is CSV, and **stdin is not supported**. `timebucketp` is in `qsv` and `qsvmcp` (where it is also an MCP skill), but not in `qsvlite` or `qsvdp`.
 

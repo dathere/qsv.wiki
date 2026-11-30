@@ -9,7 +9,7 @@
 You need to share a CSV with a partner, a contractor, an interview candidate, or a public demo — but it contains real customer data. You want the *shape* of the data preserved (distributions, null rates, value cardinality, column types) and the *content* faked-but-realistic (`email` columns get real-looking emails, `state_abbr` columns get real US state abbreviations, `zip_code` columns get five digits).
 
 > [!WARNING]
-> `synthesize` output is **not anonymized**. Real values and whole real `joint` tuples can be copied into it. By default, values, tuples and `correlated` strata *(Unreleased, after 29.0.0)* seen in fewer than 5 rows are dropped (`--min-count`; it counts rows, not people, so one person with many rows can pass it alone), and numeric/date range ends are trimmed so a lone outlier can't reappear, but commoner values, and real values inside numeric/date ranges, can still appear. Use `--consistent-fakes` for structured columns, and review the output before sharing it. See the [privacy warning](AI-and-Documentation#synthesize) for the full list.
+> `synthesize` output is **not anonymized**. Real values and whole real `joint` tuples can be copied into it. By default, values, tuples and `correlated` strata *(30.0.0)* seen in fewer than 5 rows are dropped (`--min-count`; it counts rows, not people, so one person with many rows can pass it alone), and numeric/date range ends are trimmed so a lone outlier can't reappear, but commoner values, and real values inside numeric/date ranges, can still appear. Use `--consistent-fakes` for structured columns, and review the output before sharing it. See the [privacy warning](AI-and-Documentation#synthesize) for the full list.
 
 Concretely:
 
@@ -91,13 +91,13 @@ What happens:
 - `--dictionary customers.dict.json` plugs in the Content Types from step 2, so columns get realistic fakes from [fake-rs](https://github.com/cksac/fake-rs) (real-looking emails, names, addresses, phone numbers).
 - `--locale en` picks US-flavored fakes. Switch to `fr_fr`, `de_de`, `ja_jp`, `pt_br`, etc. for regional flavors (14 locales supported).
 - `--seed 42` — fully reproducible: same seed, same input, same output, at any `--jobs` setting. Rows are generated in parallel, in fixed blocks of 8,192 rows. The one exception: if `stats` uses approximate estimators (asked for via `--stats-options`, or switched on by `stats` itself when the input won't fit in memory), rows can differ between `--jobs` settings.
-- For very large outputs, add `--shard k/N` (with `--seed`) to generate slice k of N on separate machines, then join the slices in order with `qsv cat rows`; the result is byte-identical to one unsharded run. Every slice must use the same input, options, qsv version and `--dictionary` file (`--infer-content-type` is refused with `--shard`). *(Unreleased, after 29.0.0)*
-- To profile the source only once, add `--save-model model.json` to one run, then generate elsewhere with `qsv synthesize --model model.json -n <rows> --seed <seed>` (no input file). With the same `--rows` and `--seed` the output is byte-identical to the run that saved the model, so `--shard` slices from one model always join to the same dataset. The model holds real values from the source (such as enumerated values, quartile boundaries and range ends), some of which the output may never show, so share it at least as carefully as the output; its format is internal to qsv, and a model from another format version must be fitted again. *(Unreleased, after 29.0.0)*
-- For training pipelines, add `--format parquet -o synthetic.parquet` (or `--format jsonl`): integers, floats and dates keep their types and empty values become nulls (true/false columns become booleans only with `--stats-options --infer-boolean`). A column sampled from real values keeps its `stats` type only if every value converts unchanged, so zero-padded codes such as ZIPs stay text. Parquet needs `--output` and a qsv built with the `polars` feature; Parquet `--shard` slices are separate files, while JSONL slices join by plain concatenation. Models saved before this option must be fitted again. *(Unreleased, after 29.0.0)*
-- To split the output into several files, add `--rows-per-file <n>` with a `{}` in the output name, e.g. `--rows-per-file 100000 -o synthetic_{}.parquet`. As in `qsv split`, `{}` becomes each file's zero-based first row number, zero-padded (`synthetic_000000.parquet`, `synthetic_100000.parquet`, …), and the files join back into the same rows a single run writes. *(Unreleased, after 29.0.0)*
+- For very large outputs, add `--shard k/N` (with `--seed`) to generate slice k of N on separate machines, then join the slices in order with `qsv cat rows`; the result is byte-identical to one unsharded run. Every slice must use the same input, options, qsv version and `--dictionary` file (`--infer-content-type` is refused with `--shard`). *(30.0.0)*
+- To profile the source only once, add `--save-model model.json` to one run, then generate elsewhere with `qsv synthesize --model model.json -n <rows> --seed <seed>` (no input file). With the same `--rows` and `--seed` the output is byte-identical to the run that saved the model, so `--shard` slices from one model always join to the same dataset. The model holds real values from the source (such as enumerated values, quartile boundaries and range ends), some of which the output may never show, so share it at least as carefully as the output; its format is internal to qsv, and a model from another format version must be fitted again. *(30.0.0)*
+- For training pipelines, add `--format parquet -o synthetic.parquet` (or `--format jsonl`): integers, floats and dates keep their types and empty values become nulls (true/false columns become booleans only with `--stats-options --infer-boolean`). A column sampled from real values keeps its `stats` type only if every value converts unchanged, so zero-padded codes such as ZIPs stay text. Parquet needs `--output` and a qsv built with the `polars` feature; Parquet `--shard` slices are separate files, while JSONL slices join by plain concatenation. Models saved before this option must be fitted again. *(30.0.0)*
+- To split the output into several files, add `--rows-per-file <n>` with a `{}` in the output name, e.g. `--rows-per-file 100000 -o synthetic_{}.parquet`. As in `qsv split`, `{}` becomes each file's zero-based first row number, zero-padded (`synthetic_000000.parquet`, `synthetic_100000.parquet`, …), and the files join back into the same rows a single run writes. *(30.0.0)*
 - `-n 1000` — produce 1,000 synthetic rows from the 6-row source. Numeric and date columns are reproduced from quartile buckets of the source's distribution, so larger N just gets a denser sample of the same shape.
-- To follow a skewed or long-tailed column more closely, add `--quantiles 20` (or 10, 25, 50, 100). The default of 4 cuts at the quartiles; more buckets cut at real percentiles of the source. A column with too few values for each bucket to hold more than `--min-count` of them gets fewer buckets. *(Unreleased, after 29.0.0)*
-- Float columns keep the source's decimal places: each synthetic value is rounded to the most places the column shows (a 2-place price prints `106.86`, not `106.85678552041723`), in its shortest form, so trailing zeros are dropped. *(Unreleased, after 29.0.0)*
+- To follow a skewed or long-tailed column more closely, add `--quantiles 20` (or 10, 25, 50, 100). The default of 4 cuts at the quartiles; more buckets cut at real percentiles of the source. A column with too few values for each bucket to hold more than `--min-count` of them gets fewer buckets. *(30.0.0)*
+- Float columns keep the source's decimal places: each synthetic value is rounded to the most places the column shows (a 2-place price prints `106.86`, not `106.85678552041723`), in its shortest form, so trailing zeros are dropped. *(30.0.0)*
 
 ### 4. Verify the shape matches
 
@@ -129,7 +129,7 @@ qsv synthesize customers.csv --dictionary customers.dict.json \
 jq .privacy customers-fake.report.json
 ```
 
-`privacy.exact_matches` counts synthetic rows identical to a source row (numbers and dates compared by value), and `privacy.suppressed` lists the values and `joint` tuples `--min-count` dropped. A low match rate is not proof of privacy: a row with a free-text or faker column rarely matches exactly. Float columns no longer prevent a match: floats are rounded to the source's decimal places, so they can land exactly on real values. *(Unreleased, after 29.0.0)* The CSV is the same with or without `--report`.
+`privacy.exact_matches` counts synthetic rows identical to a source row (numbers and dates compared by value), and `privacy.suppressed` lists the values and `joint` tuples `--min-count` dropped. A low match rate is not proof of privacy: a row with a free-text or faker column rarely matches exactly. Float columns no longer prevent a match: floats are rounded to the source's decimal places, so they can land exactly on real values. *(30.0.0)* The CSV is the same with or without `--report`.
 
 ## Variations
 
@@ -148,7 +148,7 @@ For deidentified synthesis where you want **stable joins** on the faked columns:
 
 ### Keep distributions within each class (`--target`)
 
-*(Unreleased, after 29.0.0)*
+*(30.0.0)*
 
 To train a classifier on synthetic data, the other columns must keep their distributions *within* each class of the label, not just overall. `--target <col>` does this: each synthetic row first draws a class of `<col>` by its share of the source rows, then fills every other column from that class's own profile.
 
@@ -186,7 +186,7 @@ One-shot equivalent of steps 2 + 3. Note this runs `describegpt --dictionary --i
 
 ### Find relationships without an LLM (`--discover-relationships`)
 
-*(Unreleased, after 29.0.0)*
+*(30.0.0)*
 
 ```bash
 qsv synthesize NYC311-500.csv --seed 42 -n 1000 \
@@ -228,8 +228,8 @@ Supported locales: `en`, `fr_fr`, `de_de`, `it_it`, `pt_br`, `pt_pt`, `ja_jp`, `
 
 ## Caveats
 
-- **Only declared or discovered relationships are modeled.** Columns outside the dictionary's `relationships` array, and outside the groups [`--discover-relationships`](#find-relationships-without-an-llm---discover-relationships) finds *(Unreleased, after 29.0.0)*, are generated independently: if `monthly_spend_usd` and `plan` are related in the source but no relationship names them, `synthesize` won't preserve that. A `joint` relationship keeps real categorical combinations (e.g. `state_abbr` + `zip_code`), and a `correlated` one preserves correlation between numeric columns, and can keep them apart by categorical members (each borough its own coordinates) *(Unreleased, after 29.0.0)* — see [AI & Documentation → `synthesize`](AI-and-Documentation#synthesize). To keep every column's distribution within the classes of one column, such as a label, use [`--target`](#keep-distributions-within-each-class---target). *(Unreleased, after 29.0.0)*
-- **Non-UTF8 input works, but invalid bytes are replaced.** They are written as U+FFFD (`�`), as `stats` reports them, so `--report` still counts a copied row as an exact match. A non-UTF8 header is refused by `stats`. *(Unreleased, after 29.0.0)*
+- **Only declared or discovered relationships are modeled.** Columns outside the dictionary's `relationships` array, and outside the groups [`--discover-relationships`](#find-relationships-without-an-llm---discover-relationships) finds *(30.0.0)*, are generated independently: if `monthly_spend_usd` and `plan` are related in the source but no relationship names them, `synthesize` won't preserve that. A `joint` relationship keeps real categorical combinations (e.g. `state_abbr` + `zip_code`), and a `correlated` one preserves correlation between numeric columns, and can keep them apart by categorical members (each borough its own coordinates) *(30.0.0)* — see [AI & Documentation → `synthesize`](AI-and-Documentation#synthesize). To keep every column's distribution within the classes of one column, such as a label, use [`--target`](#keep-distributions-within-each-class---target). *(30.0.0)*
+- **Non-UTF8 input works, but invalid bytes are replaced.** They are written as U+FFFD (`�`), as `stats` reports them, so `--report` still counts a copied row as an exact match. A non-UTF8 header is refused by `stats`. *(30.0.0)*
 - **High-cardinality faker columns** (cardinality above the internal 100,000 cap) generate a fresh fake per row, so distinct count is approximate rather than exact for those columns.
 - **Structured fakers ignore length stats.** A `length`-stat truncation rule only applies to unstructured text columns (`lorem_*`, `free_text`, no-faker fallback). Structured fakers (`email`, `uuid`, `phone`, address parts) emit their natural format unmodified — truncating them would break the format.
 

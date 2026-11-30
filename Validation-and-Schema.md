@@ -28,7 +28,7 @@ JSON Schema Validation Draft 2020-12 with the fastest validator in Rust ([jsonsc
 
 Without a schema argument, `validate` just verifies RFC 4180 conformance and UTF-8 — a cheap sanity check before running `stats` (which assumes well-formed input).
 
-*(Unreleased, after 29.0.0: [dathere/qsv#5104](https://github.com/dathere/qsv/pull/5104).)* For CSV that uses another quote character, escapes quotes as `\"` instead of `""`, or has no quoting at all, pass `--quote <char>`, `--escape <char>` or `--no-quoting`. The valid and invalid split files are still written with standard `"` quoting. JSONL and Parquet inputs ignore these options.
+*(30.0.0: [dathere/qsv#5104](https://github.com/dathere/qsv/pull/5104).)* For CSV that uses another quote character, escapes quotes as `\"` instead of `""`, or has no quoting at all, pass `--quote <char>`, `--escape <char>` or `--no-quoting`. The valid and invalid split files are still written with standard `"` quoting. JSONL and Parquet inputs ignore these options.
 
 With a schema, three output files are produced:
 - `<input>.valid` — rows that passed
@@ -147,7 +147,7 @@ qsv validate --offline data.csv untrusted-schema.json
 
 With `--offline`, a `$ref` to a schema outside the file, whether a URL or a local file, fails to compile instead of being fetched. The schema file itself and `dynamicEnum` lookups still load as usual.
 
-**Unknown formats are named in a warning.** JSON Schema treats a `"format"` it doesn't know as a label, so `validate` still runs, but it warns about each one, e.g. a typo like `"emial"`, which would otherwise check nothing. `validate schema` rejects them. When the name looks like a typo of a known format, both name it: `Unknown format "emial" is not checked (did you mean "email"?)` (Unreleased, after 29.0.0). Pass `--no-format-validation` to ignore every `format`.
+**Unknown formats are named in a warning.** JSON Schema treats a `"format"` it doesn't know as a label, so `validate` still runs, but it warns about each one, e.g. a typo like `"emial"`, which would otherwise check nothing. `validate schema` rejects them. When the name looks like a typo of a known format, both name it: `Unknown format "emial" is not checked (did you mean "email"?)` (30.0.0). Pass `--no-format-validation` to ignore every `format`.
 
 <a name="sarif"></a>
 **Example: data-quality findings in GitHub code scanning, via SARIF** (29.0.0)

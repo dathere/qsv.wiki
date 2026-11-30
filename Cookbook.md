@@ -39,7 +39,7 @@ Task-oriented recipes. Each recipe follows the same shape: **Problem** → **Dat
 |---|---|---|---|
 | [Stats → Insights](Recipe-Stats-to-Insights) | Intermediate | NYC 311 | `stats`, `moarstats`, `pragmastat`, `describegpt` |
 | [Data-Quality Signals with moarstats](Recipe-Data-Quality-moarstats) | Intermediate | NYC capital projects | `moarstats` (Benford MAD, robust z, lag-1, Cramér's V) |
-| [Time Buckets](Recipe-Time-Buckets) *(unreleased)* | Intermediate | NYC 311 (1M sample) | `datefmt`, `timebucketp`, `search`, `pivotp` |
+| [Time Buckets](Recipe-Time-Buckets) | Intermediate | NYC 311 (1M sample) | `datefmt`, `timebucketp`, `search`, `pivotp` |
 | [Group By](Recipe-Group-By) | Intermediate | Boston 311 | `sqlp` window functions, `pivotp`, `sample --stratified`, `partition` + `foreach` |
 | [Build a Data Pipeline](Recipe-Build-a-Data-Pipeline) | Advanced | Allegheny property sales | `safenames`, `schema`, `validate`, `sqlp`, `pivotp`, `template` |
 

@@ -37,7 +37,7 @@ qsv excel input.xlsx --output output.csv
 ```
 
 > [!NOTE]
-> In 29.0.0, a failed `excel` run empties an existing `--output` file ([#5142](https://github.com/dathere/qsv/issues/5142)), so write to a new file and rename it once the command succeeds. *Unreleased (after 29.0.0):* fixed in [#5143](https://github.com/dathere/qsv/pull/5143). An error found before writing (a missing table or sheet, an invalid range, `--fill-merged` on ODS) leaves the file intact; an error while writing, such as a full disk, can still leave partial output.
+> In 29.0.0, a failed `excel` run empties an existing `--output` file ([#5142](https://github.com/dathere/qsv/issues/5142)), so write to a new file and rename it once the command succeeds. *30.0.0:* fixed in [#5143](https://github.com/dathere/qsv/pull/5143). An error found before writing (a missing table or sheet, an invalid range, `--fill-merged` on ODS) leaves the file intact; an error while writing, such as a full disk, can still leave partial output.
 
 **Example: export by sheet name (case-insensitive)**
 
@@ -59,7 +59,7 @@ for i in $(qsv excel --metadata input.xlsx | qsv select sheet_name | qsv behead)
 done
 ```
 
-**Example: repeat merged-cell values instead of leaving them empty** *(Unreleased, after 29.0.0: [#5141](https://github.com/dathere/qsv/pull/5141))*
+**Example: repeat merged-cell values instead of leaving them empty** *(30.0.0: [#5141](https://github.com/dathere/qsv/pull/5141))*
 
 ```bash
 qsv excel --fill-merged input.xlsx > output.csv
@@ -71,7 +71,7 @@ By default only a merged region's top-left cell has a value; its other cells exp
 - A header merged across columns repeats its name (`Q1,Q1,Q1`). Pipe the output to `qsv safenames` to make the names unique (it also lowercases the ones it renames).
 - ODS exports are rejected because calamine can't read ODS merged regions (`--metadata` on ODS still works). Overlapping merged regions within the exported cells, which Excel never writes, are an error.
 
-**Unreleased `excel` changes (after 29.0.0, calamine 0.39, [#5140](https://github.com/dathere/qsv/pull/5140))**
+**`excel` changes in 30.0.0 (calamine 0.39, [#5140](https://github.com/dathere/qsv/pull/5140))**
 - **Behavior change:** `--table` no longer drops the table's first data row, so a table exports one more row than in 29.0.0. A script that added the missing row back will get it twice.
 - XLSB formula cells with a cached error (e.g. a `VLOOKUP` returning `#N/A`) export their error code instead of an empty cell.
 - Many crashes and hangs on malformed workbooks are fixed, but some malformed files that used to load may now be rejected.
@@ -260,7 +260,7 @@ A dictionary from `describegpt --dictionary` works too — its titles become var
 
 For a worked, verified example — edit the CSV in between, prove the metadata survived, and see what `--lossy` drops going to Stata — see [Recipe: Round-Trip SAS / Stata / SPSS](Recipe-Round-Trip-SAS-Stata-SPSS).
 
-**Refuses rather than silently dropping.** Metadata the output format can't hold — value labels & missing values in SAS transport and SPSS portable files, missing values & file labels in Stata, labels too long for SAS transport, column names Stata would rename, Stata tagged missing values — is an error. So are numbers a format would lose: in a SAS transport (`.xpt`) file, numbers beyond ±7.2e75 and *(Unreleased, after 29.0.0: [dathere/qsv#5103](https://github.com/dathere/qsv/pull/5103))* non-zero numbers closer to 0 than ±5.4e-79 (16^-65, the smallest IBM float), which it would write as missing (or, below ±2.2e-308, as 0). *(Unreleased, after 29.0.0: [dathere/qsv#5103](https://github.com/dathere/qsv/pull/5103).)* SPSS portable (`.por`) files have no such floor: they keep numbers this small, even below ±2.2e-308. `--lossy` writes the file anyway and warns about each thing left out; for numbers, the warning names the column and an example value. Names a format can't hold at all (too long, or not valid SPSS variable names in `.sav`/`.por`) are always an error; fix them first with [`rename`](Transform-and-Reshape) or `safenames`.
+**Refuses rather than silently dropping.** Metadata the output format can't hold — value labels & missing values in SAS transport and SPSS portable files, missing values & file labels in Stata, labels too long for SAS transport, column names Stata would rename, Stata tagged missing values — is an error. So are numbers a format would lose: in a SAS transport (`.xpt`) file, numbers beyond ±7.2e75 and *(30.0.0: [dathere/qsv#5103](https://github.com/dathere/qsv/pull/5103))* non-zero numbers closer to 0 than ±5.4e-79 (16^-65, the smallest IBM float), which it would write as missing (or, below ±2.2e-308, as 0). *(30.0.0: [dathere/qsv#5103](https://github.com/dathere/qsv/pull/5103).)* SPSS portable (`.por`) files have no such floor: they keep numbers this small, even below ±2.2e-308. `--lossy` writes the file anyway and warns about each thing left out; for numbers, the warning names the column and an example value. Names a format can't hold at all (too long, or not valid SPSS variable names in `.sav`/`.por`) are always an error; fix them first with [`rename`](Transform-and-Reshape) or `safenames`.
 
 | Flag | Description |
 |---|---|
@@ -451,9 +451,9 @@ qsv inspects each input and, when it recognizes a non-CSV "special format," conv
 
 **Conversion failures are errors.** When a detected special-format input — Avro, Parquet, Arrow IPC, JSON, JSONL, or a gzip/zlib/zstd/snappy-compressed CSV/TSV/SSV — fails to convert, qsv reports it and exits **non-zero**, as it does for `.zip`, rather than reading the original (often binary) bytes as delimited text.
 
-**JSONL keys that appear late become columns.** A JSONL/NDJSON input's columns are inferred from the whole file, so a key that first appears deep in the file (e.g. on row 150) becomes a column, empty in the rows without it. In 29.0.0 only the first 100 rows were used, and such a key was silently dropped. A current `<file>.pschema.json` still decides the columns; keys it doesn't list are ignored. *(Unreleased, after 29.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)* Object and array values are written as their JSON text (`{"k": 1}`, `["a", "b"]`), so files with nested values convert instead of failing with "CSV format does not support nested data". *(Unreleased, after 29.0.0: [dathere/qsv#5127](https://github.com/dathere/qsv/pull/5127).)*
+**JSONL keys that appear late become columns.** A JSONL/NDJSON input's columns are inferred from the whole file, so a key that first appears deep in the file (e.g. on row 150) becomes a column, empty in the rows without it. In 29.0.0 only the first 100 rows were used, and such a key was silently dropped. A current `<file>.pschema.json` still decides the columns; keys it doesn't list are ignored. *(30.0.0: [dathere/qsv#5125](https://github.com/dathere/qsv/pull/5125).)* Object and array values are written as their JSON text (`{"k": 1}`, `["a", "b"]`), so files with nested values convert instead of failing with "CSV format does not support nested data". *(30.0.0: [dathere/qsv#5127](https://github.com/dathere/qsv/pull/5127).)*
 
-**`sqlp` and `joinp` refuse JSONL inputs.** They read their positional inputs with Polars' CSV reader rather than through this conversion, so a `.jsonl`/`.ndjson` input (also `.jsonl.sz`) is an error. For `sqlp`, query the file with [`read_ndjson()`](SQL-and-Polars#reading-other-formats-table-functions) and `SKIP_INPUT`. For `joinp`, convert it with [`jsonl`](#jsonl) first. In 29.0.0 the file was read as CSV without a warning, so the first JSON line became the header. *(Unreleased, after 29.0.0: [dathere/qsv#5128](https://github.com/dathere/qsv/pull/5128).)*
+**`sqlp` and `joinp` refuse JSONL inputs.** They read their positional inputs with Polars' CSV reader rather than through this conversion, so a `.jsonl`/`.ndjson` input (also `.jsonl.sz`) is an error. For `sqlp`, query the file with [`read_ndjson()`](SQL-and-Polars#reading-other-formats-table-functions) and `SKIP_INPUT`. For `joinp`, convert it with [`jsonl`](#jsonl) first. In 29.0.0 the file was read as CSV without a warning, so the first JSON line became the header. *(30.0.0: [dathere/qsv#5128](https://github.com/dathere/qsv/pull/5128).)*
 
 If you genuinely want to read the raw bytes as delimited text, opt in explicitly with the `QSV_SKIP_FORMAT_CHECK` environment variable (see [Environment Variables](Environment-Variables)).
 

@@ -122,7 +122,7 @@ Polars LazyFrame, SQL, pivots, score-before-run.
 | [joinp](SQL-and-Polars#joinp-cross-reference) | ✨🐻‍❄️🚀🪄 | Polars joins (see Joins category) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/joinp.md) |
 | [pivotp](SQL-and-Polars#pivotp) | ✨🐻‍❄️🚀🪄 | Pivot with smart aggregation auto-selection | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/pivotp.md) |
 | [scoresql](SQL-and-Polars#scoresql) | ✨🐻‍❄️🪄 | Score a SQL query BEFORE running it (Polars / DuckDB modes) | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/scoresql.md) |
-| [timebucketp](SQL-and-Polars#timebucketp) | ✨🤯🐻‍❄️🚀 | *(Unreleased, after 29.0.0: [dathere/qsv#5112](https://github.com/dathere/qsv/pull/5112))* Bucket time series into windows (15-minute, overlapping, weekly from Monday) or rolling look-back windows, optionally per group | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/timebucketp.md) |
+| [timebucketp](SQL-and-Polars#timebucketp) | ✨🤯🐻‍❄️🚀 | *(30.0.0: [dathere/qsv#5112](https://github.com/dathere/qsv/pull/5112))* Bucket time series into windows (15-minute, overlapping, weekly from Monday) or rolling look-back windows, optionally per group | [docs/help](https://github.com/dathere/qsv/blob/master/docs/help/timebucketp.md) |
 
 ## Validation & Schema — [category page](Validation-and-Schema)
 

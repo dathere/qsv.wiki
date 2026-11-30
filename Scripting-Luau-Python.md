@@ -33,7 +33,7 @@ qsv's flagship DSL — a [Luau 0.745](https://github.com/luau-lang/luau/releases
 
 The result of a `map` script becomes the new column's value; a `filter` script's return decides whether the row survives. The END block's return goes to **stderr**, not the output CSV.
 
-*(Unreleased, after 29.0.0: [dathere/qsv#5101](https://github.com/dathere/qsv/pull/5101). Luau moves to [0.748](https://github.com/luau-lang/luau/releases/tag/0.748), which removes Luau's experimental 64-bit `integer` library: the global `integer` is `nil`, so scripts that call `integer.*` fail. Use plain Luau numbers instead; they're doubles, exact for integers up to 2^53.)*
+*(30.0.0: [dathere/qsv#5101](https://github.com/dathere/qsv/pull/5101). Luau moves to [0.748](https://github.com/luau-lang/luau/releases/tag/0.748), which removes Luau's experimental 64-bit `integer` library: the global `integer` is `nil`, so scripts that call `integer.*` fail. Use plain Luau numbers instead; they're doubles, exact for integers up to 2^53.)*
 
 > For the full flag list see [`/docs/help/luau.md`](https://github.com/dathere/qsv/blob/master/docs/help/luau.md); the subsections below are the **workflow** view. The examples use a small `data.csv` with `letter,Amount` columns (mirroring [`tests/test_luau.rs`](https://github.com/dathere/qsv/blob/master/tests/test_luau.rs)).
 

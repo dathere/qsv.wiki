@@ -440,7 +440,7 @@ When sniffing a local file that has a CSV index (`qsv index data.csv`, or auto-c
 
 The same distributed sample sharpens `stats` date inference: `stats --infer-dates` uses its default `--dates-whitelist sniff` to choose which columns to treat as `Date`/`DateTime`, so on an indexed file those columns are picked from the whole-file sample too. See [Performance Tuning → indexing](Performance-Tuning#when-to-index-and-what-gets-faster).
 
-**Messy-file results with csv-nose 2.0** *(Unreleased, after 29.0.0: [#5139](https://github.com/dathere/qsv/pull/5139))*
+**Messy-file results with csv-nose 2.0** *(30.0.0: [#5139](https://github.com/dathere/qsv/pull/5139))*
 
 The sniffer behind `sniff` and qsv's other auto-detection (such as [`QSV_SNIFF_DELIMITER` and `QSV_SNIFF_PREAMBLE`](Environment-Variables)) can give different results on messy files:
 - `fields`, `types` and `num_fields` always have the same length. Where the header is narrower than the data, `fields` is padded with `field_N` placeholders: a `name,age` header above 4-column rows gives `name,age,field_3,field_4`.
