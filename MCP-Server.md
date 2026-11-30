@@ -39,7 +39,7 @@ See [Environment Variables → MCP server](Environment-Variables#mcp-server-qsvm
 
 ## Tool surface
 
-The `qsvmcp` binary carries **70** of qsv's 80 commands (see [Binary Variants](Binary-Variants#the-matrix)), of which **57** are exposed as skill-based MCP tools optimized for agent workflows.
+The `qsvmcp` binary carries **71** of qsv's 81 commands (see [Binary Variants](Binary-Variants#the-matrix)), of which **58** are exposed as skill-based MCP tools optimized for agent workflows.
 
 > [!TIP]
 > Each skill's JSON tool definition can be printed by the binary itself — `qsvmcp <command> --help --format json` — and `--export-tool-definitions <dir>` writes them for every installed command plus a `manifest.json`. They are generated from the running binary's own usage text, so they always match its version and feature set. Also in the plain `qsv` binary; see [AI & Documentation](AI-and-Documentation#machine-readable-command-definitions).
