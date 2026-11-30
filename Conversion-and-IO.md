@@ -36,6 +36,9 @@ Export an Excel (`.xls`, `.xlsx`, `.xlsm`, `.xlsb`) or LibreOffice (`.ods`) shee
 qsv excel input.xlsx --output output.csv
 ```
 
+> [!WARNING]
+> If `excel` fails partway through, an existing `--output` file is left truncated ([#5142](https://github.com/dathere/qsv/issues/5142)). Write to a new file and rename it once the command succeeds.
+
 **Example: export by sheet name (case-insensitive)**
 
 ```bash
@@ -55,6 +58,23 @@ for i in $(qsv excel --metadata input.xlsx | qsv select sheet_name | qsv behead)
   qsv excel --sheet "$i" input.xlsx --output "${i}.csv"
 done
 ```
+
+**Example: repeat merged-cell values instead of leaving them empty** *(Unreleased, after 29.0.0: [#5141](https://github.com/dathere/qsv/pull/5141))*
+
+```bash
+qsv excel --fill-merged input.xlsx > output.csv
+```
+
+By default only a merged region's top-left cell has a value; its other cells export empty. `--fill-merged` copies that value into the whole region, so a category label merged down rows, or a heading merged across columns, repeats on every row or column it covers.
+- Works for XLS, XLSX, XLSM and XLSB, with `--sheet`, `--range` and `--table`.
+- Only the part of a region inside the exported cells is filled. A region whose top-left cell is outside them stays empty.
+- A header merged across columns repeats its name (`Q1,Q1,Q1`). Pipe the output to `qsv safenames` to make the names unique (it also lowercases the ones it renames).
+- ODS exports are rejected because calamine can't read ODS merged regions (`--metadata` on ODS still works). Overlapping merged regions within the exported cells, which Excel never writes, are an error.
+
+**Unreleased `excel` changes (after 29.0.0, calamine 0.39, [#5140](https://github.com/dathere/qsv/pull/5140))**
+- **Behavior change:** `--table` no longer drops the table's first data row, so a table exports one more row than in 29.0.0. A script that added the missing row back will get it twice.
+- XLSB formula cells with a cached error (e.g. a `VLOOKUP` returning `#N/A`) export their error code instead of an empty cell.
+- Many crashes and hangs on malformed workbooks are fixed, but some malformed files that used to load may now be rejected.
 
 The MCP server and Claude Cowork plugin auto-convert Excel inputs via this command — see [MCP Server](MCP-Server).
 
