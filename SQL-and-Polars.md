@@ -6,7 +6,7 @@
 > [!NOTE]
 > Per-command flag reference lives in [`/docs/help/`](https://github.com/dathere/qsv/tree/master/docs/help). This page is the *workflow* layer — when to reach for each command and how they compose.
 >
-> This page describes qsv [29.0.0](https://github.com/dathere/qsv/releases/tag/29.0.0), the latest release, and the current `master` branch. For what changed between releases, including behavior changes that can break an existing query, see the [CHANGELOG](https://github.com/dathere/qsv/blob/master/CHANGELOG.md).
+> This page describes qsv [30.0.0](https://github.com/dathere/qsv/releases/tag/30.0.0), the latest release, and the current `master` branch. For what changed between releases, including behavior changes that can break an existing query, see the [CHANGELOG](https://github.com/dathere/qsv/blob/master/CHANGELOG.md).
 
 These commands are powered by the [Polars](https://pola.rs) vectorized query engine. They handle larger-than-RAM data, are multithreaded by default, and speak a SQL dialect modeled on PostgreSQL. If you already write Postgres, most of your queries work as-is; this page focuses on where Polars SQL differs and what it adds.
 
@@ -418,7 +418,7 @@ A frame can end before the current row: `SUM(qty) OVER (ORDER BY day ROWS BETWEE
 
 ### PIVOT & UNPIVOT
 
-*(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081). In 29.0.0, use [`pivotp`](#pivotp) or `GROUP BY` with `FILTER`/`CASE`.)*
+*(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 
 `PIVOT` turns the values of one column into columns; `UNPIVOT` turns columns back into rows. `PIVOT` output comes in no guaranteed row order, so add an `ORDER BY`.
 
@@ -550,7 +550,7 @@ For date parsing on input, add `--try-parsedates` (falls back to strings on fail
 qsv sqlp wcp.csv "EXPLAIN SELECT * FROM wcp WHERE Population > 10000 ORDER BY Population DESC LIMIT 20"
 ```
 
-`EXPLAIN` takes queries only. `EXPLAIN DROP TABLE t`, `EXPLAIN CREATE VIEW …` and other non-query statements fail with `EXPLAIN supports queries only` ([dathere/qsv#5055](https://github.com/dathere/qsv/pull/5055)). *(Changed in [29.0.0](https://github.com/dathere/qsv/releases/tag/29.0.0).)* `EXPLAIN` and `DESCRIBE` also refuse a `COPY` statement. *(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
+`EXPLAIN` takes queries only. `EXPLAIN DROP TABLE t`, `EXPLAIN CREATE VIEW …` and other non-query statements fail with `EXPLAIN supports queries only` ([dathere/qsv#5055](https://github.com/dathere/qsv/pull/5055)). `EXPLAIN` and `DESCRIBE` also refuse a `COPY` statement. *(30.0.0: [dathere/qsv#5081](https://github.com/dathere/qsv/pull/5081).)*
 
 When a query's **result** is too big for memory, use `--streaming`. `sqlp` then writes the result batch by batch as it is computed instead of collecting it first. This works for `csv`, `jsonl`, `parquet` and `arrow` output; `json` and `avro` still collect. Queries run on Polars' streaming engine either way. An `--output` file only appears, or replaces the old one, once the query succeeds. On stdout, rows go out as they are computed, so a failure partway through leaves partial output; check the exit code before using it.
 

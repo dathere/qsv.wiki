@@ -37,7 +37,7 @@ qsv excel input.xlsx --output output.csv
 ```
 
 > [!NOTE]
-> In 29.0.0, a failed `excel` run empties an existing `--output` file ([#5142](https://github.com/dathere/qsv/issues/5142)), so write to a new file and rename it once the command succeeds. *30.0.0:* fixed in [#5143](https://github.com/dathere/qsv/pull/5143). An error found before writing (a missing table or sheet, an invalid range, `--fill-merged` on ODS) leaves the file intact; an error while writing, such as a full disk, can still leave partial output.
+> If `excel` fails before writing (a missing table or sheet, an invalid range, `--fill-merged` on ODS), an existing `--output` file is left intact. An error while writing, such as a full disk, can still leave partial output ([#5143](https://github.com/dathere/qsv/pull/5143)).
 
 **Example: export by sheet name (case-insensitive)**
 

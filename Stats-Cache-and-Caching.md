@@ -91,10 +91,10 @@ The cache is **timestamp-keyed against the source CSV**. If the source file's `m
 >
 > `moarstats` and `pragmastat` also treat the baseline as stale when its `.stats.csv.json` sidecar was written by a different qsv version, so their appended columns are recomputed after an upgrade ([#4655](https://github.com/dathere/qsv/pull/4655)). `--flexible` is part of the parsing-options key: a cache built from ragged data under `--flexible` is refused to a strict run, while a strict cache can still serve a `--flexible` run ([#4616](https://github.com/dathere/qsv/pull/4616)). The `.stats.csv` / `.stats.csv.data.jsonl` pair is never more readable than its source CSV — a `0600` input gets `0600` caches, a world-readable one gets reusable ones ([#4622](https://github.com/dathere/qsv/pull/4622)). For a **symlinked** input, `stats --stats-jsonl` and `moarstats` write the cache beside the link's canonical target, where readers look for it ([#4697](https://github.com/dathere/qsv/issues/4697)).
 >
-> **Changed in [29.0.0](https://github.com/dathere/qsv/releases/tag/29.0.0):** the stats cache also checks:
+> The stats cache also checks:
 >
 > - **`QSV_NO_HEADERS`.** `stats` and the commands that read its cache check the resolved no-headers setting, whether it came from `--no-headers` or the variable. A run with the variable numbers the fields `0`, `1`, … as `--no-headers` does ([#5049](https://github.com/dathere/qsv/pull/5049)).
-> - **The delimiter the file was actually read with**, including one set by `QSV_SNIFF_DELIMITER` or `QSV_DEFAULT_DELIMITER`, not only `--delimiter` ([#5052](https://github.com/dathere/qsv/pull/5052)). A cache written before 29.0.0 didn't record it, so it is **recomputed once** on its next use.
+> - **The delimiter the file was actually read with**, including one set by `QSV_SNIFF_DELIMITER` or `QSV_DEFAULT_DELIMITER`, not only `--delimiter` ([#5052](https://github.com/dathere/qsv/pull/5052)).
 > - **`QSV_STATS_SEPARATOR`.** `stats` recomputes when the separator changes ([#5049](https://github.com/dathere/qsv/pull/5049)). `moarstats` reads the separator recorded in the cache metadata and reruns `stats`, with a warning, when it differs. A stats CSV with no metadata file is still used as it is ([#5051](https://github.com/dathere/qsv/pull/5051)).
 > - **`--infer-dates` after an upgrade.** With the default `--dates-whitelist sniff`, the recompute that an upgrade triggers sniffs the date columns again ([#5049](https://github.com/dathere/qsv/pull/5049)).
 

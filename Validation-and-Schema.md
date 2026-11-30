@@ -150,7 +150,7 @@ With `--offline`, a `$ref` to a schema outside the file, whether a URL or a loca
 **Unknown formats are named in a warning.** JSON Schema treats a `"format"` it doesn't know as a label, so `validate` still runs, but it warns about each one, e.g. a typo like `"emial"`, which would otherwise check nothing. `validate schema` rejects them. When the name looks like a typo of a known format, both name it: `Unknown format "emial" is not checked (did you mean "email"?)` (30.0.0). Pass `--no-format-validation` to ignore every `format`.
 
 <a name="sarif"></a>
-**Example: data-quality findings in GitHub code scanning, via SARIF** (29.0.0)
+**Example: data-quality findings in GitHub code scanning, via SARIF**
 
 ```bash
 qsv validate data/sales.csv sales.schema.json --sarif qsv-validate.sarif

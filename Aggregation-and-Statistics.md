@@ -108,7 +108,7 @@ qsv stats --everything \
 ### `NaN` cells
 
 > [!NOTE]
-> **Changed in [29.0.0](https://github.com/dathere/qsv/releases/tag/29.0.0)** ([#5053](https://github.com/dathere/qsv/pull/5053)). `NaN`, `nan` and `NAN` cells — how pandas and numpy write missing values — are skipped by every numeric statistic, in `stats` and in `moarstats`, which runs `stats`.
+> `NaN`, `nan` and `NAN` cells — how pandas and numpy write missing values — are skipped by every numeric statistic, in `stats` and in `moarstats`, which runs `stats` ([#5053](https://github.com/dathere/qsv/pull/5053)).
 
 What `stats` does with a `NaN` cell:
 

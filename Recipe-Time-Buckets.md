@@ -4,7 +4,7 @@
 **Commands used:** `datefmt`, `timebucketp`, `search`, `pivotp`
 **Anchor dataset:** NYC 311 (1M-row sample, 2010–2020)
 
-*(30.0.0: [dathere/qsv#5112](https://github.com/dathere/qsv/pull/5112).)* `timebucketp` is on qsv `master` only. Everything else in this recipe works on 29.0.0.
+*(30.0.0: [dathere/qsv#5112](https://github.com/dathere/qsv/pull/5112).)*
 
 ## Problem
 
