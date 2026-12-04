@@ -79,6 +79,9 @@ Date parts also match Postgres: `WEEK` is the ISO week (like `EXTRACT(WEEK …)`
 > - `read_ndjson()` fails with "extra field in NDJSON data" on a key that first appears after the inferred rows (100 by default); in 29.0.0 the key is silently dropped. Pass `infer_schema_length => NULL` or a `schema`.
 > - New: `version()` returns the Polars version.
 
+> [!WARNING]
+> **`CREATE TABLE` on an existing table fails** *(unreleased: [dathere/qsv#5163](https://github.com/dathere/qsv/pull/5163), [pola-rs/polars#31312](https://github.com/pola-rs/polars/pull/31312))*. `CREATE TABLE x …` when a table `x` already exists fails with "table 'x' already exists; use `CREATE OR REPLACE TABLE`, or `DROP TABLE` first". In 30.0.0 it silently replaces the table. This covers a table created earlier in a [script](#sql-scripts-multi-query) and an input table, so `qsv sqlp t.csv "CREATE TABLE t AS SELECT id FROM t"` fails too. Write `CREATE OR REPLACE TABLE x AS …` (also unreleased; 30.0.0 rejects it), or `DROP TABLE x;` first. `CREATE TABLE IF NOT EXISTS x` still keeps the existing table, with no error.
+
 ### Tables & inputs
 
 Each input file is registered as a table named after its **file stem** — `wcp.csv` → `wcp`, `country_continent.csv` → `country_continent`. You can also address inputs positionally as `_t_1`, `_t_2`, … (1-based, in argument order). Quote column names that contain spaces with double quotes (escaped as `\"` inside a double-quoted shell string).
@@ -329,6 +332,20 @@ qsv sqlp SKIP_INPUT "SELECT x, o FROM UNNEST([10, 20]) WITH ORDINALITY AS u(x, o
 qsv sqlp SKIP_INPUT "SHOW FUNCTIONS"
 ```
 
+**Unreleased functions and syntax** *(unreleased: [dathere/qsv#5163](https://github.com/dathere/qsv/pull/5163))*
+- Functions: `ERROR('msg')` makes the query fail with `msg`. `ASCII('a')` is `97` and `UNICODE('Ü')` is `220`. `FACTORIAL(5)` is `120`. `LAST_DAY(d)` gives the last date of `d`'s month, for a `DATE` or `TIMESTAMP`. `TIMEZONE('UTC', ts)` is also new. One-argument `LOG(x)` is the base-10 log; `LOG(1000)` gives `2.9999999999999996`, so wrap it in `ROUND`.
+- Negative intervals: `d + INTERVAL '-1 day'`, `d - INTERVAL '-2 months'`, `ts + INTERVAL '-1 hour -30 minutes'`. Mixed signs in one string, like `'-1 hour 30 minutes'`, fail with "interval parts with different signs are not supported".
+- `EXTRACT(HOUR|MINUTE|SECOND FROM d)` returns `0` for a `DATE` column instead of failing.
+- `ORDER BY` inside an aggregate: `FIRST(id ORDER BY id DESC)`.
+- `WITH c AS MATERIALIZED (…)` and `WITH c AS NOT MATERIALIZED (…)` CTEs.
+- `CREATE OR REPLACE TABLE x AS …` (see the [`CREATE TABLE` warning](#coming-from-postgresql)).
+- Array slices: `[1,2,3][1:2]` parses. The result is a list, which CSV output can't hold ("CSV format does not support nested data"), so use it inside a further expression.
+
+```bash
+qsv sqlp SKIP_INPUT "SELECT ASCII('a') AS a, UNICODE('Ü') AS u, FACTORIAL(5) AS f"
+# -> 97,220,120
+```
+
 **Dates & times.** Typed `DATE '…'` literals, date ± whole days, `DATE_TRUNC`, `CURRENT_DATE` / `CURRENT_TIME` / `CURRENT_TIMESTAMP`, and bare `YEAR`, `QUARTER`, `MONTH`, `WEEK`, `DAY`, `DAYOFWEEK`, `DAYOFYEAR`, `HOUR`, `MINUTE` and `SECOND` functions are available. `WEEK` is the ISO week, so `WEEK(DATE '2024-12-31')` is `1`. `DAYOFWEEK` numbers Sunday as `0`. For buckets that aren't calendar units (15 minutes, overlapping windows, rolling look-back), use [`timebucketp`](#timebucketp).
 
 ```bash
@@ -448,7 +465,7 @@ qsv sqlp --wnull-value '(all)' allegheny_property_sales.csv \
 
 ### SQL scripts (multi-query)
 
-If the `sql` argument ends in `.sql`, it's read as a **script**: queries separated by `;`, single-line `--` comments allowed, and the result of the **last** query is returned. Earlier queries typically build tables (`CREATE TABLE … AS` or `CREATE TEMP TABLE … AS`) consumed by later ones. In long scripts, `TRUNCATE TABLE <name>;` frees a table's memory before the script ends.
+If the `sql` argument ends in `.sql`, it's read as a **script**: queries separated by `;`, single-line `--` comments allowed, and the result of the **last** query is returned. Earlier queries typically build tables (`CREATE TABLE … AS` or `CREATE TEMP TABLE … AS`) consumed by later ones. In long scripts, `TRUNCATE TABLE <name>;` frees a table's memory before the script ends. *(unreleased)* Each `CREATE TABLE` needs a name that isn't already taken; to rebuild a table, use `CREATE OR REPLACE TABLE` (see the [`CREATE TABLE` warning](#coming-from-postgresql)).
 
 Scripts can also use `CREATE VIEW <name> AS …` and `DROP VIEW <name>`. `DESCRIBE <table>` lists a table's columns (one row per column: `column_name`, `column_type`, e.g. `qsv sqlp data.csv "DESCRIBE data"`).
 
