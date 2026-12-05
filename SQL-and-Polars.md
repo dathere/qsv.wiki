@@ -340,6 +340,7 @@ qsv sqlp SKIP_INPUT "SHOW FUNCTIONS"
 - `WITH c AS MATERIALIZED (…)` and `WITH c AS NOT MATERIALIZED (…)` CTEs.
 - `CREATE OR REPLACE TABLE x AS …` (see the [`CREATE TABLE` warning](#coming-from-postgresql)).
 - Array slices: `[1,2,3][1:2]` parses. The result is a list, which CSV output can't hold ("CSV format does not support nested data"), so use it inside a further expression.
+- Polars bb50785 fixes these errors with outer rows: a `LATERAL` subquery with `LIMIT` now sees the outer row, and `generate_series` in `FROM` can take its bounds from an earlier table (`FROM t, generate_series(1, t.n) AS g(v)`, with or without `LATERAL`). An unqualified outer column (`x`, not `o.x`) now resolves inside a correlated subquery's derived table. A correlated `EXISTS` now works in a derived table of a scalar subquery, or in a `LATERAL` ([dathere/qsv#5168](https://github.com/dathere/qsv/pull/5168), [pola-rs/polars#31338](https://github.com/pola-rs/polars/pull/31338), [pola-rs/polars#31367](https://github.com/pola-rs/polars/pull/31367)).
 
 ```bash
 qsv sqlp SKIP_INPUT "SELECT ASCII('a') AS a, UNICODE('Ü') AS u, FACTORIAL(5) AS f"
