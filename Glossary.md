@@ -12,7 +12,7 @@ The **least** frequently occurring value(s) in a column — the opposite of mode
 
 A library of approximate algorithms with bounded memory and bounded error. qsv uses four:
 - **t-digest** — approximate quantiles (`--quantile-method approx`)
-- **UDDSketch** — approximate weighted quantiles (`--quantile-method approx` with `--weight`) *(unreleased: [dathere/qsv#5189](https://github.com/dathere/qsv/pull/5189))*
+- **UDDSketch** — approximate quantiles when rows carry weights (`--quantile-method approx` with `--weight`) *(unreleased: [dathere/qsv#5189](https://github.com/dathere/qsv/pull/5189))*
 - **HyperLogLog** — approximate cardinality (`--cardinality-method approx`)
 - **Frequent Items (Misra-Gries)** — approximate top-K (`frequency --sketch-method frequent_items`)
 
@@ -122,6 +122,10 @@ Better than mean/stddev for skewed or outlier-heavy data. See [Aggregation & Sta
 
 Replacing identifying values with stable, repeatable identifiers. Same input always maps to same output. `qsv pseudo` does this. For irreversible hashing, use `qsv blake3 --keyed`. See [Transform & Reshape → pseudo](Transform-and-Reshape#pseudo).
 
+### Quantile
+
+A cut point that splits sorted values into groups of equal size. The median is the 50% point: half the values are below it. Quartiles split the values into four groups (25%, 50%, 75%), and percentiles into a hundred. With `--weight`, each row counts as many times as its weight, so the median becomes the point that half of the total *weight* is below.
+
 ### Reservoir sampling
 
 The default sampling method in `qsv sample` when there's no index. Visits each row exactly once, keeps memory proportional to sample size, produces a uniform-random sample. [Wikipedia](https://en.wikipedia.org/wiki/Reservoir_sampling).
@@ -156,7 +160,7 @@ See **Apache DataSketches**.
 
 ### UDDSketch
 
-The Apache DataSketches quantile sketch `stats --quantile-method approx` uses with `--weight` *(unreleased: [dathere/qsv#5189](https://github.com/dathere/qsv/pull/5189))*. Its error is bounded relative to the value, not the rank, and its result doesn't depend on input or merge order, so it's the same for any `--jobs` value. See **Apache DataSketches**.
+A small, fixed-size summary of a column of numbers. It can answer "what's the median?" or "what's the 90th percentile?" without keeping every value. `stats` uses it for weighted [quantiles](#quantile) under `--quantile-method approx --weight` *(unreleased: [dathere/qsv#5189](https://github.com/dathere/qsv/pull/5189))*. Each estimate is within a small percentage of the true value, and the result is the same however the work is split across `--jobs`. See [Aggregation & Statistics](Aggregation-and-Statistics) and **Apache DataSketches**.
 
 ### WKT (Well-Known Text)
 

@@ -94,11 +94,32 @@ qsv stats --everything \
 
 `approx` uses Apache DataSketches (t-digest for quantiles, HyperLogLog for cardinality) — constant memory per column, ~1 % rank error. Use this when exact memory blows up.
 
-**Weighted approximate quantiles** *(unreleased: [dathere/qsv#5189](https://github.com/dathere/qsv/pull/5189))*: with `--weight`, `--quantile-method approx` uses a UDDSketch instead of a t-digest. That's about 250 KB per numeric column, error bounded relative to the value (≤ 0.4 % on a 20M-row benchmark), and the same result for any `--jobs` value. UDDSketch weights are whole numbers, so qsv scales the weights to fit a 10,000-row sample's median and estimated total weight. The sample is spread over the whole file if it's indexed (`qsv index`), otherwise it's the first rows. Weights that would overflow are an error before any output is written; weights too small for the scale are ignored with a warning that states the cutoff and how much of the column's weight they were. If they are all of a column's weight, the run fails instead, because that column's quantiles would be blank.
+**Weighted approximate quantiles** *(unreleased: [dathere/qsv#5189](https://github.com/dathere/qsv/pull/5189))*
+
+With `--weight`, each row counts as many times as its weight. In the revenue-weighted example above, the weighted median price is the price at which half of all *units* sold were cheaper, not half of all *rows*. A row that sold 1,000 units counts 1,000 times.
+
+To get that median exactly, `stats` keeps every value in memory and sorts them. Add `--quantile-method approx` and `stats` estimates the weighted median, quartiles and percentiles from a small summary of each column, a [UDDSketch](Glossary#uddsketch), at about 250 KB per column however big the file is.
 
 ```bash
 qsv stats --quartiles --weight Quantity --quantile-method approx transactions.csv
 ```
+
+- **How close is it?** Each estimate is within a small *percentage* of the true value. A true median of 1,000 might come back as 1,003, not 1,500. On a 20-million-row test, every estimate was within 0.4% of the exact answer, using about 29 MB of memory instead of 1.25 GB.
+- **Is it repeatable?** Yes. The same file gives the same result every time, whatever `--jobs` setting you use.
+
+> [!TIP]
+> Reach for `approx` when exact weighted quantiles would run out of memory. You often don't have to ask: when `stats` sees a file that likely won't fit in memory, it switches to `approx` by itself and prints a warning saying so. See [Recipe: Larger than RAM](Recipe-Larger-than-RAM).
+
+> [!NOTE]
+> **How the weights are handled.** A UDDSketch counts in whole numbers, so qsv first scales your weights to fit. To choose the scale it looks at 10,000 rows: the first 10,000, or rows from across the whole file if it's indexed (`qsv index`).
+
+> [!WARNING]
+> When a weight doesn't fit that scale:
+> - **Too big:** `stats` stops with an error before writing any output.
+> - **Too small:** it's ignored, with a warning that gives the cutoff and how much of the column's total weight was ignored.
+> - **A whole column too small:** `stats` stops with an error, because that column's quantiles would be blank.
+>
+> If the first 10,000 rows aren't typical of the rest of the file, index it first (`qsv index`) so the scale is chosen from rows across the whole file. Otherwise, use `--quantile-method exact`.
 
 > [!NOTE]
 > **Under `--everything` (or `--mode`), `--cardinality-method approx` alone does not save memory — `--mode-cardinality-cap` does.** Modes need the exact table of every distinct value, so `stats` keeps that table whenever modes are computed, and the cardinality comes from it. The cap is what bounds the table: a column that passes it drops its table and reports `*HIGH_CARDINALITY` for its modes. Under `approx`, such a column gets a HyperLogLog estimate for its cardinality; under `exact`, it reports `>=<cap>`. Without modes (`--cardinality` alone), `approx` never builds the table at all.
