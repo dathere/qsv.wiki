@@ -160,6 +160,7 @@ qsv cat rows enriched/*.csv > nyc311-enriched.csv
 | `QSV_FREQ_CHUNK_MEMORY_MB` | dynamic | Same for `frequency` |
 | `QSV_MEMORY_CHECK` | unset (1 to enable) | Pre-check available RAM for in-memory commands |
 | `QSV_FREEMEMORY_HEADROOM_PCT` | `20` | Percent of free memory to reserve for in-memory commands |
+| `POLARS_OOC_DISK_BUDGET_MB` | `256000` *(unreleased: [dathere/qsv#5192](https://github.com/dathere/qsv/pull/5192); `64000` in 30.0.0)* | Most temp disk, in MB, the Polars streaming engine (`sqlp`, `joinp --streaming`) may spill to. Lower it on small temp disks |
 
 For the full list (80+ vars), see [`docs/ENVIRONMENT_VARIABLES.md`](https://github.com/dathere/qsv/blob/master/docs/ENVIRONMENT_VARIABLES.md) and the [Environment Variables](Environment-Variables) wiki page.
 
