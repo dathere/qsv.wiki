@@ -94,6 +94,12 @@ qsv stats --everything \
 
 `approx` uses Apache DataSketches (t-digest for quantiles, HyperLogLog for cardinality) — constant memory per column, ~1 % rank error. Use this when exact memory blows up.
 
+**Weighted approximate quantiles** *(unreleased: [dathere/qsv#5189](https://github.com/dathere/qsv/pull/5189))*: with `--weight`, `--quantile-method approx` uses a UDDSketch instead of a t-digest. That's about 250 KB per numeric column, error bounded relative to the value (≤ 0.4 % on a 20M-row benchmark), and the same result for any `--jobs` value. UDDSketch weights are whole numbers, so qsv scales the weights to fit a 10,000-row sample's median and estimated total weight. The sample is spread over the whole file if it's indexed (`qsv index`), otherwise it's the first rows. Weights that would overflow are an error before any output is written; weights too small for the scale are ignored with a warning that states the cutoff.
+
+```bash
+qsv stats --quartiles --weight Quantity --quantile-method approx transactions.csv
+```
+
 > [!NOTE]
 > **Under `--everything` (or `--mode`), `--cardinality-method approx` alone does not save memory — `--mode-cardinality-cap` does.** Modes need the exact table of every distinct value, so `stats` keeps that table whenever modes are computed, and the cardinality comes from it. The cap is what bounds the table: a column that passes it drops its table and reports `*HIGH_CARDINALITY` for its modes. Under `approx`, such a column gets a HyperLogLog estimate for its cardinality; under `exact`, it reports `>=<cap>`. Without modes (`--cardinality` alone), `approx` never builds the table at all.
 >

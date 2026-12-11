@@ -10,8 +10,9 @@ The **least** frequently occurring value(s) in a column — the opposite of mode
 
 ### Apache DataSketches
 
-A library of approximate algorithms with bounded memory and bounded error. qsv uses two:
+A library of approximate algorithms with bounded memory and bounded error. qsv uses four:
 - **t-digest** — approximate quantiles (`--quantile-method approx`)
+- **UDDSketch** — approximate weighted quantiles (`--quantile-method approx` with `--weight`) *(unreleased: [dathere/qsv#5189](https://github.com/dathere/qsv/pull/5189))*
 - **HyperLogLog** — approximate cardinality (`--cardinality-method approx`)
 - **Frequent Items (Misra-Gries)** — approximate top-K (`frequency --sketch-method frequent_items`)
 
@@ -152,6 +153,10 @@ A compact JSON encoding designed for LLM prompt efficiency ([toonformat.dev](htt
 ### t-digest
 
 See **Apache DataSketches**.
+
+### UDDSketch
+
+The Apache DataSketches quantile sketch `stats --quantile-method approx` uses with `--weight` *(unreleased: [dathere/qsv#5189](https://github.com/dathere/qsv/pull/5189))*. Its error is bounded relative to the value, not the rank, and its result doesn't depend on input or merge order, so it's the same for any `--jobs` value. See **Apache DataSketches**.
 
 ### WKT (Well-Known Text)
 
