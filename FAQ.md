@@ -97,8 +97,16 @@ qsv --update
 
 This works for prebuilt binaries (the `self_update` feature is built in). For package-manager installs, use the package manager's update command.
 
+If you keep several variants side by side, update them together with one download *(unreleased: [dathere/qsv#5196](https://github.com/dathere/qsv/pull/5196))*:
+
+```bash
+qsv --update-all       # asks first; add -U to skip the prompt
+```
+
+`--update-all` updates the binary you ran plus any `qsv`, `qsvlite`, `qsvdp`, `qsvmcp` and `qsvpy3NN` binaries in the same directory, all from the one release zip. It only touches prebuilt binaries for the same platform that are older than the latest release, skips any the zip for your platform doesn't include, and leaves symlinks (e.g. package-manager links) alone. Binaries from 30.0.0 or earlier don't know the flag, so the first time run `qsv --update` once, then `qsv --update-all` for the rest.
+
 > [!WARNING]
-> **x86_64 prebuilts require AVX2** ([details](Installation#sigill-illegal-instruction-on-x86_64)). **On an x86_64 CPU without AVX2, don't run `qsv --update`** — it installs a binary that can't run, and so can't update itself back. Check first with `grep -o avx2 /proc/cpuinfo | head -1`.
+> **x86_64 prebuilts require AVX2** ([details](Installation#sigill-illegal-instruction-on-x86_64)). **On an x86_64 CPU without AVX2, don't run `qsv --update` or `--update-all`** — it installs a binary that can't run, and so can't update itself back. Check first with `grep -o avx2 /proc/cpuinfo | head -1`.
 
 To disable update checks:
 
