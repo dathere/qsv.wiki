@@ -101,6 +101,10 @@ These walk through real analyses using qsv + Claude Cowork end-to-end. Excellent
 - **[Apache DataSketches](https://datasketches.apache.org/)** — approximate algorithms; powers `--cardinality-method approx` / `--quantile-method approx` / `--sketch-method frequent_items`
 - **[Pragmastat](https://pragmastat.dev/)** — robust statistics library; powers `pragmastat`
 
+### Works well with
+
+- **[squidmaps](https://squidmaps.io)** — free browser map maker for shareable, embeddable maps. It imports CSVs with `latitude`/`longitude` columns and GeoJSON, but doesn't geocode, so prepare the data with `geocode` and `geoconvert`. See [Recipe: Map a CSV with squidmaps](Recipe-Map-with-squidmaps)
+
 ## Cited in academic / industry work
 
 - **[Zenodo DOI](https://doi.org/10.5281/zenodo.17851335)** — cite qsv in publications
