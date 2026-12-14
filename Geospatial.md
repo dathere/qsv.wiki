@@ -28,6 +28,7 @@ Two commands, big footprint. `geocode` handles forward geocoding, reverse geocod
 | GeoJSON / SHP → CSV | `geoconvert` | Drops to a flat tabular form |
 | Plot lat/lon points on an interactive map | [`viz map`](Visualization) | Tile basemap; point or `--density` heatmap |
 | Plot lat/lon on an offline projection map | [`viz geo`](Visualization) | `ScatterGeo` projection — no tiles or token; `--projection` |
+| Publish a shareable, embeddable web map with nothing to host | `geocode census` + `geoconvert` → [squidmaps](https://squidmaps.io) | Free third-party map maker; it doesn't geocode, qsv preps the data ([recipe](Recipe-Map-with-squidmaps)) |
 
 ## `geocode`
 
@@ -414,6 +415,8 @@ qsv geocode reverse 'Location' --new-column 'borough' \
 qsv geoconvert step1.csv csv geojson --latitude Latitude --longitude Longitude > nyc311.geojson
 ```
 
+To share the result as a web map with nothing to host, import `nyc311.geojson` (or `step1.csv`) into [squidmaps](https://squidmaps.io), or post it to its API. Mind its per-map size and feature limits; see [Recipe: Map a CSV with squidmaps](Recipe-Map-with-squidmaps).
+
 See also: [`/docs/help/geoconvert.md`](https://github.com/dathere/qsv/blob/master/docs/help/geoconvert.md), [`geocode`](#geocode), [Conversion & I/O](Conversion-and-IO).
 
 ## See also
@@ -423,5 +426,6 @@ See also: [`/docs/help/geoconvert.md`](https://github.com/dathere/qsv/blob/maste
 - [Conversion & I/O](Conversion-and-IO) — broader I/O context
 - [HTTP & Web](HTTP-and-Web) — when you need API-based geocoding (e.g., Google, Mapbox) instead of local
 - [Cookbook → Geographic Enrichment](Recipe-Geographic-Enrichment)
+- [Cookbook → Map a CSV with squidmaps](Recipe-Map-with-squidmaps) — geocode, then publish a shareable web map
 - [Lookup Tables](Lookup-Tables) — fallback patterns for unmatched rows
 - [Performance Tuning](Performance-Tuning) — multithreading & caching
