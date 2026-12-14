@@ -301,6 +301,16 @@ See [Conversion & I/O](Conversion-and-IO).
 
 See [Geospatial](Geospatial) and [Recipe: Geographic Enrichment](Recipe-Geographic-Enrichment).
 
+### squidmaps
+
+[squidmaps](https://squidmaps.io) is a free browser map maker for styled, shareable and embeddable maps, with nothing to host. It imports CSV with `latitude`/`longitude` columns, GeoJSON, shapefiles and more, but does not geocode addresses. qsv fills that gap:
+
+- **`qsv geocode census`** turns US addresses into `latitude`/`longitude` columns, which squidmaps finds on its own.
+- **`qsv geoconvert ... csv geojson`** makes GeoJSON for squidmaps' keyless [ephemeral-maps API](https://squidmaps.io/docs/api/ephemeral-maps), e.g. `jq '{features: .features}' places.geojson | curl -X POST https://squidmaps.io/api/ephemeral-maps -H "Content-Type: application/json" -d @-`.
+- **MCP:** squidmaps' remote MCP server (`https://squidmaps.io/api/mcp`) can sit next to the [qsv MCP server](MCP-Server), so an assistant can clean and geocode with qsv, then make the map.
+
+Maps made through the API are public to anyone with the link and expire after an hour unless claimed. See [Recipe: Map a CSV with squidmaps](Recipe-Map-with-squidmaps).
+
 ## US Census
 
 For datasets about US places, `viz choropleth` and `viz smart` fetch county, ZCTA, tract, place and state boundaries from Census TIGERweb (`--geojson auto`) and population from the Census Data API (`--denominator census`), and `geocode` adds state/county FIPS columns. See [US Census Integration](US-Census-Integration) for a primer, examples and best practices.
@@ -320,6 +330,7 @@ qsv reads/writes stdin/stdout. Pair freely with:
 - [Recipe: CKAN Integration](Recipe-CKAN-Integration) — DataPusher+ pipeline
 - [Recipe: Build a Data Pipeline](Recipe-Build-a-Data-Pipeline) — Make-driven orchestration
 - [Recipe: Fetch & Cache](Recipe-Fetch-and-Cache) — HTTP API patterns
+- [Recipe: Map a CSV with squidmaps](Recipe-Map-with-squidmaps) — geocode, then publish a shareable web map
 - [Claude Cowork Plugin](Claude-Cowork-Plugin)
 - [MCP Server](MCP-Server)
 - [qsv pro Spotlight](qsv-pro-Spotlight)
