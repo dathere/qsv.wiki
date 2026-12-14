@@ -104,11 +104,19 @@ Colors, marker types and other styling use `@`-prefixed properties. See the [squ
 
 ### Data that already has coordinates
 
-Skip step 1. If the columns are in another projection (e.g. State Plane feet), reproject them first: squidmaps and GeoJSON need WGS 84 longitude/latitude. `geoconvert` refuses a file in which **every** row is out of range, which usually means swapped or projected columns. See [Geospatial → geoconvert](Geospatial#geoconvert).
+Skip step 1. squidmaps and GeoJSON need WGS 84 longitude/latitude, so coordinates in a projected system (e.g. State Plane feet) must be reprojected. Name the source CRS with `--from-crs` *(unreleased: [dathere/qsv#5200](https://github.com/dathere/qsv/pull/5200))*, and `geoconvert` reprojects them to WGS 84:
+
+```bash
+# NY State Plane Long Island (US feet) -> WGS 84, rounded to 6 decimal places
+qsv geoconvert sites.csv csv geojson -x x_ft -y y_ft --from-crs EPSG:2263 \
+  | jq '.features |= map(.geometry.coordinates |= map(. * 1e6 | round / 1e6))' > sites.geojson
+```
+
+The `jq` step rounds Point coordinates, which reprojection returns with about 14 decimal places. Without `--from-crs`, `geoconvert` refuses a file in which **every** row is out of range, which usually means swapped or projected columns. A shapefile with a projected `.prj` needs `--to-crs EPSG:4326` instead, since the `.prj` already names the source CRS. On a qsv release without these options, reproject first, e.g. with `ogr2ogr -t_srs EPSG:4326`. See [Geospatial → geoconvert](Geospatial#geoconvert).
 
 ### Boundaries and other shapes
 
-`geoconvert` also converts shapefiles to GeoJSON (`qsv geoconvert parcels.shp shp geojson`), and turns a WKT column into GeoJSON with `--geometry`. squidmaps can also import shapefiles, GeoParquet and FlatGeobuf directly, so convert only when you want to filter or join with qsv first.
+`geoconvert` also converts shapefiles to GeoJSON (`qsv geoconvert parcels.shp shp geojson`, adding `--to-crs EPSG:4326` if its `.prj` is projected), and turns a WKT column into GeoJSON with `--geometry`. squidmaps can also import shapefiles, GeoParquet and FlatGeobuf directly, so convert only when you want to filter or join with qsv first.
 
 ### From an AI assistant (MCP)
 
