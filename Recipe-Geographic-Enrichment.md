@@ -184,6 +184,7 @@ qsv cat rows enriched/*.csv > enriched_full.csv
 
 - [Geospatial → geocode](Geospatial#geocode) — every flag explained
 - [Geospatial → geoconvert](Geospatial#geoconvert) — CSV ↔ GeoJSON / SHP / KML
+- [Map a CSV with squidmaps](Recipe-Map-with-squidmaps) — geocode, then publish a shareable web map
 - [Scripting (Luau / Python) → luau](Scripting-Luau-Python#luau) — lookup tables and BEGIN/MAIN/END blocks
 - [Lookup Tables](Lookup-Tables) — `qsv_register_lookup` deep-dive
 - [qsv-lookup-tables](https://github.com/dathere/qsv-lookup-tables) — companion repo for community lookup CSVs

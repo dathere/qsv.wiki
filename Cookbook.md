@@ -25,6 +25,7 @@ Task-oriented recipes. Each recipe follows the same shape: **Problem** → **Dat
 | [Geographic Enrichment](Recipe-Geographic-Enrichment) | Intermediate | NYC 311 | `geocode`, `luau`, lookup tables |
 | [Date Enrichment](Recipe-Date-Enrichment) | Intermediate | NYC 311 | `datefmt`, `luau`, `partition` |
 | [Fetch & Cache](Recipe-Fetch-and-Cache) | Advanced | NOAA GHCN, GitHub stargazers | `fetch`, `--disk-cache`, `--jaq` |
+| [Map a CSV with squidmaps](Recipe-Map-with-squidmaps) | Beginner | US street addresses | `geocode census`, `apply`, `rename`, `geoconvert` + squidmaps import/API |
 
 ### Validate
 

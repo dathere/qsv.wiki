@@ -42,6 +42,7 @@
 - [Inspect an Unknown CSV](Recipe-Inspect-Unknown-CSV)
 - [Clean & Normalize](Recipe-Clean-and-Normalize)
 - [Geographic Enrichment](Recipe-Geographic-Enrichment)
+- [Map a CSV with squidmaps](Recipe-Map-with-squidmaps)
 - [Date Enrichment](Recipe-Date-Enrichment)
 - [CKAN Integration](Recipe-CKAN-Integration)
 - [DCAT-US v3 for data.gov](Recipe-DCAT-US-data-gov)
