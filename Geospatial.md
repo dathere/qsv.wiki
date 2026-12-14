@@ -366,7 +366,22 @@ qsv geoconvert stations.tsv csv csv --latitude lat --longitude lon > stations_wk
 qsv geoconvert nyc_boroughs.shp shp csv > nyc_boroughs.csv
 ```
 
-A shapefile needs its `.shp`, `.shx` and `.dbf` side by side; a missing one is reported by name. `geoconvert` does not reproject: if the `.prj` describes a projected coordinate system (e.g. NY State Plane), it warns, because the coordinates are output unchanged and GeoJSON requires WGS-84 longitude/latitude. Reproject first, e.g. `ogr2ogr -t_srs EPSG:4326 out.shp in.shp`.
+A shapefile needs its `.shp`, `.shx` and `.dbf` side by side; a missing one is reported by name. If the `.prj` describes a projected coordinate system (e.g. NY State Plane) and no CRS option is given, `geoconvert` warns, because the coordinates are output unchanged and GeoJSON requires WGS-84 longitude/latitude. Add `--to-crs EPSG:4326` to reproject them *(unreleased, see below)*, or reproject first, e.g. `ogr2ogr -t_srs EPSG:4326 out.shp in.shp`.
+
+**Example: reproject coordinates** *(unreleased: [dathere/qsv#5200](https://github.com/dathere/qsv/pull/5200))*
+
+```bash
+# NY State Plane Long Island (US feet) easting/northing columns -> GeoJSON longitude/latitude
+qsv geoconvert parcels.csv csv geojson -x easting -y northing --from-crs EPSG:2263 > parcels.geojson
+# a projected shapefile -> WGS-84, using its .prj as the source CRS
+qsv geoconvert nyc_boroughs.shp shp geojson --to-crs EPSG:4326 > nyc_boroughs.geojson
+# WGS-84 GeoJSON -> UTM zone 18N, as a WKT column
+qsv geoconvert stations.geojson geojson csv --to-crs EPSG:32618 > stations_utm.csv
+```
+
+`--from-crs` and `--to-crs` take an EPSG code (nearly 6,000 are built in; ones that need datum-shift grid files, such as NAD27, are not supported), a PROJ string (`+proj=utm +zone=18 +datum=WGS84`) or WKT, such as the contents of a `.prj` file. They work for every input and output format. If the source CRS isn't given, it is the `.prj`'s for SHP input and EPSG:4326 for CSV and GeoJSON input. The target defaults to EPSG:4326. With a projected source CRS, `--longitude`/`--latitude` name the easting/northing columns, in the CRS's units.
+
+Reprojection uses [`proj4rs`](https://github.com/3liz/proj4rs), a pure-Rust port of PROJ.4. It needs no PROJ install and works offline. Datum shifts use PROJ.4 parameters, not NADCON/NTv2 grid files, so results can differ by up to a few metres from PROJ with grids. Within a CRS's area of use, it agrees with PROJ to within millimetres; far outside it (e.g. many degrees off a transverse Mercator zone's central meridian) results can drift by many metres. For CSV input, a row whose coordinates can't be reprojected is skipped and counted (`… 1 not reprojectable …`). For SHP and GeoJSON input, it fails the conversion with the offending coordinate. The exception is a vertex at a pole (latitude 90 or -90) that the target CRS can't represent, such as a world dataset's Antarctica in Web Mercator (EPSG:3857): that feature is skipped, with a warning. GeoJSON output in a CRS other than EPSG:4326 doesn't follow RFC 7946, which requires WGS-84 longitude/latitude.
 
 SHP → CSV columns follow the `.dbf`'s field order (a null is an empty cell), and GeoJSON properties get the same stable order. SHP → SVG is supported too.
 
