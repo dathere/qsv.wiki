@@ -383,6 +383,17 @@ qsv geoconvert stations.geojson geojson csv --to-crs EPSG:32618 > stations_utm.c
 
 Reprojection uses [`proj4rs`](https://github.com/3liz/proj4rs), a pure-Rust port of PROJ.4. It needs no PROJ install and works offline. Datum shifts use PROJ.4 parameters, not NADCON/NTv2 grid files, so results can differ by up to a few metres from PROJ with grids. Within a CRS's area of use, it agrees with PROJ to within millimetres; far outside it (e.g. many degrees off a transverse Mercator zone's central meridian) results can drift by many metres. For CSV input, a row whose coordinates can't be reprojected is skipped and counted (`… 1 not reprojectable …`). For SHP and GeoJSON input, it fails the conversion with the offending coordinate. The exception is a vertex at a pole (latitude 90 or -90) that the target CRS can't represent, such as a world dataset's Antarctica in Web Mercator (EPSG:3857): that feature is skipped, with a warning. GeoJSON output in a CRS other than EPSG:4326 doesn't follow RFC 7946, which requires WGS-84 longitude/latitude.
 
+**Example: keep elevation (Z)** *(unreleased: [dathere/qsv#5203](https://github.com/dathere/qsv/pull/5203))*
+
+```bash
+# lat/lon/elevation columns -> 3D GeoJSON points
+qsv geoconvert peaks.csv csv geojson -y lat -x lon -z elev_m > peaks.geojson
+# a PointZ shapefile -> CSV with 3D WKT (POINT Z (x y z))
+qsv geoconvert survey.shp shp csv > survey.csv
+```
+
+Z values are kept from 3D WKT, 3D GeoJSON positions, shapefiles with Z (PointZ, PolylineZ, …) and CSV input's `-z, --elevation` column; an empty elevation cell gives a 2D point. GeoJSON and GeoJSONL output Z as a third position value, and CSV output as ISO WKT (`POINT Z (1 2 3)`), which `geoconvert` reads back. SVG output is 2D, and M (measure) values are dropped. Reprojection leaves Z unchanged, as PROJ does for a horizontal CRS, including across datums and in feet, so a height above sea level stays one. Only a geocentric CRS (e.g. EPSG:4978) transforms Z. Converting between vertical datums (e.g. NAVD88 to ellipsoidal heights) needs geoid grids and isn't supported.
+
 SHP → CSV columns follow the `.dbf`'s field order (a null is an empty cell), and GeoJSON properties get the same stable order. SHP → SVG is supported too.
 
 **Example: pick a file via dialog, then convert**
