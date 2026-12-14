@@ -69,6 +69,7 @@ _The **sunburst** figures (the standalone `sunburst` and the `--dictionary infer
 | Show totals around a circle (wind rose) | `viz barpolar` | one bar per `--x` category, clockwise from north; `--y`/`--agg` or row counts; `--series` stacks. Compass labels sit at their true bearings; `--degrees` does the same for a numeric bearing column. _26.0.0_ |
 | Plot lat/lon points on a map | `viz map` | tile basemap; `--color`/`--size` encodings or `--density` heatmap |
 | Plot lat/lon on an offline projection map | `viz geo` | no tiles/token; `--projection`; same encodings as `map` |
+| Publish a hand-styled, hosted map to share or embed | [squidmaps](https://squidmaps.io) (third-party) | qsv preps the data (`geocode`, `geoconvert`); squidmaps hosts and styles it — [recipe](Recipe-Map-with-squidmaps) |
 | Fill whole regions by a value | `viz choropleth` | countries (ISO-3) / US states built-in, or custom `--geojson`; `--geocode` derives codes from lat/lon |
 | Bin lat/lon points into custom regions | `viz choropleth` | point-in-polygon into a `--geojson`, colored by count or a `--value` measure |
 | Map US counties/ZCTAs/tracts/places **without a GeoJSON** | `viz choropleth` | `--geojson auto` fetches Census TIGERweb boundaries — [details](#census-boundaries) |
@@ -950,6 +951,8 @@ qsv viz icicle sales_sample.csv --cols region,product_category,payment_method -o
 > [!TIP]
 > Pair these with [`geocode`](Geospatial) — turn city names or addresses into the `lat`/`lon` columns `viz map` and `viz geo` plot.
 
+`viz map` and `viz geo` write a self-contained HTML file that you host and control, which suits private data and offline use. When you'd rather hand-style a map in the browser and share it as a hosted link or embed, import the same `lat`/`lon` CSV (or `geoconvert`'s GeoJSON) into the free third-party map maker [squidmaps](https://squidmaps.io). Its maps are public on the free plan, and it has per-map size limits. See [Recipe: Map a CSV with squidmaps](Recipe-Map-with-squidmaps).
+
 <a name="choropleths"></a>
 ### Choropleths in depth
 
@@ -1224,4 +1227,5 @@ piped or redirected — and can be turned off by setting
 - [Stats Cache & Caching](Stats-Cache-and-Caching) — why `viz smart` is fast
 - [Binary Variants](Binary-Variants) — which builds include the `viz` feature
 - [Geospatial](Geospatial) — `geocode` produces the lat/lon columns `viz map` plots
+- [Recipe: Map a CSV with squidmaps](Recipe-Map-with-squidmaps) — a hosted, shareable alternative to `viz map` for hand-styled maps
 - [Recipe: Inspect an Unknown CSV](Recipe-Inspect-Unknown-CSV) — pairs well with `viz smart`
