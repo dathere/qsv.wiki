@@ -592,7 +592,7 @@ The second Polars bump after 29.0.0 also speeds up streaming joins, cumulative a
 > [!WARNING]
 > **Literal blank lines become all-null rows.** Polars materializes every blank line in a CSV as a row of nulls, while qsv's own CSV reader skips them. So `sqlp`, `pivotp` and `joinp` see **more rows than `qsv count` reports** for the same file, `SELECT *` emits an extra all-empty record per blank line, and `pivotp` gets a null-key group. Inner joins in `joinp` drop the null row because null keys don't match; left joins keep it. If your file may contain blank lines, normalize it first: `qsv input data.csv > clean.csv` (or pipe `qsv input data.csv | qsv sqlp - …`). See also [Indexing, Compression & Diff](Indexing-Compression-Diff#blank-lines-the-index-and-the-polars-fast-path).
 
-- **`COUNT(*)` over a `UNION ALL`** (with or without `LIMIT`) panics with `not implemented for dtype UInt128` ([pola-rs/polars#30523](https://github.com/pola-rs/polars/issues/30523)). Count a column instead (`COUNT(g)`).
+- **`COUNT(*)` over a `UNION ALL`** (with or without `LIMIT`) panics with `not implemented for dtype UInt128` in qsv 30.0.0 and earlier ([pola-rs/polars#30523](https://github.com/pola-rs/polars/issues/30523)). Count a column instead (`COUNT(g)`). *Fixed in Unreleased (after 30.0.0): [#5206](https://github.com/dathere/qsv/pull/5206).*
 
 See also: [`/docs/help/sqlp.md`](https://github.com/dathere/qsv/blob/master/docs/help/sqlp.md), [Polars SQL reference](https://docs.pola.rs/py-polars/html/reference/sql/index.html), [`scoresql`](#scoresql), [`pivotp`](#pivotp), [`joinp`](Joins-and-Set-Ops#joinp), [Recipe: Build a Data Pipeline](Recipe-Build-a-Data-Pipeline).
 
