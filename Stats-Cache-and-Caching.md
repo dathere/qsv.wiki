@@ -65,8 +65,10 @@ Three modes:
 | `5000` (default), any value > 1 | cache only if the run takes longer than this many milliseconds |
 | `1` | always cache |
 | `0` | never cache |
-| negative, e.g. `-1000000` | create an index first when the input is larger than `abs(value)` bytes; keep the index and the cache |
-| negative ending in `5`, e.g. `-1000005` | the same, but delete the index and the stats cache after the run, which suits a one-off run on a big file |
+| negative, e.g. `-1000000` | **deprecated** — create an index first when the input is larger than `abs(value)` bytes; keep the index and the cache |
+| negative ending in `5`, e.g. `-1000005` | **deprecated** — the same, but delete the index and the stats cache after the run |
+
+Negative values are deprecated and print a warning; they still work, and will be removed in a future release *(unreleased: [dathere/qsv#5213](https://github.com/dathere/qsv/pull/5213))*. Unindexed `stats` now runs in parallel too, so building the index usually costs more than it saves on a single run: on 1M rows, auto-indexing made a fresh run 20–70% slower, and won only with 2 jobs and `--everything`. For repeated runs, use `qsv index` once or set `QSV_AUTOINDEX_SIZE`. Neither deletes the index afterwards the way a value ending in `5` does, so if you relied on that cleanup, delete the `.idx` file yourself.
 
 The cleanup removes the index and cache files that were actually written, whatever the input's extension: `data.tsv` gets `data.tsv.idx`.
 

@@ -89,6 +89,8 @@ qsv index huge.csv
 export QSV_AUTOINDEX_SIZE=100000000
 ```
 
+For `stats`, an index pays off on repeated runs, not a single one: unindexed `stats` with 3 or more jobs already splits the work by column across threads, and building the index costs about one such run *(unreleased: [dathere/qsv#5213](https://github.com/dathere/qsv/pull/5213))*.
+
 See [Indexing, Compression & Diff → index](Indexing-Compression-Diff#index).
 
 ## Stats cache — the secret weapon

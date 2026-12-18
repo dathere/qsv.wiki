@@ -24,6 +24,8 @@ These commands turn raw rows into numbers. The headline feature is **`stats`** �
 
 The headline command. Computes up to 48 summary statistics with **guaranteed** data type inference (Null / String / Float / Integer / Date / DateTime / Boolean). Streaming by default; loads into memory for non-streaming stats like median / quartiles / cardinality. Multithreaded with an index.
 
+Without an index, `stats` with 3 or more jobs splits each batch of rows by column across its threads, so a fresh CSV is also processed in parallel *(unreleased: [dathere/qsv#5213](https://github.com/dathere/qsv/pull/5213))*. On 1M rows × 41 columns that took a default run from 830 ms to 371 ms, about as fast as the CSV can be parsed. An indexed run is faster again (about 110 ms), but building the index takes about as long as one unindexed run, so `qsv index` pays off when you run `stats` (or other index-aware commands) on the same file more than once. With 1 or 2 jobs, unindexed `stats` uses a single consumer thread.
+
 A successful run writes a `<filename>.stats.csv` cache file that many other commands reuse (`frequency`, `schema`, `pragmastat`, `pivotp`, `sqlp scoresql`, etc.) — see [Stats Cache & Caching](Stats-Cache-and-Caching).
 
 *(30.0.0: [dathere/qsv#5104](https://github.com/dathere/qsv/pull/5104).)* `--quote <char>`, `--escape <char>` and `--no-quoting` read CSV with non-standard quoting, as in [`validate`](Validation-and-Schema#validate). With any of them set, `stats` uses no index, so it doesn't split the file across cores and is slower on big files. A stats cache made with one quoting isn't reused with another. JSONL and Parquet inputs ignore these options.
