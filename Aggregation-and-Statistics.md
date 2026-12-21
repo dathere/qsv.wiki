@@ -77,6 +77,8 @@ qsv stats --quartiles --percentiles --percentile-list '5,10,25,50,75,90,95' \
 
 The `deciles` and `quintiles` keywords expand to `10,20,30,...,90` and `20,40,60,80`.
 
+Each percentile is an actual value from the column, chosen by the [nearest-rank method](https://en.wikipedia.org/wiki/Percentile#The_nearest-rank_method): the p-th percentile of n sorted values is the one at rank ⌈p × n / 100⌉, so the 7th percentile of 1–100 is 7. With `--weight`, it's the first value where the running total of weights reaches p% of the total weight. The `percentiles` cell lists one `label: value` pair per entry, in the order you gave them, duplicates included, so `--percentile-list 90,10` gives `90: …|10: …` *(unreleased: [dathere/qsv#5227](https://github.com/dathere/qsv/pull/5227), [dathere/qsv#5226](https://github.com/dathere/qsv/pull/5226))*. A fractional percentile is truncated to a whole one, and the label shows the percentile actually computed: `99.9` comes out as `99: …`.
+
 **Example: weighted stats (e.g., revenue-weighted price)**
 
 ```bash
