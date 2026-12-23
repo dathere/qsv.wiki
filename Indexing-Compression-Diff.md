@@ -146,7 +146,13 @@ See also: [`/docs/help/clean.md`](https://github.com/dathere/qsv/blob/master/doc
 
 The headline number: **1M × 9 columns in under 600 ms**. `diff` is **not** a line-level differ — it's a **primary-key-aware** differ. Each row in left/right is identified by one or more primary key columns; the differ classifies each row as added, removed, or modified.
 
-Primary-key uniqueness is required. Use `qsv extdedup --select keycol data.csv --no-output` to check.
+Primary-key uniqueness is required: duplicate keys make the output unreliable. `--check-keys` *(unreleased: [dathere/qsv#5240](https://github.com/dathere/qsv/pull/5240))* controls how `diff` checks for them:
+
+- `auto` (default) fails if an existing, up-to-date stats cache proves that a CSV has duplicate keys. It never computes stats, and says nothing when the cache is missing or can't tell. Create the cache with `qsv stats --cardinality --stats-jsonl`.
+- `on` also checks every key of both CSVs while diffing, and names the line that repeats a key. It takes more time, and 28 to 52 bytes of memory per row.
+- `off` skips the check.
+
+To count duplicates without diffing, use `qsv extdedup --select keycol data.csv --no-output`.
 
 **Example: weekly regulatory CSV diff**
 

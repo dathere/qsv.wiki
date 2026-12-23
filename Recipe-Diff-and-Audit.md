@@ -48,7 +48,7 @@ qsv extdedup --select case_id this_week.csv --no-output 2>&1 | grep -E '\\b(0|[1
 qsv extdedup --select case_id last_week.csv --no-output 2>&1 | grep -E '\\b(0|[1-9])\\b'
 ```
 
-`extdedup --no-output` prints the duplicate count to stderr. A non-zero count means the primary key isn't unique and `diff` will refuse to run.
+`extdedup --no-output` prints the duplicate count to stderr. A non-zero count means the primary key isn't unique, which makes the `diff` result unreliable. `diff --check-keys on` *(unreleased: [dathere/qsv#5240](https://github.com/dathere/qsv/pull/5240))* does this check during the diff, and fails if a key repeats.
 
 ### 3. Make sure both sides are sorted (or sort them)
 
